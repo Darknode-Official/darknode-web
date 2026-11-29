@@ -73,7 +73,7 @@ export const TOS_HTML = `
 <h4>14. Data &amp; Privacy</h4>
 <p>We store minimal user data in Firebase (Google Cloud):</p>
 <ul>
-  <li><strong>What we collect:</strong> email address, display name, profile photo URL, login timestamps, and ToS acceptance records.</li>
+  <li><strong>What we collect:</strong> email address, display name, profile photo URL, login timestamps, the dates you used the Deck in the last 60 days with a count of such days, and ToS acceptance records.</li>
   <li><strong>Legal basis:</strong> legitimate interest (providing the service) and your consent (accepting these terms).</li>
   <li><strong>Data retention:</strong> your data is retained while your account is active. After deletion, data is purged within 30 days, except where retention is required by law.</li>
   <li><strong>Integration relay:</strong> Deck integrations with providers that do not accept calls from a browser (such as VirusTotal, Shodan or AbuseIPDB) send your API key and the value you look up through Darknode's edge relay to that provider only. The relay uses the key for that one request and does not log or store the key, the value or the result; the provider processes them under its own terms. Keys stay in your browser, under your account.</li>

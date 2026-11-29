@@ -101,3 +101,12 @@ and `public/js/console-nav.js`. Files are kept at their original names under `js
 An unfilled Terms of Service template (21 "[SPECIFY ...]" placeholders and drafting notes)
 that was publicly served at /legal/terms-of-service.html. It was never the binding text
 (that is public/js/legal.js, shown at /terms); the old URL now redirects to /terms.
+
+## owner-console/
+
+The console's owner Admin page, retired 2026-11-29 when the Deck's Owner scene
+(`public/js/deck/owner.js`, at `/owner`) replaced it. `js/admin.js` is the full old file
+(users list, ban list, announcement, feedback, errors, upgrade and deletion requests, usage,
+analytics, activity log); the live `public/js/admin.js` keeps only `getWhitelist` and the Deck
+launcher re-exports. `js/admin-usage.js` drew the Nexus/app/VM usage list and `js/preview-ui.js`
+was the "Preview UI" view the page launched; nothing else used either.
