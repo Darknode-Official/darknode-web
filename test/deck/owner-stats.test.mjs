@@ -2,7 +2,7 @@
 // (core/active-days.js) that feeds them.
 import { test, group, assert } from "../harness.mjs";
 import { markDay, dayOf, KEEP_DAYS } from "../../public/js/core/active-days.js";
-import { personOf, retention, peopleRows, weekStart, tsMs, ago } from "../../public/js/deck/owner-stats.js";
+import { personOf, retention, peopleRows, weekStart, tsMs, ago, winbackStats } from "../../public/js/deck/owner-stats.js";
 
 const NOW = Date.parse("2026-11-29T12:00:00Z");   // a Sunday
 const D = 864e5;
@@ -127,5 +127,14 @@ group("deck/owner-stats: users table", () => {
     assert.equal(ago(NOW - 30e3, NOW), "just now");
     assert.equal(ago(NOW - 5 * 3600e3, NOW), "5 h ago");
     assert.equal(ago(NOW - 3 * D, NOW), "3 d ago");
+  });
+});
+
+group("owner-stats/winbackStats", () => {
+  test("counts sends, opt-outs and who came back after the email", () => {
+    const sentAt = NOW - 5 * D;
+    const users = [{ uid: "a", createdAt: NOW - 20 * D, lastSeen: NOW - D }, { uid: "b", createdAt: NOW - 20 * D, lastSeen: NOW - 19 * D }];
+    const r = winbackStats(users, [{ uid: "a", sentAt }, { uid: "b", sentAt, off: true }, { uid: "gone", sentAt }, { uid: "c", off: true }], NOW);
+    assert.deepEqual(r, { sent: 3, off: 2, cameBack: 1 });
   });
 });
