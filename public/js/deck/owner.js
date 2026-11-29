@@ -11,9 +11,9 @@ import { db } from "/js/firebase.js?v=20261021a";
 import {
   collection, getDocs, doc, getDoc, setDoc, deleteDoc, addDoc, updateDoc, query, orderBy, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-firestore.js";
-import { retention, peopleRows, tsMs, isOwnerRow, ago, FILTERS } from "./owner-stats.js?v=1";
+import { retention, peopleRows, tsMs, isOwnerRow, ago, FILTERS, winbackStats } from "./owner-stats.js?v=1";
 
-const S = { el: null, ctx: null, seq: 0, users: [], usage: new Map(), banned: [], filter: "all", q: "", open: "", inbox: null, ann: null };
+const S = { el: null, ctx: null, seq: 0, users: [], usage: new Map(), banned: [], filter: "all", q: "", open: "", inbox: null, ann: null, wb: null };
 const E = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const toast = (m, t) => { try { S.ctx && S.ctx.toast ? S.ctx.toast(m, t) : window.showToast && window.showToast(m, t); } catch (_) {} };
 const confirmIt = (title, body, o) => (window.dnConfirm ? window.dnConfirm(title, body, o) : Promise.resolve(false));
@@ -118,6 +118,7 @@ export function mountOwner(el, ctx) {
       <div id="ownKpis"><div class="dk-loading"><span class="sp"></span>Loading…</div></div>
       <div class="own-grid"><div class="own-panel" id="ownFunnel"></div><div class="own-panel" id="ownCohorts"></div></div>
       <div class="own-panel" id="ownPeople" style="margin:0 0 14px"></div>
+      <div class="own-panel" id="ownWb" style="margin:0 0 14px"></div>
       <div class="own-grid"><div class="own-panel" id="ownInbox"></div><div class="own-panel" id="ownSite"></div></div>
     </div>`;
   el.querySelector("#ownReload").onclick = () => load();
@@ -132,9 +133,9 @@ async function load() {
   if (!live()) return;
   S.users = users; S.usage = usage; S.banned = banned; S.ann = ann;
   paintTop(); paintPeople(); paintSite();
-  const inbox = await loadInbox();
+  const [inbox, wb] = await Promise.all([loadInbox(), loadWb()]);
   if (!live()) return;
-  S.inbox = inbox; paintInbox();
+  S.inbox = inbox; S.wb = wb; paintInbox(); paintWb(); if (S.open) paintPeople();
 }
 
 // users/{uid} docs plus the Auth accounts that never got one (an email sign-up that never verified)
@@ -162,6 +163,9 @@ async function loadBanned() {
 }
 async function loadAnn() {
   try { const s = await getDoc(doc(db, "announcements", "current")); return s.exists() ? s.data() : {}; } catch (_) { return {}; }
+}
+async function loadWb() {
+  try { return await api("/api/admin/winback"); } catch (e) { return { error: e.message || String(e) }; }
 }
 async function loadInbox() {
   const out = { upgrades: null, deletions: null, feedback: null, errors: null, fail: {} };
@@ -238,13 +242,20 @@ function detailHtml(u, p, owner, banned, uses, now) {
       ${kv("Account id", u.uid)}${kv("Sign-in", u.provider || "email")}${kv("Joined", p.joined ? new Date(p.joined).toLocaleString() : "-")}
       ${kv("Last seen", p.last ? new Date(p.last).toLocaleString() : "-")}${kv("Days used", p.days + (u.activeDays ? "" : " (estimated)"))}
       ${kv("Email verified", p.verified ? "Yes" : "No")}${kv("Terms accepted", u.tosAccepted ? "Yes" + (u.tosVersion ? ", " + u.tosVersion : "") : "No")}
-      ${uses.map((x) => kv(x.label, ago(x.last, now) + (x.version ? " (" + x.version + ")" : ""))).join("")}
+      ${wbLine(u.uid, now)}${uses.map((x) => kv(x.label, ago(x.last, now) + (x.version ? " (" + x.version + ")" : ""))).join("")}
     </div>
     <div style="font-size:11px;color:#5a6680">Days the Deck was opened, last 60 days${days.size ? "" : ": none recorded yet"}</div>
     <div class="own-days">${strip}</div>
     ${owner ? "" : `<div class="own-row"><button class="own-btn${banned ? "" : " bad"}" data-ban="${E(String(u.email || "").toLowerCase())}">${banned ? "Unban" : "Ban from signing in"}</button>
       ${u.email ? `<button class="own-btn" data-copy="${E(u.email)}">Copy email</button>` : ""}</div>`}
   </div>`;
+}
+
+function wbLine(uid, now) {
+  const w = S.wb && (S.wb.sent || []).find((x) => x.uid === uid);
+  if (!w) return "";
+  const v = (w.sentAt ? "Sent " + ago(w.sentAt, now) : "Not sent") + (w.off ? ", turned off" : "");
+  return `<div><span>Reminder email</span><b>${E(v)}</b></div>`;
 }
 
 function itemsHtml(list, fail, empty, row) {
@@ -280,6 +291,28 @@ function paintInbox() {
       <div class="h"><span class="m">${E(x.email || "anonymous")} · ${E(ago(tsMs(x.ts)))}${x.url ? " · " + E(x.url) : ""}</span></div>
       ${x.stack ? `<details><summary class="m" style="font-size:11.5px;color:#5a6680;cursor:pointer">Stack trace</summary><pre>${E(x.stack)}</pre></details>` : ""}</div>`)}
     ${ib.errors && ib.errors.length > 20 ? `<p class="own-empty">Showing the newest 20 of ${ib.errors.length}.</p>` : ""}`;
+}
+
+// The one-time reminder email to people who came once (worker/winback.js).
+function paintWb() {
+  const host = S.el.querySelector("#ownWb"); if (!host) return;
+  const w = S.wb;
+  const head = (badge) => `<h2>Reminder email ${badge}</h2>
+    <p class="own-note">One email, once per person, to people who used Darknode on a single day and have no watch or weekly summary: it asks them to set up the daily domain watch. Sent daily at 15:00 UTC to at most 25 people who joined 2 to 45 days ago.</p>`;
+  if (!w) { host.innerHTML = head("") + '<p class="own-empty">Loading…</p>'; return; }
+  if (w.error) { host.innerHTML = head("") + `<p class="own-err">Couldn't load: ${E(w.error)}</p>`; return; }
+  const st = winbackStats(S.users, w.sent || []);
+  const email = new Map(S.users.map((u) => [u.uid, u.email || u.uid]));
+  const next = (w.next || []).map((uid) => email.get(uid) || uid);
+  host.innerHTML = head(`<span class="n${w.on ? "" : " hot"}">${w.on ? "On" : "Off on this server"}</span>`) + `
+    <div class="own-kv">
+      <div><span>Sent</span><b>${st.sent}</b></div>
+      <div><span>Came back after it</span><b>${st.sent ? st.cameBack + " (" + pct(st.cameBack, st.sent) + "%)" : "-"}</b></div>
+      <div><span>Turned reminders off</span><b>${st.off}</b></div>
+      <div><span>Next run</span><b>${next.length ? next.length + (next.length === 1 ? " person" : " people") : "No one"}</b></div>
+    </div>
+    ${next.length ? `<p class="own-note" style="margin-top:8px">${next.map(E).join(", ")}</p>` : ""}
+    <div class="own-row"><button class="own-btn" data-act="wbtest">Send me a test</button></div>`;
 }
 
 function paintSite() {
@@ -332,6 +365,12 @@ async function doAct(act, btn) {
     if (act === "dismiss") {
       await updateDoc(doc(db, "upgradeRequests", item.dataset.rid), { status: "dismissed" });
       S.inbox.upgrades = S.inbox.upgrades.filter((r) => r.id !== item.dataset.rid); paintInbox(); return;
+    }
+    if (act === "wbtest") {
+      btn.disabled = true;
+      try { const r = await api("/api/admin/winback", { method: "POST", body: { op: "preview" } }); toast("Test sent to " + ((r && r.to) || "your address"), "success"); }
+      finally { btn.disabled = false; }
+      return;
     }
     if (act === "delacct") {
       const uid = item.dataset.del, who = item.dataset.email || uid;

@@ -100,3 +100,18 @@ export function ago(ms, now = Date.now()) {
   if (s < 30 * 86400) return Math.round(s / 86400) + " d ago";
   return new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
+
+// The one-time reminder email (worker/winback.js): sent = [{ uid, sentAt, off }] from
+// /api/admin/winback. -> { sent, off, cameBack }: cameBack = used Darknode after it arrived.
+export function winbackStats(users = [], sent = [], now = Date.now()) {
+  const by = new Map(users.map((u) => [u.uid, u]));
+  let n = 0, off = 0, back = 0;
+  for (const w of sent) {
+    if (w.off) off++;
+    if (!w.sentAt) continue;
+    n++;
+    const u = by.get(w.uid);
+    if (u && personOf(u, now).last > w.sentAt) back++;
+  }
+  return { sent: n, off, cameBack: back };
+}
