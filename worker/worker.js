@@ -30,6 +30,7 @@ import { GEMINI_MODELS, CLAUDE_PLAN, userTier, planDenied } from "./plan.js";
 import { chargeQuota, refundQuota, quotaMessage } from "./quota.js";
 import { handleDigest, handleUnsubscribe, runDigest } from "./digest.js";
 import { handleAdminUsers } from "./admin-users.js";
+import { runJob } from "./cron-log.js";
 import { runWinBack, handleAdminWinBack, handleWinBackStop, STOP_PATH as WINBACK_STOP_PATH } from "./winback.js";
 import { handleAccountDelete, handleAccountExport, handleAdminDeletions } from "./account-delete.js";
 import { handleUsage } from "./usage.js";
@@ -749,8 +750,7 @@ export default {
   // Crons in wrangler.toml, production only: the Monday digest (DIGEST_CRON) and the daily
   // one-time reminder (WINBACK_CRON).
   async scheduled(event, env, ctx) {
-    const job = cronJob(event.cron);
-    ctx.waitUntil(job.run(env).catch((e) => console.error(JSON.stringify({ type: job.name + "-error", message: String((e && e.message) || e).slice(0, 300) }))));
+    ctx.waitUntil(runJob(cronJob(event.cron), env));
   },
 };
 

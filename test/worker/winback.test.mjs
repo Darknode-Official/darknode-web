@@ -3,6 +3,7 @@ import { test, group, assert } from "../harness.mjs";
 import { pickWinBack, buildWinBack, ownDomain, MAX_PER_RUN, runWinBack, handleWinBackStop } from "../../worker/winback.js";
 import { matchRoute, authorize } from "../../worker/auth.js";
 import { cronJob, WINBACK_CRON } from "../../worker/worker.js";
+import { runRecord, runJob } from "../../worker/cron-log.js";
 import { KEYED_BY_UID } from "../../worker/account-delete.js";
 
 const NOW = Date.parse("2026-11-29T15:00:00Z");
@@ -154,5 +155,39 @@ group("winback/runWinBack end to end", () => {
       assert.ok((await bad.text()).includes("Link not valid"));
       assert.equal(calls.patch, null);
     } finally { globalThis.fetch = real; }
+  });
+  // Resend answers `status`; returns the calls made
+  const failing = async (status) => {
+    const calls = []; const real = globalThis.fetch, base = stub(calls);
+    globalThis.fetch = async (url, o = {}) => {
+      const u = String(url);
+      if (u === "https://api.resend.com/emails/batch") return { ok: false, status, json: async () => ({ message: "refused" }) };
+      if (u.includes("/documents/cronRuns/")) { calls.run = JSON.parse(o.body).fields; return ok({}); }
+      return base(url, o);
+    };
+    const err = console.error; console.error = () => {};
+    const realDel = [];
+    try {
+      const env = await mkEnv(calls);
+      const inner = globalThis.fetch;
+      globalThis.fetch = async (url, o = {}) => { if (o.method === "DELETE") { realDel.push(String(url).split("/documents/")[1]); return ok({}); } return inner(url, o); };
+      await runJob({ name: "winback", run: runWinBack }, env);
+    } finally { globalThis.fetch = real; console.error = err; }
+    return { run: calls.run, deleted: realDel };
+  };
+  test("a refused batch is retried next time and recorded as a failed run", async () => {
+    const r = await failing(422);
+    assert.deepEqual(r.deleted, ["winback/once"]);
+    assert.equal(r.run.ok.booleanValue, false);
+    assert.ok(r.run.note.stringValue.includes("422"));
+  });
+  test("after a server error it may have gone out, so it is never sent again", async () => {
+    const r = await failing(500);
+    assert.deepEqual(r.deleted, []);
+    assert.equal(r.run.ok.booleanValue, false);
+  });
+  test("a job switched off on this server records nothing", () => {
+    assert.equal(runRecord({ skipped: "off" }), null);
+    assert.deepEqual(runRecord({ sent: 2 }, 5), { at: 5, ok: true, sent: 2, note: "" });
   });
 });

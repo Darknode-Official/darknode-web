@@ -16,6 +16,7 @@
 import { SITE, FROM, googleToken, unsubToken, unsubSecret } from "./digest.js";
 import { firestore, plainFields, doList } from "./account-delete.js";
 import { listAuthAccounts } from "./admin-users.js";
+import { lastRuns } from "./cron-log.js";
 import { personOf, isOwnerRow } from "../public/js/deck/owner-stats.js";
 
 const DAY = 86400000;
@@ -112,7 +113,7 @@ async function stopUrl(env, uid) {
 async function resend(env, path, payload) {
   const r = await fetch("https://api.resend.com" + path, { method: "POST", headers: { Authorization: "Bearer " + env.RESEND_KEY, "Content-Type": "application/json" }, body: JSON.stringify(payload) });
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error("Email provider error (" + r.status + "): " + String(d.message || d.error || "").slice(0, 160));
+  if (!r.ok) throw Object.assign(new Error("Email provider error (" + r.status + "): " + String(d.message || d.error || "").slice(0, 160)), { status: r.status });
   return d;
 }
 const mail = (to, d, url) => ({ from: FROM, to: [to], subject: d.subject, html: d.html, text: d.text,
@@ -146,7 +147,9 @@ async function eligible(env, data, now) {
   return out;
 }
 
-// Cron. Records each reminder before sending it, so a failure can never send one twice.
+// Cron. Records each reminder before sending it, so a failure can never send one twice. When the
+// provider refused the batch (4xx) nothing went out, so the records are removed and the next run
+// tries again; after a timeout or a 5xx it may have gone out, so they stay.
 export async function runWinBack(env, now = Date.now()) {
   if (env.WINBACK_CRON !== "on") return { skipped: "WINBACK_CRON is not on" };
   if (!ready(env)) return { skipped: "not configured" };
@@ -160,7 +163,11 @@ export async function runWinBack(env, now = Date.now()) {
   if (!r.ok) throw new Error("winback record " + r.status);
   const out = [];
   for (const c of picks) { const url = await stopUrl(env, c.uid); out.push(mail(c.email, buildWinBack({ email: c.email, joined: c.joined, stopUrl: url, now }), url)); }
-  await resend(env, "/emails/batch", out);
+  try { await resend(env, "/emails/batch", out); }
+  catch (e) {
+    if (e.status >= 400 && e.status < 500) for (const c of picks) await data.fs.del("winback/" + c.uid);
+    throw e;
+  }
   console.log(JSON.stringify({ type: "winback", sent: out.length }));
   return { sent: out.length };
 }
@@ -181,11 +188,12 @@ export async function handleAdminWinBack(request, env, json, principal) {
       return json({ ok: true, to });
     }
     const data = await gather(env, token);
-    const next = await eligible(env, data, Date.now());
+    const [next, runs] = await Promise.all([eligible(env, data, Date.now()), lastRuns(data.fs)]);
     return json({
       on: env.WINBACK_CRON === "on",
       sent: [...data.sent].map(([uid, w]) => ({ uid, sentAt: Number(w.sentAt) || null, off: !!w.off })),
       next: next.map((c) => c.uid),
+      runs,
     });
   } catch (e) { return json({ error: String((e && e.message) || e).slice(0, 200) }, 502); }
 }
