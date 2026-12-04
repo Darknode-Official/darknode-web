@@ -1,10 +1,19 @@
 {
- "updated": "2026-12-03T05:18:05.641Z",
+ "updated": "2026-12-04T06:09:41.311Z",
  "source": "CISA KEV (last 14 days)",
- "catalogVersion": "2026.11.30",
- "since": "2026-11-19",
- "count": 24,
+ "catalogVersion": "2026.12.03",
+ "since": "2026-11-20",
+ "count": 25,
  "data": [
+  {
+   "cve": "CVE-2026-87887",
+   "vendor": "Acronis",
+   "product": "Acronis Backup",
+   "name": "Acronis Acronis Backup Incorrect Authorization Vulnerability",
+   "dateAdded": "2026-12-03",
+   "dueDate": "2026-12-17",
+   "ransomware": false
+  },
   {
    "cve": "CVE-2026-125160",
    "vendor": "TYPO3",

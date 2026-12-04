@@ -1,8 +1,19 @@
 {
- "updated": "2026-12-03T05:18:05.512Z",
+ "updated": "2026-12-04T06:09:41.206Z",
  "source": "CISA KEV",
  "count": 500,
  "data": [
+  {
+   "cve": "CVE-2026-87887",
+   "vendor": "Acronis",
+   "product": "Acronis Backup",
+   "name": "Acronis Acronis Backup Incorrect Authorization Vulnerability",
+   "description": "Acronis Backup plugin for cPanel & WHM and Acronis Backup extension for Plesk contain an incorrect authorization vulnerability that allows for sensitive information disclosure.",
+   "dateAdded": "2026-12-03",
+   "dueDate": "2026-12-17",
+   "action": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
+   "ransomware": "Unknown"
+  },
   {
    "cve": "CVE-2026-125160",
    "vendor": "TYPO3",
@@ -5489,17 +5500,6 @@
    "description": "Cisco Smart Licensing Utility contains a static credential vulnerability that allows an unauthenticated, remote attacker to log in to an affected system and gain administrative credentials.",
    "dateAdded": "2025-03-31",
    "dueDate": "2025-04-21",
-   "action": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
-   "ransomware": "Unknown"
-  },
-  {
-   "cve": "CVE-2025-2783",
-   "vendor": "Google",
-   "product": "Chromium Mojo",
-   "name": "Google Chromium Mojo Sandbox Escape Vulnerability",
-   "description": "Google Chromium Mojo on Windows contains a sandbox escape vulnerability caused by a logic error, which results from an incorrect handle being provided in unspecified circumstances. This vulnerability could affect multiple web browsers that utilize Chromium, including, but not limited to, Google Chrome, Microsoft Edge, and Opera.",
-   "dateAdded": "2025-03-27",
-   "dueDate": "2025-04-17",
    "action": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
    "ransomware": "Unknown"
   }
