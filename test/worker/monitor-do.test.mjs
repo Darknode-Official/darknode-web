@@ -547,6 +547,18 @@ group("monitor DO/web-posture + domain-expiry", () => {
     assert.equal(b.deliveries.length, 1, "nosniff (low) removed after the baseline alerts");
     assert.ok(b.deliveries[0].body.includes("X-Content-Type-Options"));
   });
+  test("the website monitor asks the owner check for its creator and skips the file probes without proof", async () => {
+    const st = memState(); const mon = new MonitorDO(st, {});
+    await post(mon, { op: "upsert", monitor: { name: "Site", type: "web-posture", config: { domains: ["example.com"] }, channels: [] } });
+    const asked = [], urls = [], a = webNet(H);
+    const fetch = async (u, o) => { urls.push(u); return a.fetch(u, o); };
+    await mon.runDue({ force: true, fetch, sleep: async () => {}, owned: async (h) => { asked.push(h); return false; } });
+    assert.deepEqual(asked, ["example.com"]);
+    assert.ok(!urls.some((u) => /\/\.(git|env)/.test(u)), urls.join(" "));
+    urls.length = 0;
+    await mon.runDue({ force: true, fetch, sleep: async () => {}, owned: async () => true });
+    assert.ok(urls.includes("https://example.com/.git/HEAD") && urls.includes("https://example.com/.env"), urls.join(" "));
+  });
   test("a registration watch on a subdomain baselines the registrable domain", async () => {
     const st = memState(); const mon = new MonitorDO(st);
     await post(mon, { op: "upsert", monitor: { name: "Reg", type: "domain-expiry", config: { domains: ["www.example.com"] }, channels: [] } });

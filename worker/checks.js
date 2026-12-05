@@ -424,7 +424,9 @@ export async function domainExpiryCheck(domains, deps = {}) {
 
 // ---- Website watch ------------------------------------------------------------------------
 // The security headers a site sends, whether plain HTTP still redirects to HTTPS, and whether
-// the site serves its git repository or its .env file to anyone. Graded by the same posture
+// the site serves its git repository or its .env file to anyone. The two file probes run only
+// on a host the monitor's owner has proven they own (deps.owned, worker/ownership.js); any other
+// host gets the passive checks alone. Graded by the same posture
 // engine as the browser Posture tool. A file probe reads at most 2 KB to recognise the file,
 // and keeps nothing of it: a finding carries only the URL.
 const WEB_WATCH = {
@@ -478,12 +480,13 @@ async function readHead(r, max = 2048) {
 }
 const drop = (r) => { try { r && r.body && r.body.cancel && r.body.cancel().catch(() => {}); } catch (_) {} };
 
-// webPostureCheck(domains, deps) -> findings[] (+ .held, .checked). deps: { fetch }.
+// webPostureCheck(domains, deps) -> findings[] (+ .held, .checked, .unproven). deps: { fetch, owned(host) }.
 export async function webPostureCheck(domains, deps = {}) {
   const f = deps.fetch || (typeof fetch !== "undefined" ? fetch : null);
   if (!f) return [];
   const UA = { "user-agent": "DarknodeMonitor/1.0 (+https://darknode.ai)" };
-  const out = [], held = [], checked = [];
+  const owned = deps.owned || (async () => false);
+  const out = [], held = [], checked = [], unproven = [];
   let tried = false;
   for (const raw of (domains || [])) {
     const host = hostOnly(raw);
@@ -515,7 +518,11 @@ export async function webPostureCheck(domains, deps = {}) {
     } catch (_) {}
     if (!p.httpsOk && !p.httpTested) { held.push(...WEB_KEYS.map((id) => "web:" + host + ":" + id)); continue; }
     checked.push(host);
-    if (p.httpsOk) {
+    let proven = false;
+    if (p.httpsOk) { try { proven = !!(await owned(host)); } catch (_) {} }
+    // not proven: the file probes are skipped, and any earlier result is kept as it was
+    if (p.httpsOk && !proven) { unproven.push(host); held.push("web:" + host + ":git", "web:" + host + ":env"); }
+    if (p.httpsOk && proven) {
       for (const [field, path, test] of [["git", "/.git/HEAD", (t) => looksLikeGitHead(t)], ["env", "/.env", (t, ct) => looksLikeEnv(t, ct)]]) {
         try {
           const r = await f("https://" + host + path, { headers: UA, redirect: "manual", signal: timeout(10000) });
@@ -527,5 +534,5 @@ export async function webPostureCheck(domains, deps = {}) {
     out.push(...gradeWeb(host, p));
   }
   if (tried && !checked.length) return Object.assign([], { unreachable: true });
-  return Object.assign(out, { held, checked });
+  return Object.assign(out, { held, checked, unproven });
 }

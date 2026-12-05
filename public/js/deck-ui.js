@@ -4589,6 +4589,10 @@ export function renderDeck(host, opts) {
             <div class="m"><div class="t">Your account data</div><div class="s">Everything Darknode's servers hold about you: account, settings, notifications, requests you sent, workspaces, monitors and API keys (secrets left out), as one JSON file.</div></div>
             <button class="dk-settog" id="dkSetAcctExp">Download</button>
           </div>`}
+          ${noAccount ? "" : `<div class="dk-setrow">
+            <div class="m"><div class="t">Verified domains</div><div class="s">Domains you proved you own (DNS record or file). API Fuzzer, the Subdomain Enum wordlist and the website monitor's /.git and /.env checks run only on these. Removing one deletes its proof.</div><div id="dkSetOwnList" class="s" style="margin-top:6px">Loading...</div>
+              <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><input id="dkSetOwnIn" class="dk-setin" type="text" placeholder="example.com" autocomplete="off" spellcheck="false" aria-label="Domain to verify" style="flex:1;min-width:160px;max-width:280px"><button class="dk-settog" id="dkSetOwnAdd">Verify</button></div><div id="dkSetOwnPanel"></div></div>
+          </div>`}
           <div class="dk-setrow">
             <div class="m"><div class="t">Deck state</div><div class="s">Connections, pinned tools and notes (no API keys), as a JSON file you can re-import.</div></div>
             <span style="display:flex;gap:8px;flex:none"><button class="dk-settog" id="dkSetExport">Export</button><button class="dk-settog" id="dkSetImport">Import</button></span>
@@ -4633,6 +4637,29 @@ export function renderDeck(host, opts) {
     accIn.addEventListener("change", commitWs);
 
     wireDigest(el);
+    const ownList = el.querySelector("#dkSetOwnList");
+    if (ownList) {
+      const drawOwn = () => import("/js/core/ownership-client.js?v=20261204a").then((m) => m.listVerified().then((r) => {
+        const doms = (r && r.domains) || [];
+        ownList.innerHTML = doms.length ? doms.map((d) => '<span style="display:inline-flex;gap:6px;align-items:center;margin:2px 10px 2px 0"><code>' + esc(d.domain) + "</code> " + (d.method === "dns" ? "DNS" : "file") + (d.current ? "" : ", re-checked on next use") +
+          ' <button class="dk-settog" data-own-rm="' + esc(d.domain) + '">Remove</button></span>').join("") : "None yet. A tool asks you to verify a domain when it needs to.";
+        ownList.querySelectorAll("[data-own-rm]").forEach((b) => { b.onclick = () => m.removeVerified(b.getAttribute("data-own-rm")).then(() => { toast("Domain removed"); drawOwn(); }).catch((e) => toast(e.message)); });
+      })).catch((e) => { ownList.textContent = e.message || "Could not load your verified domains."; });
+      drawOwn();
+      const ownIn = el.querySelector("#dkSetOwnIn"), ownAdd = el.querySelector("#dkSetOwnAdd"), ownPanel = el.querySelector("#dkSetOwnPanel");
+      const addOwn = () => {
+        const dom = ownIn.value.trim();
+        if (!dom) { ownIn.focus(); return; }
+        ownAdd.disabled = true;
+        import("/js/core/ownership-client.js?v=20261204a").then((m) => m.verifyDomain(dom).then((v) => {
+          if (v.ok) { ownPanel.innerHTML = ""; ownIn.value = ""; toast("Verified " + v.domain); drawOwn(); return; }
+          if (v.howTo) m.ownershipPanel(ownPanel, { reason: "No proof found for " + v.domain + " yet.", howTo: v.howTo }, () => { ownIn.value = ""; toast("Verified " + v.domain); drawOwn(); });
+          else ownPanel.textContent = v.reason || "Could not verify that domain.";
+        })).catch((e) => { ownPanel.textContent = e.message; }).finally(() => { ownAdd.disabled = false; });
+      };
+      ownAdd.onclick = addOwn;
+      ownIn.addEventListener("keydown", (e) => { if (e.key === "Enter") addOwn(); });
+    }
     el.querySelector("#dkSetDense").onclick = (e) => { const d = root.classList.toggle("dense"); try { localStorage.setItem("dn_deck_density", d ? "compact" : "comfortable"); } catch (_) {} e.target.classList.toggle("on", d); e.target.textContent = d ? "Compact" : "Comfortable"; };
     el.querySelector("#dkSetExplain").onclick = (e) => { const on = !explainEnabled(); setExplainEnabled(on); e.target.classList.toggle("on", on); e.target.textContent = on ? "On" : "Off"; toast("Hover explanations " + (on ? "on" : "off")); };
     const prevSel = el.querySelector("#dkSetPreview");

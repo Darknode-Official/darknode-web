@@ -71,14 +71,14 @@ function watchHtml() {
   const d = S.res.domain, w = S.watch && S.watch.domain === d ? S.watch : null;
   if (!w || w.state === "busy") {
     const busy = !!w;
-    return `<div class="dk-fr-wtx"><b>Watch ${esc(d)}</b><br>Get an email before its certificate or its domain registration expires, when an email or DNS record (SPF, DMARC, MX, CAA) is removed or weakened, and when the website loses a security header or exposes its .git or .env. Checked once a day${isFree() ? ". The Free plan watches one domain" : ""}.</div>
+    return `<div class="dk-fr-wtx"><b>Watch ${esc(d)}</b><br>Get an email before its certificate or its domain registration expires, when an email or DNS record (SPF, DMARC, MX, CAA) is removed or weakened, and when the website loses a security header (or, once you verify the domain, exposes its .git or .env). Checked once a day${isFree() ? ". The Free plan watches one domain" : ""}.</div>
       <div class="dk-fr-wbtns"><button type="button" class="dk-tibtn on" data-fr-watch="1"${busy ? " disabled" : ""}>${busy ? "Setting up…" : "Watch this domain"}</button></div>`;
   }
   if (w.state === "on") {
     const where = w.to ? `Alerts go by email to <b>${esc(w.to)}</b>, at most 5 emails a day.` : w.emailAll ? "Alerts go by email to your account address, at most 5 emails a day." : "Alerts go to the channels set on each monitor.";
     const head = w.paused ? `The watch on ${esc(d)} is turned off.` : (w.already ? "Already watching " : "Watching ") + esc(d) + ".";
     const body = w.paused ? "Turn it back on under Monitors to check it once a day."
-      : `Its certificate (expiry within 21 days), its domain registration (expiry within 30 days, transfer lock), its email and DNS records (SPF, DMARC, MX, CAA) and its website (HTTPS, security headers, an exposed .git or .env) are checked once a day. ${where} Turn the watch off any time under Monitors.`;
+      : `Its certificate (expiry within 21 days), its domain registration (expiry within 30 days, transfer lock), its email and DNS records (SPF, DMARC, MX, CAA) and its website (HTTPS, security headers, and an exposed .git or .env once the domain is verified) are checked once a day. ${where} Turn the watch off any time under Monitors.`;
     return `<div class="dk-fr-wtx"><b>${head}</b> ${body}</div><div class="dk-fr-wbtns">${goBtn("monitors", "Open Monitors")}</div>`;
   }
   if (w.state === "guest") {

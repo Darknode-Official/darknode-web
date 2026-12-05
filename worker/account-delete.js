@@ -24,7 +24,7 @@ export const OWNED_BY_FIELD = [
   ["feedback", "uid"], ["errors", "uid"], ["ip_reports", "reporter_uid"],
 ];
 // Docs keyed by the user's uid.
-export const KEYED_BY_UID = ["usage", "digest", "winback"]; // deletionRequests/{uid} goes last, after the sign-in
+export const KEYED_BY_UID = ["usage", "digest", "winback", "ownership"]; // deletionRequests/{uid} goes last, after the sign-in
 
 export function recentEnough(claims, now = Math.floor(Date.now() / 1000)) {
   const t = Number(claims && claims.auth_time);
