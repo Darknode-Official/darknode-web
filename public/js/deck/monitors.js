@@ -189,7 +189,7 @@ function renderForm() {
     ? domField("Domains to watch, e.g. example.com. The registry's RDAP record is read once per check: an alert goes out before the registration expires (30 days by default), when a transfer to another registrar is pending, and when the transfer lock is turned off. A subdomain is checked by its registered domain.") + `
     <div class="mon-field"><label for="mfWarn">Warn when expiring within (days)</label><input id="mfWarn" type="number" min="1" max="365" placeholder="30"></div>`
     : web
-    ? domField("Sites to watch, e.g. example.com. Each check loads the home page over HTTPS and HTTP and asks for /.git/HEAD and /.env, the same requests any visitor can make. Only the headers are kept, never page content. After the first check, any header that disappears or gets weaker raises an alert.")
+    ? domField("Sites to watch, e.g. example.com. Each check loads the home page over HTTPS and HTTP, the same requests any visitor can make. It asks for /.git/HEAD and /.env only on domains you have verified under Settings, Data. Only the headers are kept, never page content. After the first check, any header that disappears or gets weaker raises an alert.")
     : mail
     ? `<div class="mon-field"><label for="mfDomains">${free ? "Domain" : "Domains"}</label><textarea id="mfDomains" placeholder="${domPh}" spellcheck="false"></textarea><p class="hint">Domains to watch, e.g. example.com. SPF, DMARC, MX and CAA are read over public DNS-over-HTTPS; after the first run, any record that is removed or weakened raises an alert.${one}</p></div>`
     : kev

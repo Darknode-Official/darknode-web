@@ -142,9 +142,23 @@ group("checks/web-posture: network", () => {
     assert.equal((await webPostureCheck(["example.com"], { fetch: site() })).filter((f) => /git/.test(f.key)).length, 0);
   });
   test("exposed files and a missing redirect are found", async () => {
-    const out = await webPostureCheck(["example.com"], { fetch: site({ git: true, env: true, noRedirect: true }) });
+    const out = await webPostureCheck(["example.com"], { fetch: site({ git: true, env: true, noRedirect: true }), owned: async (h) => h === "example.com" });
     assert.deepEqual(out.map((f) => f.key.split(":").pop()).sort(), ["env", "git", "redirect"]);
     assert.ok(!JSON.stringify(out).includes("hunter2"), "file contents are never kept");
+    assert.deepEqual(out.unproven, []);
+  });
+  test("a host not proven owned gets no /.git or /.env request, and any old result is held", async () => {
+    const log = [], f = site({ git: true, env: true });
+    const out = await webPostureCheck(["example.com"], { fetch: async (u, i) => { log.push(u); return f(u, i); } });
+    assert.ok(!log.some((u) => /\/\.(git|env)/.test(u)), log.join(" "));
+    assert.equal(out.filter((x) => /:(git|env)$/.test(x.key)).length, 0);
+    assert.deepEqual(out.unproven, ["example.com"]);
+    assert.deepEqual(out.held, ["web:example.com:git", "web:example.com:env"]);
+    assert.deepEqual(out.checked, ["example.com"]);
+  });
+  test("an ownership lookup that throws counts as not proven", async () => {
+    const out = await webPostureCheck(["example.com"], { fetch: site({ git: true }), owned: async () => { throw new Error("down"); } });
+    assert.deepEqual(out.unproven, ["example.com"]);
   });
   test("a site that answers nothing is unreachable, so nothing reads as fixed", async () => {
     assert.ok((await webPostureCheck(["example.com"], { fetch: site({ down: true }) })).unreachable);

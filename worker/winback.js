@@ -73,7 +73,7 @@ export function buildWinBack({ email = "", joined = 0, stopUrl = "", now = Date.
     ["The certificate", "before it expires"],
     ["The domain registration", "before it lapses, or if a transfer starts"],
     ["Email and DNS records (SPF, DMARC, MX, CAA)", "if one disappears or changes"],
-    ["The website", "missing security headers, or an exposed .git or .env file"],
+    ["The website", "missing security headers, or an exposed .git or .env file once you verify the domain"],
   ];
   const plan = "The Free plan watches one domain. Alerts go only to " + email + ".";
   const why = "You get this one reminder because you have a Darknode account and have not set up a watch. We do not send it again.";

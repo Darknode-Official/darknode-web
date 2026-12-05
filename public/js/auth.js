@@ -3054,7 +3054,7 @@ onAuthStateChanged(auth, async (user) => {
         ${tosReturning ? `<div class="tos-update">
           <strong>What changed (December 4, 2026)</strong>
           <ul>
-            <li>Tools that send many requests to a target (API Fuzzer runs, the Subdomain Enum wordlist) now run only on your own computer or on a domain you have proven you control with a DNS TXT record or a file on the site. We store the verified domains, their tokens and when they were proven; remove them under Settings, Data (Sections 1 and 14).</li>
+            <li>Tools that send many requests to a target (API Fuzzer runs, the Subdomain Enum wordlist) now run only on your own computer or on a domain you have proven you control with a DNS TXT record or a file on the site, and so do the website monitor's /.git and /.env checks. IP addresses cannot be proven. We store the verified domains and when they were proven; remove them under Settings, Data (Sections 1 and 14).</li>
             <li>The AI assistant is now set up for defence: it helps secure, detect and respond, and declines to write exploits, malware or intrusion steps (Section 8).</li>
           </ul></div>` : ""}
         <div class="tos-box" id="tosBox" tabindex="0">

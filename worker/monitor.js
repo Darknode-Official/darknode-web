@@ -10,6 +10,7 @@
 // clocks) are kept here too, one storage key each ("dl:<id>", CRA cases "cra:<CVE>"), and
 // alerted when they start and when a quarter of their time is left (public/js/core/deadlines.js).
 import { runCheck, cvesFromEntities, hostOnly } from "./checks.js";
+import { ownedBy } from "./ownership.js";
 import { registrableDomain } from "../public/js/dataprotect/phish-engine.js";
 import { maybeWipe } from "./account-delete.js";
 import { diffFindings, diffToEvents, shouldAlert, defaultAlertRules, inQuietHours } from "./monitor-core.js";
@@ -274,6 +275,8 @@ export class MonitorDO {
     // relationships also say which assets a CVE is in, for the CRA deadline).
     const inventory = m.type === "kev-epss" ? await this._graphInventory() : null;
     const extra = m.type === "kev-epss" ? { cves: inventory && cvesFromEntities(inventory.entities), feedBase: deps.feedBase } : {};
+    // the website monitor probes /.git and /.env only on hosts its owner has proven they own
+    if (m.type === "web-posture") extra.owned = deps.owned || ownedBy(this.env, m.by || "");
     // A lookup that got no answer is not a clean result: diffing it would resolve every open
     // finding (closing them in the graph) and alert them all as new once the source is back.
     try {

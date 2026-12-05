@@ -95,6 +95,11 @@ export function originAllowed(origin) {
 
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json", ...CORS } });
 
+// Server-enforced for EVERY chat provider (Gemini, Claude, Darknode) and Smart mode, so a
+// client that sends its own system prompt, or none, still gets the same defence-only rule.
+export const DEFENCE_POLICY = "Darknode policy: this assistant is for defence. Help freely with everyday questions and with securing, monitoring and fixing systems the user owns or is responsible for. Do not provide working exploits, malware, payloads, reverse shells, password or hash cracking, phishing material, or step-by-step instructions for getting into systems the user does not control. Decline that part in one sentence and offer the defensive version: how to detect it, prevent it and fix it.";
+export const withDefencePolicy = (messages) => applyPersona(messages, DEFENCE_POLICY);
+
 function applyPersona(messages, persona) {
   const arr = Array.isArray(messages) ? messages.map((m) => ({ ...m })) : [];
   const sys = arr.find((m) => m.role === "system");
@@ -667,7 +672,9 @@ Rules:
 - CODE: whenever the user asks for code of any kind (a function, class, script, program, app, game, website, query, config, a fix, a refactor, a code review or an explanation of code), put the COMPLETE, correct, runnable code in "answer" as markdown: one or two short sentences, then fenced code blocks with a language tag (e.g. \`\`\`python). No placeholders, no "TODO", no "rest of the code here": write all of it. Use the language the user asked for (default: Python). Set "steps" to [].
 - COMPUTATION: put every part the engine can compute into "steps", one short normalized command each (e.g. "convert 5 km to miles", "solve x^2 - 5x + 6 = 0", "reverse: hello world", "capital of japan"). A later step may say "it" for the previous result (e.g. ["15% of 240", "multiply it by 3", "is it prime"]). For a math word problem a step is ONLY the arithmetic ("45+62+58").
 - EVERYTHING ELSE (explanations, advice, writing, general knowledge): answer it in "answer", concise, correct and friendly, in markdown. If everything is covered by steps, "answer" is null.
-- Output JSON only: no code fences around the JSON, no extra prose.`;
+- Output JSON only: no code fences around the JSON, no extra prose.
+
+` + DEFENCE_POLICY;
 
 async function handleSmart(request, env, ip = "") {
   // Try the dedicated Smart key first, then the shared Gemini key, so one valid
@@ -900,7 +907,7 @@ async function route(request, env, rid) {
       // message, then tell the model whether to cite what it used.
       let msgs = messages, fetchedSources = [];
       try { const e = await enrichWithWeb(messages); msgs = e.messages; fetchedSources = e.sources; } catch (_) { msgs = messages; }
-      msgs = applyCiteDirective(msgs, cite);
+      msgs = withDefencePolicy(applyCiteDirective(msgs, cite));
       const opts = { cite, fetchedSources };
 
       if (provider === "darknode") return await settle(await handleDarknode(cfg, env, model, msgs, opts));

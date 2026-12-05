@@ -1,16 +1,16 @@
 // Unit tests for worker/ownership.js — proof of domain ownership for the tools that send many
 // requests. No network: DNS, the proof file, the clock and the store are injected.
 import { test, group, assert } from "../harness.mjs";
-import { createOwnership, hostOf, isLoopback, txtStrings, fromFields, toFields, fetchProofFile, MAX_DOMAINS } from "../../worker/ownership.js";
+import { createOwnership, hostOf, isLoopback, txtStrings, fromFields, toFields, fetchProofFile, hmacTokenOf, MAX_DOMAINS } from "../../worker/ownership.js";
 import { matchRoute } from "../../worker/auth.js";
 import { KEYED_BY_UID } from "../../worker/account-delete.js";
 
 const DAY = 86400000;
 let clock = 1_800_000_000_000;
-function mem() { let d = { tokens: {}, verified: {} }; return { load: async () => JSON.parse(JSON.stringify(d)), save: async (x) => { d = JSON.parse(JSON.stringify(x)); } }; }
-function make(dns = {}, files = {}, addrs = {}, store = mem()) {
-  return createOwnership({ store, now: () => clock, random: () => "a1b2c3",
-    resolveTxt: async (n) => dns[n] || [], resolveAddrs: async (n) => addrs[n] || [],
+function mem() { let d = { verified: {} }; return { load: async () => JSON.parse(JSON.stringify(d)), save: async (x) => { d = JSON.parse(JSON.stringify(x)); } }; }
+function make(dns = {}, files = {}, store = mem()) {
+  return createOwnership({ store, now: () => clock, tokenOf: async () => "a1b2c3",
+    resolveTxt: async (n) => dns[n] || [],
     fetchText: async (u) => files[u] || { status: 404, body: "" } });
 }
 
@@ -60,11 +60,11 @@ group("ownership/proof", () => {
     assert.equal((await make({}, { [url]: { status: 200, body: "<p>darknode-verify=a1b2c3</p>" } }).verify("shop.example.com")).ok, false);
     assert.equal((await make({}, { [url]: { status: 302, body: "darknode-verify=a1b2c3" } }).verify("shop.example.com")).ok, false);
   });
-  test("a public IP is allowed while a verified domain points at it", async () => {
-    const own = make({ "_darknode-verify.example.com": ["darknode-verify=a1b2c3"] }, {}, { "example.com": ["203.0.113.7"] });
+  test("an IP address is refused even when a verified domain points at it", async () => {
+    const own = make({ "_darknode-verify.example.com": ["darknode-verify=a1b2c3"] });
     await own.verify("example.com");
-    assert.equal((await own.check("http://203.0.113.7/")).allow, true);
-    assert.equal((await own.check("203.0.113.8")).allow, false);
+    for (const t of ["203.0.113.7", "http://203.0.113.7/", "[2001:db8::7]:443", "::ffff:203.0.113.7"]) assert.equal((await own.check(t)).allow, false, t);
+    assert.equal((await own.check("example.com")).allow, true);
   });
   test("a proof older than 30 days is looked at again", async () => {
     const dns = { "_darknode-verify.example.com": ["darknode-verify=a1b2c3"] };
@@ -77,11 +77,8 @@ group("ownership/proof", () => {
     assert.equal((await own.check("example.com")).allow, false);
     assert.equal((await own.list())[0].current, false);
   });
-  test("leading-zero and hex addresses are refused, even when the plain form is verified", async () => {
-    const own = make({ "_darknode-verify.example.com": ["darknode-verify=a1b2c3"] }, {}, { "example.com": ["17.0.0.1"] });
-    await own.verify("example.com");
-    assert.equal((await own.check("17.0.0.1")).allow, true);
-    for (const t of ["017.0.0.1", "0127.0.0.1", "0x7f.0.0.1", "127.1"]) assert.equal((await own.check(t)).allow, false, t);
+  test("leading-zero, hex and short-form addresses are refused", async () => {
+    for (const t of ["017.0.0.1", "0127.0.0.1", "0x7f.0.0.1", "127.1", "2130706433"]) assert.equal((await make().check(t)).allow, false, t);
   });
   test("an expired file proof on a host does not hide a current DNS proof on its parent", async () => {
     const url = "https://shop.example.com/.well-known/darknode-verify.txt";
@@ -94,13 +91,30 @@ group("ownership/proof", () => {
     await own.verify("example.com");       // fresh DNS proof on the parent
     assert.equal((await own.check("shop.example.com")).allow, true);
   });
-  test("tokens are stable, removable and capped", async () => {
-    const own = make();
-    assert.equal((await own.tokenFor("Example.com")).token, (await own.tokenFor("example.com")).token);
-    assert.equal((await own.remove("example.com")).ok, true);
-    assert.equal((await own.list()).length, 0);
-    for (let i = 0; i < MAX_DOMAINS; i++) await own.tokenFor("d" + i + ".example.com");
-    assert.equal((await own.tokenFor("one-more.example.com")).ok, false);
+  test("tokens are derived, not stored: refusals and lookups write nothing", async () => {
+    let saves = 0;
+    const store = mem(), save = store.save; store.save = async (x) => { saves++; return save(x); };
+    const own = make({}, {}, store);
+    for (let i = 0; i < MAX_DOMAINS + 5; i++) { await own.tokenFor("d" + i + ".example.com"); await own.check("d" + i + ".example.com"); }
+    assert.equal(saves, 0);
+    assert.equal((await own.remove("example.com")).ok, false);
+  });
+  test("HMAC tokens are stable per user and domain and differ across users and domains", async () => {
+    const a = hmacTokenOf("uid-a", "s3cret"), b = hmacTokenOf("uid-b", "s3cret");
+    assert.equal(await a("example.com"), await a("example.com"));
+    assert.notEqual(await a("example.com"), await b("example.com"));
+    assert.notEqual(await a("example.com"), await a("example.org"));
+    assert.ok(/^[0-9a-f]{32}$/.test(await a("example.com")));
+    assert.notEqual(await a("example.com"), await hmacTokenOf("uid-a", "other")("example.com"));
+  });
+  test("only proven domains count toward the limit, and removal works", async () => {
+    const dns = {};
+    const own = make(dns);
+    for (let i = 0; i < MAX_DOMAINS; i++) { dns["_darknode-verify.d" + i + ".example.com"] = ["darknode-verify=a1b2c3"]; assert.equal((await own.verify("d" + i + ".example.com")).ok, true); }
+    dns["_darknode-verify.extra.example.org"] = ["darknode-verify=a1b2c3"];
+    assert.equal((await own.verify("extra.example.org")).ok, false);
+    assert.equal((await own.remove("d0.example.com")).ok, true);
+    assert.equal((await own.verify("extra.example.org")).ok, true);
   });
 });
 
@@ -108,10 +122,11 @@ group("ownership/io", () => {
   test("DoH TXT answers are unquoted and split strings joined", () => {
     assert.deepEqual(txtStrings([{ type: 16, data: "\"darknode-verify=\" \"a1b2c3\"" }, { type: 5, data: "x." }, { type: 16, data: "\"v=spf1 -all\"" }]), ["darknode-verify=a1b2c3", "v=spf1 -all"]);
   });
-  test("the Firestore fields round-trip tokens and proofs", () => {
-    const d = { tokens: { "example.com": "t1", "shop.example.org": "t2" }, verified: { "example.com": { method: "dns", at: 5 } } };
+  test("the Firestore fields round-trip proofs and drop an old tokens map", () => {
+    const d = { verified: { "example.com": { method: "dns", at: 5 } } };
     assert.deepEqual(fromFields(toFields(d)), d);
-    assert.deepEqual(fromFields(undefined), { tokens: {}, verified: {} });
+    assert.deepEqual(fromFields({ tokens: { mapValue: { fields: { "x.com": { stringValue: "t" } } } }, ...toFields(d) }), d);
+    assert.deepEqual(fromFields(undefined), { verified: {} });
   });
   test("the proof file is never fetched from a private host", async () => {
     let called = false;

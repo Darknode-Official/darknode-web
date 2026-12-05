@@ -10,20 +10,22 @@
 // The same rules as darknode-cli and darknode-app (lib/ownership.js there). The website has one
 // difference: "this machine" is the user's own computer, reached from their browser, so only
 // loopback names and addresses need no proof. Other private addresses cannot be proven, so
-// they are refused. A public IP counts while a verified domain points at it. A proof is looked
-// at again after 30 days, so a domain that changes hands drops out.
+// they are refused, and so is every other IP address: a domain pointing at an address does not
+// prove you own the address. A proof is looked at again after 30 days, so a domain that changes
+// hands drops out.
 //
-// Storage: Firestore ownership/{uid} = { tokens: { domain: token }, verified: { domain: { method,
-// at } } }, written only by this Worker with the service account (no rules match it, so clients
-// can neither read nor write it). Account deletion removes it and the export includes it
-// (account-delete.js KEYED_BY_UID).
+// Storage: Firestore ownership/{uid} = { verified: { domain: { method, at } } }, written only by
+// this Worker with the service account (no rules match it, so clients can neither read nor write
+// it). Only proven domains are stored, at most MAX_DOMAINS. The token a user publishes is an HMAC
+// of their uid and the domain (OWNERSHIP_SECRET, else the digest secret), so it is never stored.
+// Account deletion removes the document and the export includes it (account-delete.js KEYED_BY_UID).
 //
 //   GET  /api/ownership/list                 -> { domains: [{ domain, method, at, current }] }
 //   POST /api/ownership/token  { domain }    -> { ok, domain, token, value, dns, file }
 //   POST /api/ownership/verify { domain }    -> { ok, domain, method } | { ok:false, reason, howTo }
 //   POST /api/ownership/check  { target }    -> { allow, scope, domain, reason, howTo }
 //   POST /api/ownership/remove { domain }    -> { ok }
-import { googleToken } from "./digest.js";
+import { googleToken, unsubSecret } from "./digest.js";
 import { hostAllowed } from "./net-guard.js";
 import { readCapped } from "./body-cap.js";
 
@@ -79,49 +81,47 @@ export function txtStrings(answer) {
   });
 }
 
-const empty = () => ({ tokens: {}, verified: {} });
+const empty = () => ({ verified: {} });
 
-// The checker. I/O is injected: store { load, save } (async), resolveTxt(name) -> [string],
-// resolveAddrs(name) -> [ip], fetchText(url) -> { status, body }.
-export function createOwnership({ store, resolveTxt, resolveAddrs, fetchText, now = () => Date.now(), random }) {
+// The checker. I/O is injected: store { load, save } (async), tokenOf(domain) -> string (derived,
+// never stored), resolveTxt(name) -> [string], fetchText(url) -> { status, body }.
+// Only proven domains are stored, so looking up a token costs nothing and fills nothing.
+export function createOwnership({ store, tokenOf, resolveTxt, fetchText, now = () => Date.now() }) {
   const fresh = (rec) => rec && now() - rec.at < VALID_DAYS * DAY;
 
-  async function tokenFor(domainRaw, d0) {
+  async function tokenFor(domainRaw) {
     const domain = hostOf(domainRaw);
     if (!isDomain(domain)) return { ok: false, error: "Enter a domain name, such as example.com." };
-    const d = d0 || (await store.load());
-    if (!d.tokens[domain]) {
-      if (Object.keys(d.tokens).length >= MAX_DOMAINS) return { ok: false, error: "You can verify up to " + MAX_DOMAINS + " domains. Remove one you no longer use first." };
-      d.tokens[domain] = random();
-      await store.save(d);
-    }
-    const value = PREFIX + d.tokens[domain];
-    return { ok: true, domain, token: d.tokens[domain], value,
+    const token = await tokenOf(domain);
+    const value = PREFIX + token;
+    return { ok: true, domain, token, value,
       dns: { type: "TXT", name: "_darknode-verify." + domain, value },
       file: { url: "https://" + domain + WELL_KNOWN, content: value } };
   }
 
   async function verify(domainRaw) {
-    const d = await store.load();
-    const t = await tokenFor(domainRaw, d);
+    const t = await tokenFor(domainRaw);
     if (!t.ok) return { ok: false, reason: t.error };
     const tried = [];
     for (const name of [t.dns.name, t.domain]) {
       let recs = [];
       try { recs = await resolveTxt(name); } catch (_) {}
-      if (recs.some((r) => String(r).trim() === t.value)) return save(d, t.domain, "dns");
+      if (recs.some((r) => String(r).trim() === t.value)) return save(t, "dns");
       tried.push("no matching TXT record on " + name);
     }
     let r = null;
     try { r = await fetchText(t.file.url); } catch (_) {}
-    if (r && r.status === 200 && String(r.body || "").split(/\r?\n/).some((l) => l.trim() === t.value)) return save(d, t.domain, "file");
+    if (r && r.status === 200 && String(r.body || "").split(/\r?\n/).some((l) => l.trim() === t.value)) return save(t, "file");
     tried.push(t.file.url + (r && r.status ? " answered " + r.status + (r.status === 200 ? " without the token" : "") : " could not be read"));
     return { ok: false, domain: t.domain, reason: "No proof found: " + tried.join("; ") + ".", howTo: t };
   }
-  async function save(d, domain, method) {
-    d.verified[domain] = { method, at: now() };
+  async function save(t, method) {
+    const d = await store.load();
+    if (!d.verified[t.domain] && Object.keys(d.verified).length >= MAX_DOMAINS)
+      return { ok: false, domain: t.domain, reason: "You can keep up to " + MAX_DOMAINS + " verified domains. Remove one you no longer use under Settings, Data, then check again." };
+    d.verified[t.domain] = { method, at: now() };
     await store.save(d);
-    return { ok: true, domain, method };
+    return { ok: true, domain: t.domain, method };
   }
 
   // Every proof that covers the host, closest first: DNS proof on the host or any parent, file
@@ -142,22 +142,11 @@ export function createOwnership({ store, resolveTxt, resolveAddrs, fetchText, no
     const host = hostOf(raw);
     if (!host) return { allow: false, reason: "No target given." };
     if (isLoopback(host)) return { allow: true, scope: "this-machine" };
-    const d = await store.load();
-    if (!isIp(host) && dottedDigits(host)) return { allow: false, reason: "\"" + host + "\" is not a standard address. Write it as four plain numbers, such as 203.0.113.7." };
-    if (isIp(host)) {
-      const ip = v4Inside(host) || host;
-      const p = v4(ip);
-      if ((p && (p[0] === 10 || (p[0] === 172 && p[1] >= 16 && p[1] <= 31) || (p[0] === 192 && p[1] === 168) || (p[0] === 169 && p[1] === 254) || (p[0] === 100 && p[1] >= 64 && p[1] <= 127))) || /^(fc|fd|fe80)/i.test(ip))
-        return { allow: false, reason: host + " is a private address, so its ownership cannot be proven from here. Use the Darknode app or CLI on that network instead." };
-      for (const dom of Object.keys(d.verified)) {
-        if (!fresh(d.verified[dom])) continue;
-        let addrs = [];
-        try { addrs = await resolveAddrs(dom); } catch (_) {}
-        if (addrs.map((a) => String(a).toLowerCase()).includes(ip)) return { allow: true, scope: "verified", domain: dom };
-      }
-      return { allow: false, reason: host + " is not one of your verified domains' addresses. Verify the domain that uses it, then use the domain." };
-    }
+    // An IP address is never unlocked by a domain: a domain pointing at an address does not
+    // prove you own the address (shared hosting, CDNs, a record anyone can point anywhere).
+    if (isIp(host) || dottedDigits(host)) return { allow: false, reason: host + " is an IP address. Ownership is proven for domain names only, so use the verified domain name instead." };
     if (!isDomain(host)) return { allow: false, reason: "\"" + host + "\" is not a public domain name, so its ownership cannot be proven." };
+    const d = await store.load();
     const cov = covering(host, d);
     const cur = cov.find((c) => fresh(c.rec));
     if (cur) return { allow: true, scope: "verified", domain: cur.domain };
@@ -172,23 +161,43 @@ export function createOwnership({ store, resolveTxt, resolveAddrs, fetchText, no
   }
   async function remove(domainRaw) {
     const dom = hostOf(domainRaw), d = await store.load();
-    const had = !!(d.verified[dom] || d.tokens[dom]);
-    delete d.verified[dom]; delete d.tokens[dom];
-    await store.save(d);
+    const had = !!d.verified[dom];
+    delete d.verified[dom];
+    if (had) await store.save(d);
     return { ok: had };
   }
-  return { tokenFor: (x) => tokenFor(x), verify, check, list, remove };
+  return { tokenFor, verify, check, list, remove };
+}
+
+// ownedBy(env, uid) -> async (host) => boolean: has this user proven they own the host? Used by
+// the website monitor before its /.git and /.env probes. Not configured, no uid: always false.
+export function ownedBy(env, uid, doFetch = fetch) {
+  const secret = env && (env.OWNERSHIP_SECRET || unsubSecret(env));
+  if (!env || !env.FIREBASE_SA || !secret || !uid || typeof uid !== "string") return async () => false;
+  const own = createOwnership({ store: firestoreStore(env, uid, doFetch), tokenOf: hmacTokenOf(uid, secret), resolveTxt: resolveTxtDoh(doFetch), fetchText: fetchProofFile(doFetch) });
+  return async (host) => { try { const r = await own.check(host); return !!(r.allow && r.scope === "verified"); } catch (_) { return false; } };
+}
+
+// The token for a domain: an HMAC of the user id and the domain under a server secret, so it is
+// the same every time, differs per user, and is never stored.
+export function hmacTokenOf(uid, secret) {
+  const enc = new TextEncoder();
+  let key = null;
+  return async (domain) => {
+    if (!key) key = await crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", enc.encode("ownership-token:" + secret)), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(uid + "\n" + domain)));
+    return Array.from(mac.slice(0, 16), (b) => b.toString(16).padStart(2, "0")).join("");
+  };
 }
 
 // ---- Firestore + network I/O -----------------------------------------------------------------
 
 export const toFields = (d) => ({
-  tokens: { mapValue: { fields: Object.fromEntries(Object.entries(d.tokens).map(([k, v]) => [k, { stringValue: v }])) } },
   verified: { mapValue: { fields: Object.fromEntries(Object.entries(d.verified).map(([k, v]) => [k, { mapValue: { fields: { method: { stringValue: v.method }, at: { integerValue: String(v.at) } } } }])) } },
 });
+// Older documents also carried a tokens map; it is ignored and dropped on the next save.
 export function fromFields(f) {
   const d = empty();
-  for (const [k, v] of Object.entries((f && f.tokens && f.tokens.mapValue && f.tokens.mapValue.fields) || {})) if (v.stringValue) d.tokens[k] = v.stringValue;
   for (const [k, v] of Object.entries((f && f.verified && f.verified.mapValue && f.verified.mapValue.fields) || {})) {
     const x = (v.mapValue && v.mapValue.fields) || {};
     if (x.method && x.at) d.verified[k] = { method: x.method.stringValue, at: Number(x.at.integerValue) };
@@ -216,8 +225,6 @@ async function doh(name, type, doFetch) {
   return (await r.json().catch(() => ({}))).Answer || [];
 }
 export const resolveTxtDoh = (doFetch = fetch) => async (name) => txtStrings(await doh(name, "TXT", doFetch));
-export const resolveAddrsDoh = (doFetch = fetch) => async (name) =>
-  [...(await doh(name, "A", doFetch)), ...(await doh(name, "AAAA", doFetch))].filter((a) => a.type === 1 || a.type === 28).map((a) => String(a.data).toLowerCase());
 // HTTPS GET of the proof file: public hosts only, no redirects, 8 s timeout, 4 KB read.
 export const fetchProofFile = (doFetch = fetch) => async (url) => {
   const u = new URL(url);
@@ -235,13 +242,13 @@ export const fetchProofFile = (doFetch = fetch) => async (url) => {
   } catch (_) { return { status: 0, body: "" }; }
   finally { clearTimeout(to); }
 };
-const randomToken = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
 
 export async function handleOwnership(request, env, rest, json, principal) {
   const uid = principal && principal.uid;
   if (!uid) return json({ error: "Sign in first." }, 401);
-  if (!env.FIREBASE_SA) return json({ error: "Domain verification is not configured." }, 503);
-  const own = createOwnership({ store: firestoreStore(env, uid), resolveTxt: resolveTxtDoh(), resolveAddrs: resolveAddrsDoh(), fetchText: fetchProofFile(), random: randomToken });
+  const secret = env.OWNERSHIP_SECRET || unsubSecret(env);
+  if (!env.FIREBASE_SA || !secret) return json({ error: "Domain verification is not configured." }, 503);
+  const own = createOwnership({ store: firestoreStore(env, uid), tokenOf: hmacTokenOf(uid, secret), resolveTxt: resolveTxtDoh(), fetchText: fetchProofFile() });
   try {
     if (request.method === "GET" && rest === "list") return json({ domains: await own.list() });
     if (request.method !== "POST") return json({ error: "Not found" }, 404);
