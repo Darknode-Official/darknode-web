@@ -1977,7 +1977,7 @@ export function renderDeck(host, opts) {
     networkscanner: "port scan services", netexposure: "port scan nmap exposure diff", networktools: "ping traceroute whois ip",
     firewall: "acl rules iptables", fwaudit: "acl rules firewall audit", packetanalyzer: "hex packet decode ethernet tcp ip protocol",
     cvesearch: "vulnerability nvd cve", vulndb: "vulnerability cve nvd kev", cvetimeline: "vulnerability cve", cvsscalc: "vulnerability severity score",
-    vulnimport: "vulnerability scanner nessus qualys import", exploitdb: "exploit poc vulnerability",
+    vulnimport: "vulnerability scanner nessus qualys import",
     breachlookup: "breach leaked password email pwned", credaudit: "password credential", leakprobe: "secret api key token leak",
     codescan: "sast code vulnerability static analysis secrets", supplychain: "sbom dependency npm package sca", iacscan: "terraform cloudformation infrastructure as code",
     k8saudit: "kubernetes k8s container cluster", licenseaudit: "license open source dependency", apispec: "openapi swagger api",

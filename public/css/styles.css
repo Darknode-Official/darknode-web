@@ -777,8 +777,6 @@ body.app .app-main::before{content:"";position:fixed;inset:0 0 0 220px;z-index:-
 .app-main > *{position:relative;z-index:1}
 
 /* Google Hacking DB */
-.ghdb-bar{display:flex;align-items:center;gap:12px;margin:0 0 16px;max-width:720px;flex-wrap:wrap}
-.ghdb-bar .tk-f{flex:1;min-width:200px}
 .gh-cat .pg-h2{margin:20px 0 8px}
 .gh-row{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line);flex-wrap:wrap}
 .gh-row:first-of-type{border-top:none}
@@ -6587,7 +6585,7 @@ body.app .dash-hero .btn.ghost:hover {
 @keyframes tool-spin{to{transform:rotate(360deg)}}
 
 /* Progress bar — generic reusable */
-.tool-progress,.ca-score-bar,.hs-progress,.tm-progress,.boot-bar,.lh-bar,.cc-bar,.tw-bar,.wl-bar,.ghdb-bar,.ws-bar{
+.tool-progress,.ca-score-bar,.hs-progress,.tm-progress,.boot-bar,.lh-bar,.cc-bar,.tw-bar,.wl-bar,.ws-bar{
   background:var(--bg);border:1px solid var(--line);border-radius:6px;
   height:8px;overflow:hidden;position:relative
 }

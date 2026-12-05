@@ -101,7 +101,7 @@ group("defensive-only: removed attack content stays removed", () => {
       "public/js/exploit-framework.js", "public/js/exploit-writer.js", "public/js/payload-gen.js",
       "public/js/payload-studio.js", "public/js/reverse-shell.js", "public/js/pentest-console.js",
       "public/js/password-cracking-lab.js", "public/js/privesc-toolkit.js", "public/js/redteam-engine.js",
-      "public/js/wireless-lab.js", "public/js/vmlab.js",
+      "public/js/wireless-lab.js", "public/js/vmlab.js", "public/js/exploitdb.js",
     ]) assert.notOk(existsSync(join(ROOT, f)), f + " is back");
     const fb = read("firebase.json");
     assert.notOk(/darknode-os|"\^\/\(\?:[^"]*\bvmlab\b/.test(fb), "firebase.json still routes a removed page");
@@ -121,7 +121,30 @@ group("defensive-only: removed attack content stays removed", () => {
 
   test("the cheat sheets have no reverse-shell or TTY-upgrade entries", () => {
     const src = read("public/js/cyber.js");
-    assert.notOk(/id:"revshell"|id:"tty"|revshells\.com|Upgrade shell \(TTY\)/.test(src), "reverse-shell cheat sheet is back in cyber.js");
+    assert.notOk(/id:\s*"revshell"|id:\s*"tty"|revshells\.com|Upgrade shell \(TTY\)/.test(src), "reverse-shell cheat sheet is back in cyber.js");
+  });
+
+  test("cyber.js has no privesc, file-transfer or web brute-force cheat sheets and no attack links", () => {
+    const src = read("public/js/cyber.js");
+    for (const id of ["privesc", "transfer", "web"])
+      assert.notOk(new RegExp('id:\\s*"' + id + '"').test(src), "cheat sheet " + id + " is back in cyber.js");
+    assert.notOk(/gobuster|ffuf|sqlmap|linpeas|find \/ -perm -4000/i.test(src), "a brute-force or privesc command is back in cyber.js");
+    assert.notOk(/exploit-db\.com|PayloadsAllTheThings|crackstation\.net|SecLists|hacktricks/i.test(src), "an attack resource link is back in cyber.js");
+    // GTFOBins and LOLBAS are allowed only as labelled detection references.
+    const res = src.slice(src.indexOf("export const RESOURCES"), src.indexOf("export const DETECTION_REFS"));
+    assert.ok(res.length > 0 && !/gtfobins|lolbas/i.test(res), "GTFOBins or LOLBAS is back in the general resources");
+    assert.ok(/export const DETECTION_REFS[\s\S]*LOLBAS[\s\S]*GTFOBins/.test(src), "detection references list LOLBAS and GTFOBins");
+  });
+
+  test("the offensive Toolbox tools and the Exploit Search Launcher stay removed", () => {
+    const removed = ["sx-jwt-none", "sx-xss-cheatsheet", "sx-unicode-bypass", "sx-xss-mutator", "sx-path-wordlist"];
+    const sources = ["public/js/tools/appsec.js", "public/js/tools/help/appsec.js", "public/js/tools-manifest.js", "public/js/console-nav.js", "public/js/mini-tools.js"];
+    for (const f of sources) for (const id of removed) assert.notOk(read(f).includes('"' + id + '"'), id + " is back in " + f);
+    const auth = read("public/js/auth.js"), nav = read("public/js/console-nav.js"), learndo = read("public/js/learndo-data.js");
+    assert.notOk(/sec === "exploitdb"|\["exploitdb", ?"|exploitdb\.js/.test(auth), "auth.js routes the Exploit Search Launcher");
+    assert.notOk(/\["exploitdb",/.test(nav), "console-nav lists the Exploit Search Launcher");
+    assert.notOk(/sec: "exploitdb"|id: "offense"/.test(learndo), "Learn & Do has the exploit search activity or the offense collection");
+    assert.notOk(/Exploit Search Launcher/.test(read("public/js/section-help-a.js")), "hover help describes the Exploit Search Launcher");
   });
 
   test("Learn Hub paths use the defensive names", () => {

@@ -23,7 +23,7 @@ export const NAV = [
   // Know the threats: threat intelligence + vulnerability management.
   G("threatintel", "Threat Intel & Vulns", "orange", [["codescan","Code Scanner","new"],["iacscan","IaC Scanner"],["breachlookup","Breach Lookup"],["cvesearch","CVE Search"],["vulnimport","Vulnerability Import"],["cvetimeline","CVE Timeline"],["darknetradar","Darknet Radar"],["vulndb","Vulnerability DB"],["supplychain","Supply Chain"],["cvsscalc","CVSS Scoring","new"]]),
   // Testing side: exploit search, credential and firewall checks, and the crypto/encoding toolkit.
-  G("offensive", "Security Testing", "red", [["exploitdb","Exploit Search Launcher"],["firewall","Firewall Rules"],["credaudit","Credential Auditor"],["cryptotools","Crypto Toolkit"],["cspevaluator","CSP Evaluator"],["encoding","Encoding Suite"],["hashsuite","Hash Suite"],["regexlab","Regex Lab"],["urldissect","URL Dissector"]]),
+  G("offensive", "Security Testing", "red", [["firewall","Firewall Rules"],["credaudit","Credential Auditor"],["cryptotools","Crypto Toolkit"],["cspevaluator","CSP Evaluator"],["encoding","Encoding Suite"],["hashsuite","Hash Suite"],["regexlab","Regex Lab"],["urldissect","URL Dissector"]]),
   // Defend side: blue team, SOC/security operations, and network analysis.
   G("defense", "Defense & Network Ops", "green", [["adversary","AI Defense Planner"],["deception","Deception Architect"],["huntlab","Threat Hunt Lab"],["identitymatrix","Identity Matrix"],["incidents","Incident Tracker"],["mobilesec","Mobile Security"],["threatmodel","Threat Modeler"],["adversaryplaybook","Adversary Playbook"],["apifuzzer","API Fuzzer"],["apitester","API Tester"],["incidentcost","Incident Cost Calc"],["networkscanner","Network Scanner"],["networktools","Network Tools"],["packetanalyzer","Packet Analyzer"],["sslinspector","SSL Inspector"],["websockettester","WebSocket Tester"],["sigma","Sigma Rule Builder","new"],["iocenrich","IOC Enrichment","new"],["dlp","Data Protection Scanner","new"],["tlsfleet","Certificate Monitor","new"]]),
   // After the fact: forensics, malware analysis, and investigation workspaces.
@@ -51,7 +51,7 @@ for (const [cat, meta] of Object.entries(TOOL_CATS)) {
 // menus, directory or search points at them any more. (The offensive pages and
 // generators were deleted outright, so they are no longer listed here.)
 export const RETIRED = new Set(["prometheus", "sentineleye", "vulndb",
-  ...["sx-xss-mutator", "sx-unicode-bypass", "leetspeak", "sx-xss-cheatsheet", "sx-ua-list", "sx-path-wordlist"].map((id) => "tool-" + id)]);
+  ...["leetspeak", "sx-ua-list"].map((id) => "tool-" + id)]);
 for (const g of NAV) g.items = g.items.filter((i) => !RETIRED.has(i.sec));
 
 // Section directory for the Darknode Assistant (darknode-chat.js), so "open citadel"

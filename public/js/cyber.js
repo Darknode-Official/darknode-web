@@ -28,25 +28,6 @@ export const CHEATS = [
     ["UDP top ports", "sudo nmap -sU --top-ports 50 TARGET"],
     ["Vuln scripts", "nmap --script vuln TARGET"],
   ]},
-  { id: "privesc", name: "Linux privesc", cat: "Privesc", lines: [
-    ["SUID binaries", "find / -perm -4000 -type f 2>/dev/null"],
-    ["Sudo rights", "sudo -l"],
-    ["Writable cron / paths", "cat /etc/crontab ; ls -la /etc/cron.*"],
-    ["Kernel / distro", "uname -a ; cat /etc/os-release"],
-    ["Run LinPEAS", "curl -L https://.../linpeas.sh | sh"],
-  ]},
-  { id: "transfer", name: "File transfer", cat: "Transfer", lines: [
-    ["HTTP server", "python3 -m http.server 8000"],
-    ["Download (curl)", "curl http://10.0.0.1:8000/f -o f"],
-    ["Download (wget)", "wget http://10.0.0.1:8000/f"],
-    ["Base64 paste", "base64 -w0 f  # decode: base64 -d"],
-  ]},
-  { id: "web", name: "Web / dir brute", cat: "Web", lines: [
-    ["gobuster", "gobuster dir -u http://TARGET -w /usr/share/wordlists/dirb/common.txt"],
-    ["ffuf", "ffuf -u http://TARGET/FUZZ -w wordlist.txt"],
-    ["nuclei", "nuclei -u http://TARGET"],
-    ["sqlmap", "sqlmap -u 'http://TARGET/?id=1' --batch --dbs"],
-  ]},
   { id: "crack", name: "Password cracking", cat: "Cracking", lines: [
     ["hashcat MD5", "hashcat -m 0 hash.txt rockyou.txt"],
     ["hashcat NTLM", "hashcat -m 1000 hash.txt rockyou.txt"],
@@ -90,20 +71,20 @@ export const PORTS = [
 
 export const RESOURCES = [
   { name: "OWASP Top 10", tag: "Web", desc: "The canonical web app risk list.", url: "https://owasp.org/www-project-top-ten/" },
-  { name: "HackTricks", tag: "Methodology", desc: "The pentester's field manual for every service.", url: "https://book.hacktricks.xyz/" },
-  { name: "GTFOBins", tag: "Privesc", desc: "Unix binaries to break out of restricted shells.", url: "https://gtfobins.github.io/" },
-  { name: "LOLBAS", tag: "Windows", desc: "Living-off-the-land Windows binaries.", url: "https://lolbas-project.github.io/" },
-  { name: "PayloadsAllTheThings", tag: "Payloads", desc: "Injection & bypass payloads for everything.", url: "https://github.com/swisskyrepo/PayloadsAllTheThings" },
   { name: "PortSwigger Academy", tag: "Learn", desc: "Free hands-on web security labs.", url: "https://portswigger.net/web-security" },
   { name: "TryHackMe", tag: "Practice", desc: "Guided rooms for beginners to pros.", url: "https://tryhackme.com/" },
   { name: "Hack The Box", tag: "Practice", desc: "Realistic vulnerable machines.", url: "https://www.hackthebox.com/" },
-  { name: "Exploit-DB", tag: "Exploits", desc: "Public exploits & shellcode archive.", url: "https://www.exploit-db.com/" },
   { name: "MITRE ATT&CK", tag: "Framework", desc: "Adversary tactics & techniques matrix.", url: "https://attack.mitre.org/" },
   { name: "CyberChef", tag: "Tools", desc: "The cyber swiss-army knife for data.", url: "https://gchq.github.io/CyberChef/" },
-  { name: "CrackStation", tag: "Cracking", desc: "Free hash lookup (huge rainbow tables).", url: "https://crackstation.net/" },
-  { name: "SecLists", tag: "Wordlists", desc: "The security tester's wordlist collection.", url: "https://github.com/danielmiessler/SecLists" },
   { name: "Shodan", tag: "Recon", desc: "Search engine for internet-connected devices.", url: "https://www.shodan.io/" },
   { name: "NVD / CVE", tag: "Intel", desc: "Official vulnerability database.", url: "https://nvd.nist.gov/" },
+];
+
+// Detection references: catalogues of legitimate system binaries that attackers misuse.
+// Defenders use them to decide which binaries to restrict and which command lines to alert on.
+export const DETECTION_REFS = [
+  { name: "LOLBAS", tag: "Detection reference", desc: "Windows binaries attackers misuse. Use it to write detection rules and application-control block lists.", url: "https://lolbas-project.github.io/" },
+  { name: "GTFOBins", tag: "Detection reference", desc: "Unix binaries that can be misused. Use it to review sudo rules and SUID files and to decide what to monitor.", url: "https://gtfobins.github.io/" },
 ];
 
 export const POSTURE = [
@@ -196,6 +177,12 @@ export function homeWidgetsHTML() {
           <div class="panel-h"><h2 class="pg-h2" style="margin:0">Resources</h2><button class="link-btn" data-go="learn">Explore →</button></div>
           <div class="res-chips">
             ${featRes.map((r) => `<a class="res-chip" href="${r.url}" target="_blank" rel="noopener">${esc(r.name)}</a>`).join("")}
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-h"><h2 class="pg-h2" style="margin:0">Detection references</h2></div>
+          <div class="res-chips">
+            ${DETECTION_REFS.map((r) => `<a class="res-chip" href="${r.url}" target="_blank" rel="noopener" title="${esc(r.desc)}">${esc(r.name)}</a>`).join("")}
           </div>
         </div>
       </div>
