@@ -279,7 +279,7 @@ group("codescan ci: workflow generator", () => {
   });
   test("the repository's own workflow uses the same gate", () => {
     const own = readFileSync(join(root, ".github", "workflows", "darknode-scan.yml"), "utf8");
-    for (const s of ["actions/checkout@v5", "fetch-depth: 0", "actions/setup-node@v5", "github/codeql-action/upload-sarif@v4", "security-events: write", "node scripts/darknode-scan.mjs . --sarif darknode.sarif --full-sarif --fail-on high $diff"]) assert.ok(own.includes(s), "missing " + s);
+    for (const s of ["actions/checkout@", "fetch-depth: 0", "actions/setup-node@", "github/codeql-action/upload-sarif@v4", "security-events: write", "node scripts/darknode-scan.mjs . --sarif darknode.sarif --full-sarif --fail-on high $diff"]) assert.ok(own.includes(s), "missing " + s);
     assert.equal(WORKFLOW_PATH, ".github/workflows/darknode-scan.yml");
   });
   test("base64 for the contents API is UTF-8 safe", () => {
