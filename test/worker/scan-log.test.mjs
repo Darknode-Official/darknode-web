@@ -125,11 +125,13 @@ group("scan-log: what gets a kind", () => {
     assert.equal((await d("https://example.com/x", { method: "POST" })).kind, "method");
     assert.equal((await d("https://example.com/x", { spend: async () => false })).kind, "budget");
   });
-  test("the fetch route logs every decision with a kind, before refusing", () => {
+  test("the fetch route logs every decision with a kind, before refusing, redirect hops included", () => {
     const src = readFileSync(new URL("../../worker/worker.js", import.meta.url), "utf8");
-    const i = src.indexOf("const d = await decideFetch(");
+    const i = src.indexOf("const gate = async (url, m, from, chain) => {");
+    const decide = src.indexOf("await decideFetch(", i), hop = src.indexOf("await decideRedirect(", i);
     const log = src.indexOf("if (user && d.kind) await logScan(", i);
-    const refuse = src.indexOf("if (!d.allow) return json(", i);
-    assert.ok(i > 0 && log > i && refuse > log, "logScan runs after decideFetch and before the refusal returns");
+    const refuse = src.indexOf("if (d.allow) return null;", i);
+    assert.ok(i > 0 && decide > i && hop > i && log > decide && log > hop && refuse > log, "logScan runs after the decision and before the refusal returns");
+    assert.ok(src.includes("const refused = await gate(u0t, method, null, null);") && src.includes("const refused = await gate(next, method, u, chain);"), "the first request and every hop go through the gate");
   });
 });

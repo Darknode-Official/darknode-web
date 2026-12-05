@@ -2,7 +2,8 @@
 // pages up to a daily budget per site; sensitive paths, POST and going over the budget need
 // proof of ownership. No network.
 import { test, group, assert } from "../harness.mjs";
-import { decideFetch, isProbePath, isPassive, siteOf, PAGE_BUDGET } from "../../worker/fetch-guard.js";
+import { readFileSync } from "node:fs";
+import { decideFetch, decideRedirect, redirectMethod, isProbePath, isPassive, siteOf, PAGE_BUDGET } from "../../worker/fetch-guard.js";
 import worker from "../../worker/worker.js";
 
 const U = (s) => new URL(s);
@@ -65,6 +66,39 @@ group("fetch-guard: decisions", () => {
   });
 });
 
+group("fetch-guard: redirects", () => {
+  const hop = (from, to, o = {}) => decideRedirect({ from: U(from), url: U(to), method: o.method || "GET", signedIn: !!o.signedIn, owned: o.owned || never, spend: o.spend || (async () => true) });
+  test("the method after a redirect: 303 becomes GET, 301/302 turn POST into GET, 307/308 keep it", () => {
+    assert.equal(redirectMethod(303, "POST"), "GET"); assert.equal(redirectMethod(303, "HEAD"), "HEAD"); assert.equal(redirectMethod(303, "GET"), "GET");
+    assert.equal(redirectMethod(301, "POST"), "GET"); assert.equal(redirectMethod(302, "POST"), "GET"); assert.equal(redirectMethod(302, "HEAD"), "HEAD");
+    assert.equal(redirectMethod(307, "POST"), "POST"); assert.equal(redirectMethod(308, "POST"), "POST");
+  });
+  test("signed out: a site may move its home page to its own ordinary pages", async () => {
+    assert.equal((await hop("https://example.com/", "https://example.com/en/")).allow, true);
+    assert.equal((await hop("https://example.com/", "https://www.example.com/home")).allow, true);
+    assert.equal((await hop("https://example.com/", "https://other.example/")).allow, true, "another site's home page is passive");
+  });
+  test("signed out: a redirect to a sensitive path or to another site's pages is refused", async () => {
+    assert.equal((await hop("https://example.com/", "https://example.com/.git/config")).status, 401);
+    assert.equal((await hop("https://evil.example/", "https://victim.example/account")).status, 401);
+    assert.equal((await hop("https://evil.example/", "https://victim.example/.env")).status, 401);
+  });
+  test("signed in: ownership is checked again for the hop's host", async () => {
+    const asked = [];
+    const owned = async (h) => { asked.push(h); return h === "mine.example"; };
+    const r = await hop("https://mine.example/.git/HEAD", "https://victim.example/.git/HEAD", { signedIn: true, owned });
+    assert.equal(r.allow, false); assert.equal(r.code, "ownership"); assert.equal(r.host, "victim.example");
+    assert.deepEqual(asked, ["victim.example"]);
+    assert.equal((await hop("https://mine.example/api", "https://victim.example/api", { signedIn: true, method: "POST", owned })).code, "ownership", "a 307 POST to another site needs its proof");
+    assert.equal((await hop("https://victim.example/a", "https://mine.example/.env", { signedIn: true, owned })).allow, true);
+  });
+  test("signed in: each hop counts against its site's daily budget", async () => {
+    const spent = [];
+    await hop("https://a.example/x", "https://b.example/y", { signedIn: true, spend: async (site) => { spent.push(site); return true; } });
+    assert.deepEqual(spent, ["b.example"]);
+  });
+});
+
 group("fetch-guard: /api/fetch route", () => {
   let ipN = 0;
   async function call(path, init = {}) {
@@ -95,6 +129,47 @@ group("fetch-guard: /api/fetch route", () => {
   });
 });
 
+group("fetch-guard: /api/fetch follows redirects only through the rules", () => {
+  let ipN = 0;
+  async function call(target, routes) {
+    const realFetch = globalThis.fetch, upstream = [];
+    globalThis.fetch = async (u, init) => {
+      upstream.push((init && init.method || "GET") + " " + String(u));
+      const r = routes[String(u)];
+      if (r && r.location) return new Response("", { status: r.status || 302, headers: { location: r.location } });
+      return new Response("ok", { status: 200, headers: { "content-type": "text/plain" } });
+    };
+    try {
+      const req = new Request("https://w.test/api/fetch?url=" + encodeURIComponent(target), { headers: { "cf-connecting-ip": "203.0.113." + (ipN++ % 250) } });
+      const r = await worker.fetch(req, {});
+      return { status: r.status, body: JSON.parse(await r.text()), upstream };
+    } finally { globalThis.fetch = realFetch; }
+  }
+  test("a home page that redirects to /.git is not followed", async () => {
+    const r = await call("https://example.com/", { "https://example.com/": { location: "/.git/config" } });
+    assert.equal(r.status, 401); assert.deepEqual(r.upstream, ["GET https://example.com/"]);
+    assert.equal(r.body.redirectChain.length, 1); assert.ok(/not followed/.test(r.body.error));
+  });
+  test("a home page that redirects to another site's page is not followed signed out", async () => {
+    const r = await call("https://evil.example/", { "https://evil.example/": { status: 301, location: "https://victim.example/account" } });
+    assert.equal(r.status, 401); assert.deepEqual(r.upstream, ["GET https://evil.example/"]);
+  });
+  test("a home page that moves to /en/ on the same site is followed", async () => {
+    const r = await call("https://example.com/", { "https://example.com/": { location: "/en/" } });
+    assert.equal(r.status, 200); assert.equal(r.body.finalUrl, "https://example.com/en/");
+    assert.deepEqual(r.upstream, ["GET https://example.com/", "GET https://example.com/en/"]);
+  });
+  test("a redirect to a non-http scheme is not followed", async () => {
+    const r = await call("https://example.com/", { "https://example.com/": { location: "file:///etc/passwd" } });
+    assert.equal(r.status, 400); assert.equal(r.upstream.length, 1);
+  });
+  test("the handler decides every hop and switches the method", () => {
+    const src = readFileSync(new URL("../../worker/worker.js", import.meta.url), "utf8");
+    const h = src.slice(src.indexOf("async function handleFetch("), src.indexOf("return json({ error: \"too many redirects\" }, 502);"));
+    assert.ok(/method = redirectMethod\(res\.status, method\);\s*const refused = await gate\(next, method, u, chain\);/.test(h), "method switched, then the hop is decided before it is fetched");
+  });
+});
+
 group("fetch-guard: assistant page reads", () => {
   test("a chat message linking a probe path does not make the Worker request it", async () => {
     const realFetch = globalThis.fetch, seen = [];
@@ -106,6 +181,21 @@ group("fetch-guard: assistant page reads", () => {
     } finally { globalThis.fetch = realFetch; }
     assert.ok(!seen.some((u) => u.includes("/.env")), seen.join(" "));
     assert.ok(seen.some((u) => u === "https://example.com/about"), seen.join(" "));
+  });
+  test("a linked page that redirects to a probe path is not followed", async () => {
+    const realFetch = globalThis.fetch, seen = [];
+    globalThis.fetch = async (u) => {
+      seen.push(String(u));
+      if (String(u) === "https://example.com/start") return new Response("", { status: 302, headers: { location: "/.git/config" } });
+      return new Response('data: {"candidates":[{"content":{"parts":[{"text":"ok"}]}}]}\n\n', { status: 200, headers: { "content-type": "text/event-stream" } });
+    };
+    try {
+      const body = JSON.stringify({ provider: "gemini", model: "gemini-flash-latest", messages: [{ role: "user", content: "summarise https://example.com/start" }] });
+      const r = await worker.fetch(new Request("https://w.test/api/chat", { method: "POST", body, headers: { "cf-connecting-ip": "2001:db8::f00d:78" } }), { GEMINI_KEY: "k" });
+      await r.text();
+    } finally { globalThis.fetch = realFetch; }
+    assert.ok(seen.includes("https://example.com/start"), seen.join(" "));
+    assert.ok(!seen.some((u) => u.includes("/.git")), seen.join(" "));
   });
 });
 

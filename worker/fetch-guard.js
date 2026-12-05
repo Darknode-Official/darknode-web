@@ -72,3 +72,23 @@ export async function decideFetch({ url, method = "GET", signedIn, owned, spend 
   if (within) return { allow: true, kind: "page" };
   return needProof("You have read " + PAGE_BUDGET + " pages from " + siteOf(host) + " through Darknode today.", "budget")();
 }
+
+// The method for the next hop of a redirect, as browsers do it: 303 turns anything but HEAD
+// into GET, 301 and 302 turn POST into GET, 307 and 308 keep the method.
+export function redirectMethod(status, method) {
+  if (status === 303 && method !== "HEAD") return "GET";
+  if ((status === 301 || status === 302) && method === "POST") return "GET";
+  return method;
+}
+
+// Every redirect hop is a new request, so it is decided again with the same rules: a passive
+// home page cannot redirect the relay to /.git on another site, a page on a site you proved
+// cannot hand a POST to one you did not, and each hop counts against the site's daily budget.
+// The one allowance: signed out, a site may send the request on to its own ordinary pages (a
+// home page that moves to /en/ or to www.), never to a sensitive path or to another site.
+//   decideRedirect({ from: URL, url: URL, method, signedIn, owned, spend }) -> as decideFetch
+export async function decideRedirect({ from, url, method = "GET", signedIn, owned, spend }) {
+  if (!signedIn && !isPassive(url, method) && (method === "GET" || method === "HEAD")
+    && siteOf(url.hostname) === siteOf(from.hostname) && !isProbePath(url.pathname) && !url.username && !url.password) return { allow: true };
+  return decideFetch({ url, method, signedIn, owned, spend });
+}
