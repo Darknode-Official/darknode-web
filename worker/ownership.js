@@ -46,7 +46,10 @@ export function hostOf(raw) {
   if ((s.match(/:/g) || []).length === 1) s = s.replace(/:\d*$/, "");
   return s.toLowerCase().replace(/\.$/, "");
 }
-const v4 = (h) => { const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h); return m && m.slice(1).every((x) => +x <= 255) ? m.slice(1).map(Number) : null; };
+// Dotted IPv4 only. Leading zeros are rejected: browsers and resolvers read 017 as octal, so
+// "017.0.0.1" is not 17.0.0.1 and must not match a verified address.
+const v4 = (h) => { const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h); return m && m.slice(1).every((x) => +x <= 255 && !/^0\d/.test(x)) ? m.slice(1).map(Number) : null; };
+const dottedDigits = (h) => /^[\d.]+$/.test(h) || /^0x/i.test(h);
 function v4Inside(h) {
   const m = /^(?:::ffff:|64:ff9b::|::)(?:(\d+\.\d+\.\d+\.\d+)|([0-9a-f]{1,4}):([0-9a-f]{1,4}))$/i.exec(h);
   if (!m) return null;
@@ -121,14 +124,16 @@ export function createOwnership({ store, resolveTxt, resolveAddrs, fetchText, no
     return { ok: true, domain, method };
   }
 
-  // DNS proof on the host or any parent, file proof on the host exactly.
+  // Every proof that covers the host, closest first: DNS proof on the host or any parent, file
+  // proof on the host exactly. All are considered, so an expired proof on the host does not hide
+  // a current one on its parent domain.
   function covering(host, d) {
-    const labels = host.split(".");
+    const labels = host.split("."), out = [];
     for (let i = 0; i < labels.length - 1; i++) {
       const dom = labels.slice(i).join("."), rec = d.verified[dom];
-      if (rec && (rec.method === "dns" || i === 0)) return { domain: dom, rec };
+      if (rec && (rec.method === "dns" || i === 0)) out.push({ domain: dom, rec });
     }
-    return null;
+    return out;
   }
 
   async function check(target) {
@@ -138,6 +143,7 @@ export function createOwnership({ store, resolveTxt, resolveAddrs, fetchText, no
     if (!host) return { allow: false, reason: "No target given." };
     if (isLoopback(host)) return { allow: true, scope: "this-machine" };
     const d = await store.load();
+    if (!isIp(host) && dottedDigits(host)) return { allow: false, reason: "\"" + host + "\" is not a standard address. Write it as four plain numbers, such as 203.0.113.7." };
     if (isIp(host)) {
       const ip = v4Inside(host) || host;
       const p = v4(ip);
@@ -153,8 +159,9 @@ export function createOwnership({ store, resolveTxt, resolveAddrs, fetchText, no
     }
     if (!isDomain(host)) return { allow: false, reason: "\"" + host + "\" is not a public domain name, so its ownership cannot be proven." };
     const cov = covering(host, d);
-    if (cov && fresh(cov.rec)) return { allow: true, scope: "verified", domain: cov.domain };
-    if (cov) { const again = await verify(cov.domain); if (again.ok) return { allow: true, scope: "verified", domain: cov.domain }; }
+    const cur = cov.find((c) => fresh(c.rec));
+    if (cur) return { allow: true, scope: "verified", domain: cur.domain };
+    for (const c of cov) { const again = await verify(c.domain); if (again.ok) return { allow: true, scope: "verified", domain: c.domain }; }
     const howTo = await tokenFor(host);
     return { allow: false, reason: "You have not proven that you own " + host + ".", howTo: howTo.ok ? howTo : undefined };
   }

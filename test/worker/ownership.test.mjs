@@ -77,6 +77,23 @@ group("ownership/proof", () => {
     assert.equal((await own.check("example.com")).allow, false);
     assert.equal((await own.list())[0].current, false);
   });
+  test("leading-zero and hex addresses are refused, even when the plain form is verified", async () => {
+    const own = make({ "_darknode-verify.example.com": ["darknode-verify=a1b2c3"] }, {}, { "example.com": ["17.0.0.1"] });
+    await own.verify("example.com");
+    assert.equal((await own.check("17.0.0.1")).allow, true);
+    for (const t of ["017.0.0.1", "0127.0.0.1", "0x7f.0.0.1", "127.1"]) assert.equal((await own.check(t)).allow, false, t);
+  });
+  test("an expired file proof on a host does not hide a current DNS proof on its parent", async () => {
+    const url = "https://shop.example.com/.well-known/darknode-verify.txt";
+    const files = { [url]: { status: 200, body: "darknode-verify=a1b2c3" } };
+    const dns = {};
+    const own = make(dns, files);
+    await own.verify("shop.example.com"); // file proof on the host
+    clock += 31 * DAY; delete files[url];  // it expires and the file is gone
+    dns["_darknode-verify.example.com"] = ["darknode-verify=a1b2c3"];
+    await own.verify("example.com");       // fresh DNS proof on the parent
+    assert.equal((await own.check("shop.example.com")).allow, true);
+  });
   test("tokens are stable, removable and capped", async () => {
     const own = make();
     assert.equal((await own.tokenFor("Example.com")).token, (await own.tokenFor("example.com")).token);
