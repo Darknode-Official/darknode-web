@@ -1,4 +1,4 @@
-// Learn Hub — interactive hacking topics
+// Learn Hub — interactive security topics: how attacks work, how to detect them, how to prevent them
 const esc=(s)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CATS=['Reconnaissance','Web Application','Network Attacks','Privilege Escalation','Exploitation','Post-Exploitation','Cryptography','Forensics & IR','Cloud & Container','Defense & Blue Team'];
 const CAT_EMOJI={'Reconnaissance':'[R]','Web Application':'[W]','Network Attacks':'[N]','Privilege Escalation':'[PE]','Exploitation':'[EX]','Post-Exploitation':'[PX]','Cryptography':'[CR]','Forensics & IR':'[FR]','Cloud & Container':'[CL]','Defense & Blue Team':'[DF]'};
@@ -14,13 +14,13 @@ const BADGES=[
 {id:'scholar',title:'Scholar',desc:'Earn 10000 XP',icon:'S',check:p=>p.xp>=10000},
 {id:'legend',title:'Legend',desc:'Earn 40000 XP',icon:'L',check:p=>p.xp>=40000}];
 const PATHS=[
-  {id:'web-hacker',name:'Web Hacker',desc:'Master web application attacks from SQLi to SSRF',cats:['Web Application'],icon:'[W]'},
-  {id:'network-ninja',name:'Network Ninja',desc:'Own the network: scanning, MITM, pivoting',cats:['Network Attacks','Reconnaissance'],icon:'[N]'},
-  {id:'privesc-pro',name:'Privilege Escalation Pro',desc:'From shell to root on any system',cats:['Privilege Escalation'],icon:'[PE]'},
+  {id:'web-app-defender',name:'Web App Defender',desc:'How web attacks from SQLi to SSRF work, and how to find, fix and detect them',cats:['Web Application'],icon:'[W]'},
+  {id:'network-defender',name:'Network Defender',desc:'Map your own network, spot interception and lateral movement, segment it',cats:['Network Attacks','Reconnaissance'],icon:'[N]'},
+  {id:'privilege-hardening',name:'Privilege Hardening',desc:'Close the paths from user to root and admin: SUID, sudo, services, tokens',cats:['Privilege Escalation'],icon:'[PE]'},
   {id:'detection-engineer',name:'Detection Engineer',desc:'Write, tune and test detections: Sigma, YARA, IDS rules, SIEM queries',cats:['Defense & Blue Team','Forensics & IR'],match:/detect|sigma|yara|snort|suricata|zeek|siem|splunk|elk|wazuh|ossec|sysmon|osquery|auditd|\bids\b|edr|hunt|att&ck|alert|\blog/i,icon:'[DE]'},
   {id:'blue-defender',name:'Blue Team Defender',desc:'Detect, respond, and harden',cats:['Defense & Blue Team','Forensics & IR'],icon:'[DF]'},
-  {id:'cloud-hunter',name:'Cloud Hunter',desc:'Exploit AWS, Azure, GCP, and containers',cats:['Cloud & Container'],icon:'[CL]'},
-  {id:'crypto-breaker',name:'Crypto Breaker',desc:'Break ciphers and crack hashes',cats:['Cryptography'],icon:'[CR]'},
+  {id:'cloud-security',name:'Cloud Security',desc:'Secure AWS, Azure, GCP and containers: IAM, exposure, logging',cats:['Cloud & Container'],icon:'[CL]'},
+  {id:'applied-cryptography',name:'Applied Cryptography',desc:'Choose and use ciphers, hashes and keys correctly, and spot weak ones',cats:['Cryptography'],icon:'[CR]'},
 ];
 function loadP(){
   try{
@@ -164,8 +164,8 @@ const db=main.querySelector('#lhD');
 if(db)db.onclick=()=>{const totalQ=t.sections.filter(s=>s.type==='quiz').length;const answered=Object.keys(qs).length;if(totalQ>0&&answered<totalQ){db.textContent='Answer all knowledge checks first';db.classList.add('lh-qsub-no');setTimeout(()=>{db.textContent=`Complete & earn ${t.xp} XP`;db.classList.remove('lh-qsub-no');},1500);return;}if(!prog.completedTopics.includes(t.id)){prog.completedTopics.push(t.id);prog.xp+=t.xp;updateStreak(prog);saveP(prog);}db.textContent=`+${t.xp} XP earned!`;db.disabled=true;db.classList.add('lhp');db.classList.add('xp-earned');setTimeout(()=>renderMain(),1200);};
 }
 function rSec(s,i){
-if(s.type==='text')return`<div class="lh-sec"><div style="font-size:.68rem;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Concept</div><p style="margin:0;font-size:.9rem;line-height:1.8">${esc(s.content)}</p></div>`;
-if(s.type==='code')return`<div class="lh-sec"><div style="font-size:.68rem;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">${esc(s.lang||'code')} - try this in your terminal</div><div class="lh-code"><button class="lh-cp">copy</button><code>${esc(s.content)}</code></div></div>`;
+if(s.type==='text')return`<div class="lh-sec"><div style="font-size:.68rem;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">${esc(s.label||'Concept')}</div><p style="margin:0;font-size:.9rem;line-height:1.8">${esc(s.content)}</p></div>`;
+if(s.type==='code')return`<div class="lh-sec"><div style="font-size:.68rem;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">${esc(s.label||((s.lang||'code')+' - try this in your terminal'))}</div><div class="lh-code"><button class="lh-cp">copy</button><code>${esc(s.content)}</code></div></div>`;
 if(s.type==='quiz')return`<div class="lh-sec"><div style="font-size:.68rem;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Knowledge Check</div><p style="margin:0 0 12px;font-weight:600;font-size:.92rem">${esc(s.q)}</p><div class="lh-qo">${s.opts.map((o,j)=>`<button class="lh-qsel" data-qi="${i}" data-idx="${j}" data-ans="${s.ans}">${String.fromCharCode(65+j)}) ${esc(o)}</button>`).join('')}</div><button class="lh-qsub" data-qi="${i}" data-ans="${s.ans}" disabled>Submit Answer</button></div>`;
 if(s.type==='task')return`<div class="lh-sec task"><div style="font-size:.68rem;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Hands-on Challenge</div><p style="margin:0;font-size:.9rem;line-height:1.7">${esc(s.content)}</p></div>`;
 if(s.type==='tip')return`<div class="lh-sec tip"><div style="font-size:.68rem;font-weight:600;color:#3fb950;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Pro Tip</div><p style="margin:0;font-size:.88rem;line-height:1.7">${esc(s.content)}</p></div>`;

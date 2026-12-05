@@ -1,8 +1,8 @@
 // Darknode is for defending systems you own or are authorized to protect. Attack tools, attack
 // pages and the old Darknode OS pages were removed from the product; this keeps them from coming
 // back. It checks the toolkit catalog, the provisioning script, the product pages that list
-// tools or downloads, the Learn Hub paths and the CITADEL tab labels, and that the removed
-// attack modules stay deleted.
+// tools or downloads, the Learn Hub paths and reworked topics, the CITADEL tab labels, and that
+// the removed attack modules and data files stay deleted.
 import { test, group, assert } from "../harness.mjs";
 import { readFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -105,6 +105,82 @@ group("defensive-only: removed attack content stays removed", () => {
     ]) assert.notOk(existsSync(join(ROOT, f)), f + " is back");
     const fb = read("firebase.json");
     assert.notOk(/darknode-os|"\^\/\(\?:[^"]*\bvmlab\b/.test(fb), "firebase.json still routes a removed page");
+  });
+
+  test("the attack data files in public/data stay deleted and unloaded", () => {
+    const files = [
+      "binary-exploitation.js", "cheatsheets.js", "cheatsheets-mega.js", "cloud-pentesting-db.js",
+      "default-creds-full.js", "exploit-payloads.js", "exploit-techniques.js", "payload-encyclopedia.js",
+      "payloads.js", "pentest-cheatsheets-db.js", "pentest-methodology.js", "web-app-pentesting.js",
+      "web-payloads-db.js",
+    ];
+    for (const f of files) assert.notOk(existsSync(join(ROOT, "public/data", f)), "public/data/" + f + " is back");
+    const fb = read("firebase.json"), idx = read("public/index.html");
+    for (const f of files) assert.notOk(fb.includes(f) || idx.includes(f), f + " is referenced again");
+  });
+
+  test("the cheat sheets have no reverse-shell or TTY-upgrade entries", () => {
+    const src = read("public/js/cyber.js");
+    assert.notOk(/id:"revshell"|id:"tty"|revshells\.com|Upgrade shell \(TTY\)/.test(src), "reverse-shell cheat sheet is back in cyber.js");
+  });
+
+  test("Learn Hub paths use the defensive names", () => {
+    const src = read("public/js/learn-hub.js");
+    const paths = src.slice(src.indexOf("const PATHS=["), src.indexOf("];", src.indexOf("const PATHS=[")));
+    for (const name of ["Web App Defender", "Network Defender", "Privilege Hardening", "Cloud Security", "Applied Cryptography"])
+      assert.ok(paths.includes("name:'" + name + "'"), name + " path present");
+    assert.notOk(/Web Hacker|Network Ninja|Privilege Escalation Pro|Cloud Hunter|Crypto Breaker|'web-hacker'|'network-ninja'|'privesc-pro'|'cloud-hunter'|'crypto-breaker'/.test(paths), "an old offensive path name is back");
+  });
+
+  // The Exploitation and Post-Exploitation categories, reworked to how it works / how to detect it /
+  // how to prevent it, one topic per subject (duplicates folded in and deleted). Every topic in those
+  // categories must be listed here, so a re-added attack topic or duplicate fails.
+  const REWORKED = [
+    "bof-intro", "stack-bof", "heap-bof", "rop", "fmt-str", "shellcode", "msf-basics", "msf-payloads",
+    "rev-shell", "bind-shell", "web-shell", "payload-craft", "av-evasion", "exploit-dev", "fuzz-basics",
+    "persist-lin", "persist-win", "lat-move", "mimikatz", "pth", "ptt", "kerb-roast", "golden-tkt",
+    "silver-tkt", "dcsync", "eternalblue", "log4shell", "shellshock", "heartbleed", "dirty-pipe",
+    "ex-pwnkit2", "ex-printnightmare2", "ex-sudo-cve-2019", "gdb-debug", "aslr-bypass",
+    "use-after-free", "ex-tcache-poison", "race-conditions", "ex2-race-web", "integer-overflow",
+    "exploit-type-confusion", "seh-overwrites", "exploit-kernel-exploit-dev", "exploit-windows-kernel",
+    "exploit-browser-exploitation", "ex-phishing-infra", "ex-social-eng", "ex-password-spray",
+    "g-ex-gobuster-bruteforce", "ex-wordlist-gen", "g-ex-certipy", "g-ex-responder", "g-ex-ntlmrelayx",
+    "ex-php-filter-chain", "ex-template-rce", "ex2-deserialization-overview", "ex-pickle-rce",
+    "ex-dns-rebind", "ex2-websocket-inject", "c2-basics", "data-exfil", "px-px-exfil-dns", "lolbins",
+    "ad-enum-post", "postexploit-bloodhound", "asreproast", "pivot-tools", "ssh-tunneling-postex",
+    "ntds-dump", "sam-dump", "file-xfer", "cleanup", "process-injection", "process-hollow",
+    "rootkits-overview", "methodology-report-writing", "postexploit-ad-persistence", "post-dcshadow",
+    "postexploit-domain-dominance", "post-dpapi-abuse", "post-kerberos-delegation-chain",
+    "px-situational-awareness", "px-token-priv", "px-credential-hunting", "px-ad-attacks",
+    "px-wmi-exec", "wmi-persistence", "com-hijacking",
+  ];
+  // Topics that teach a defender skill rather than an attack, so their section names differ.
+  const OWN_SECTIONS = new Set(["methodology-report-writing"]);
+  // Attack commands and payload fragments that must not appear in a reworked topic.
+  const ATTACK_CODE = /msfconsole|msfvenom|use exploit\/|set payload|set lhost|\bnc(at)?\s+(-\w+\s+)*-e\b|bash -i\s*>&|\/dev\/tcp\/|pty\.spawn|sekurlsa|lsadump::|kerberos::|dpapi::|Invoke-Mimikatz|GetUserSPNs|secretsdump|psexec\.py|hashcat\s+-m|john\s+--|rubeus|\\x[0-9a-f]{2}\\x[0-9a-f]{2}|%n%n|AAAA+|\bp64\(|pattern_(create|offset)|backdoor\.exe|\/tmp\/shell\.sh|reg add .{0,60}Run\b|schtasks \/create|\(\)\s*\{\s*:;\s*\};|urlcache\s+-split\s+-f|SharpHound\.exe|--CollectionMethods|generate --mtls|sshuttle -r|ligolo-proxy|\bssh -[LDR] \d|history -c|wevtutil\s+cl\s+\w|ln -sf \/etc\/shadow|\x27 OR 1=1|evil\.dll|nslookup \$/i;
+
+  test("reworked Learn Hub topics teach detection and prevention, with no attack steps", () => {
+    const topics = JSON.parse(read("public/data/topics.json"));
+    const byId = new Map(topics.map((t) => [t.id, t]));
+    const bad = [];
+    for (const id of REWORKED) {
+      const t = byId.get(id);
+      if (!t) { bad.push(id + ": missing"); continue; }
+      const labels = t.sections.filter((s) => s.type === "text").map((s) => s.label);
+      if (OWN_SECTIONS.has(id)) { if (labels.length < 3) bad.push(id + ": fewer than 3 text sections"); }
+      else for (const want of ["How it works", "How to detect it", "How to prevent it"])
+        if (!labels.includes(want)) bad.push(id + ": no '" + want + "' section");
+      if (t.sections.filter((s) => s.type === "quiz").length < 5) bad.push(id + ": fewer than 5 quiz items");
+      const body = [t.title, t.intro, ...t.sections.flatMap((s) => [s.label, s.content, s.q, ...(s.opts || [])])].filter(Boolean).join("\n");
+      const m = body.match(ATTACK_CODE);
+      if (m) bad.push(id + ": attack content " + JSON.stringify(m[0]));
+    }
+    assert.deepEqual(bad, [], "reworked topics:\n  " + bad.join("\n  "));
+    const unreviewed = topics.filter((t) => (t.cat === "Exploitation" || t.cat === "Post-Exploitation") && !REWORKED.includes(t.id)).map((t) => t.id);
+    assert.deepEqual(unreviewed, [], "a topic in Exploitation or Post-Exploitation is not a reworked one (re-added duplicate or new attack topic)");
+    const oldTitles = ["Metasploit Basics", "MSF Payloads", "Reverse Shell Techniques", "Web Shell Deployment", "Payload Crafting", "AV Evasion", "Mimikatz Credentials", "DCSync Attack", "Kerberoasting Detail", "Exploit Development", "ROP Chains", "Heap Exploitation"];
+    const back = topics.filter((t) => REWORKED.includes(t.id) && (oldTitles.includes(t.title) || /Exploits\b|Exploitation(?! Frameworks: Detection)|Exploit Development|Playbook|Cheat Sheet|\bRCE\b|Setup$|Hash Capture|Extraction/i.test(t.title))).map((t) => t.id + " " + t.title);
+    assert.deepEqual(back, [], "an old attack topic title is back");
   });
 
   test("the Deck nav and the console sections list no removed page", () => {
