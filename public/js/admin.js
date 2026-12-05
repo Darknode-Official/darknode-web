@@ -1,6 +1,6 @@
 // Owner helpers shared with auth.js. The owner's page itself is the Deck's Owner scene
 // (deck/owner.js, at /owner); the old console Admin page is archived in
-// unused-stuff/owner-console/.
+// github.com/Darknode-Official/unused-stuff (owner-console/).
 import { db } from "/js/firebase.js?v=20261021a";
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-firestore.js";
 
