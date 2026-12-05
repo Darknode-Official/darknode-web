@@ -1,10 +1,37 @@
 {
- "updated": "2026-12-04T06:09:41.311Z",
+ "updated": "2026-12-05T01:06:26.428Z",
  "source": "CISA KEV (last 14 days)",
- "catalogVersion": "2026.12.03",
- "since": "2026-11-20",
- "count": 25,
+ "catalogVersion": "2026.12.04",
+ "since": "2026-11-21",
+ "count": 24,
  "data": [
+  {
+   "cve": "CVE-2026-139934",
+   "vendor": "Microsoft",
+   "product": "Azure API Management (APIM)",
+   "name": "Microsoft Azure API Management Incorrect Authorization Vulnerability",
+   "dateAdded": "2026-12-04",
+   "dueDate": "2026-12-07",
+   "ransomware": false
+  },
+  {
+   "cve": "CVE-2026-80325",
+   "vendor": "Ping Identity",
+   "product": "PingIDM",
+   "name": "Ping Identity PingIDM Incorrect Permission Assignment for Critical Resource Vulnerability",
+   "dateAdded": "2026-12-04",
+   "dueDate": "2026-12-07",
+   "ransomware": false
+  },
+  {
+   "cve": "CVE-2026-80326",
+   "vendor": "Ping Identity",
+   "product": "PingIDM",
+   "name": "Ping Identity PingIDM Improper Preservation of Permissions Vulnerability",
+   "dateAdded": "2026-12-04",
+   "dueDate": "2026-12-07",
+   "ransomware": false
+  },
   {
    "cve": "CVE-2026-87887",
    "vendor": "Acronis",
@@ -192,42 +219,6 @@
    "name": "N-able MailAssure (SpamExperts) Server-Side Request Forgery (SSRF) Vulnerability",
    "dateAdded": "2026-11-23",
    "dueDate": "2026-11-26",
-   "ransomware": false
-  },
-  {
-   "cve": "CVE-2026-129448",
-   "vendor": "Apache",
-   "product": "Roller",
-   "name": "Apache Roller Deserialization of Untrusted Data Vulnerability",
-   "dateAdded": "2026-11-20",
-   "dueDate": "2026-11-23",
-   "ransomware": false
-  },
-  {
-   "cve": "CVE-2026-123890",
-   "vendor": "Broadcom",
-   "product": "VMware vCenter",
-   "name": "VMWare vCenter Authentication Bypass Using an Alternate Path or Channel Vulnerability",
-   "dateAdded": "2026-11-20",
-   "dueDate": "2026-11-23",
-   "ransomware": false
-  },
-  {
-   "cve": "CVE-2025-42884",
-   "vendor": "SAP",
-   "product": "NetWeaver",
-   "name": "SAP NetWeaver Improper Neutralization of Special Elements in Data Query Logic Vulnerability",
-   "dateAdded": "2026-11-20",
-   "dueDate": "2026-11-23",
-   "ransomware": false
-  },
-  {
-   "cve": "CVE-2026-76466",
-   "vendor": "Cisco",
-   "product": "Expressway Series",
-   "name": "Cisco Expressway Series Use of Hard-coded Credentials Vulnerability",
-   "dateAdded": "2026-11-20",
-   "dueDate": "2026-11-23",
    "ransomware": false
   }
  ]
