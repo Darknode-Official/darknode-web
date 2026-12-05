@@ -1,0 +1,118 @@
+// Darknode is for defending systems you own or are authorized to protect. Attack tools, attack
+// pages and the old Darknode OS pages were removed from the product; this keeps them from coming
+// back. It checks the toolkit catalog, the provisioning script, the product pages that list
+// tools or downloads, the Learn Hub paths and the CITADEL tab labels, and that the removed
+// attack modules stay deleted.
+import { test, group, assert } from "../harness.mjs";
+import { readFileSync, existsSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { CATALOG, MORE } from "../../public/js/toolkit.js";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const read = (f) => readFileSync(join(ROOT, f), "utf8");
+
+// Toolkit ids that must not return: attack, cracking, exploitation, post-exploitation,
+// wireless attack, anonymity and people-lookup tools, and the reverse-shell and obfuscator pages.
+const BANNED_IDS = [
+  "masscan", "theharvester", "gobuster", "ffuf", "feroxbuster", "wafw00f", "sqlmap", "dalfox", "hydra",
+  "hashcat", "john", "crackmapexec", "metasploit", "searchsploit", "impacket", "linpeas", "aircrack",
+  "wifite", "proxychains", "tor", "arjun", "dirb", "wfuzz", "commix", "medusa", "patator", "responder",
+  "bloodhound", "recon-ng", "alterx", "puredns", "uncover", "enum4linux-ng", "smbmap", "ldapdomaindump",
+  "paramspider", "xsstrike", "nosqlmap", "graphqlmap", "crlfuzz", "smuggler", "jwt-tool", "msfvenom",
+  "evil-winrm", "chisel", "ligolo-ng", "pwncat", "sliver", "mitm6", "bettercap", "ettercap", "cewl",
+  "cupp", "mentalist", "ophcrack", "rainbowcrack", "crunch", "winpeas", "pspy", "kerbrute", "lazagne",
+  "pypykatz", "seatbelt", "bully", "reaver", "fluxion", "stegseek", "objection", "pacu", "enumerate-iam",
+  "cloudfox", "torsocks", "anonsurf", "sherlock", "maigret", "phoneinfoga", "holehe", "pwntools",
+  "whatwaf-tool", "seclists", "revshell", "obfuscate",
+];
+
+// Names and phrases that must not appear on the pages below.
+const TERMS = [
+  /\bhydra\b/i,
+  /google[ -]?dorks?|\bdorks?\b|\bghdb\b/i,
+  /exploit lab/i,
+  /red team operator/i,
+  /darknode[ -]os/i,
+  /\bsqlmap\b|\bcommix\b|\bxsstrike\b/i,
+  /\/pentest\b/i,
+  /rev(erse)?[ _-]?shells?|\brevshell/i,
+  /metasploit|msfvenom|meterpreter|searchsploit/i,
+  /hashcat|john the ripper|\bjohn\s+--|aircrack|wifite|\bmedusa\b|\bpatator\b/i,
+  /mimikatz|crackmapexec|impacket|bloodhound|evil-winrm|kerbrute|\blinpeas\b|\bwinpeas\b/i,
+];
+
+const PAGES = [
+  "public/js/landing.js", "public/js/getapp.js", "public/js/toolkit.js", "public/js/osint-dashboard.js",
+  "public/js/console-nav.js", "public/js/site-meta.js", "public/sitemap.xml", "public/llms.txt",
+  "public/version.txt", "public/arsenal.sh",
+];
+
+function hits(file, text) {
+  const out = [];
+  text.split("\n").forEach((line, i) => {
+    for (const re of TERMS) { const m = line.match(re); if (m) out.push(file + ":" + (i + 1) + ": " + JSON.stringify(m[0])); }
+  });
+  return out;
+}
+
+group("defensive-only: removed attack content stays removed", () => {
+  test("the toolkit catalog has no attack tools", () => {
+    const ids = new Set(CATALOG.map((t) => t.id));
+    const back = BANNED_IDS.filter((id) => ids.has(id));
+    assert.deepEqual(back, [], "removed tools are back in the toolkit: " + back.join(", "));
+    assert.ok(CATALOG.length > 50, "the catalog still loads");
+  });
+
+  test("the toolkit's install-everything line has no attack tools", () => {
+    const body = MORE.map((m) => JSON.stringify(m)).join("\n");
+    assert.deepEqual(hits("MORE", body), []);
+  });
+
+  test("product pages, downloads and the provisioning script name no attack tools", () => {
+    const all = PAGES.flatMap((f) => hits(f, read(f)));
+    assert.deepEqual(all, [], "attack content found:\n  " + all.join("\n  "));
+  });
+
+  test("arsenal.sh installs no attack packages", () => {
+    const sh = read("public/arsenal.sh");
+    for (const pkg of ["sqlmap", "hydra", "metasploit-framework", "aircrack-ng", "john", "hashcat", "medusa", "responder", "exploitdb", "seclists", "crackmapexec", "netexec", "bloodhound"])
+      assert.notOk(new RegExp("(^|[\\s\"'(])" + pkg + "($|[\\s\"')])", "m").test(sh), "arsenal.sh installs " + pkg);
+    assert.ok(/defending systems you own or are authorized to protect/.test(sh), "arsenal.sh states the defensive use");
+  });
+
+  test("Learn Hub has the Detection Engineer path and no Red Team Operator path", () => {
+    const src = read("public/js/learn-hub.js");
+    const paths = src.slice(src.indexOf("const PATHS=["), src.indexOf("];", src.indexOf("const PATHS=[")));
+    assert.ok(/name:'Detection Engineer'/.test(paths), "Detection Engineer path present");
+    assert.notOk(/red team operator|'red-team'|Post-Exploitation/i.test(paths), "Red Team Operator path is back");
+  });
+
+  test("CITADEL's simulated-attack tab is Detection testing, not adversary emulation", () => {
+    const src = read("public/js/citadel.js");
+    assert.ok(/\{id:'purple',\s*label:'Detection testing'/.test(src), "tab renamed to Detection testing");
+    assert.notOk(/label:'Adversary Emulation'/.test(src), "old Adversary Emulation label is back");
+    assert.ok(/Detection testing &middot; Training range/.test(src), "panel framed as the training range");
+  });
+
+  test("removed attack modules and the Darknode OS pages stay deleted", () => {
+    for (const f of [
+      "public/js/aegis-web.js", "public/js/osint-engine.js", "public/js/hydra-engine.js", "public/js/ghdb.js",
+      "public/js/exploit-framework.js", "public/js/exploit-writer.js", "public/js/payload-gen.js",
+      "public/js/payload-studio.js", "public/js/reverse-shell.js", "public/js/pentest-console.js",
+      "public/js/password-cracking-lab.js", "public/js/privesc-toolkit.js", "public/js/redteam-engine.js",
+      "public/js/wireless-lab.js", "public/js/vmlab.js",
+    ]) assert.notOk(existsSync(join(ROOT, f)), f + " is back");
+    const fb = read("firebase.json");
+    assert.notOk(/darknode-os|"\^\/\(\?:[^"]*\bvmlab\b/.test(fb), "firebase.json still routes a removed page");
+  });
+
+  test("the Deck nav and the console sections list no removed page", () => {
+    const auth = read("public/js/auth.js"), nav = read("public/js/console-nav.js");
+    for (const id of ["aegis", "hydra", "vmlab", "pentest", "exploitlab"]) {
+      assert.notOk(new RegExp("\\[\"" + id + "\", ?\"").test(auth), "auth.js sections list " + id);
+      assert.notOk(new RegExp("\\[\"" + id + "\",\"").test(nav), "console-nav lists " + id);
+    }
+    assert.notOk(/href="\/darknode-os"/.test(auth), "the Products menu links to Darknode OS");
+  });
+});

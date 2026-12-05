@@ -227,7 +227,7 @@ const ACCESS_LOGS = [
 
 // ========== EXAMPLE ALERTS ==========
 // Example dataset only: used by the explicitly-labeled "Load example data"
-// button and by the SIMULATION-ONLY Adversary Emulation scenarios. Never shown
+// button and by the SIMULATION-ONLY Detection testing scenarios. Never shown
 // as the user's alerts unless they load it themselves.
 const EXAMPLE_ALERTS = [
   {id:'ALT-001',title:'SSH Brute Force from Tor Exit Node',severity:'High',status:'New',source:'IDS',timestamp:'2026-09-21T08:01:12Z',srcIp:'185.220.101.34',dstIp:'10.0.1.5',rule:'SSH_BRUTE_FORCE',count:50,mitre:'T1110.001',analyst:null},
@@ -1035,8 +1035,8 @@ export function renderCitadel(main) {
   // with no `modes` (dashboard, ATT&CK matrix) is posture-agnostic and shows in
   // every mode. Detection / triage / incidents / correlation are DEFENSIVE; the
   // Log Explorer, Rule Tester and Threat Hunt double as SCOUTING (hunting /
-  // discovery). Telemetry Recon is SCOUTING-only; Adversary Emulation is
-  // OFFENSIVE-only (simulated purple-team detection-coverage testing).
+  // discovery). Telemetry Recon is SCOUTING-only; Detection testing
+  // (simulated attacks in the training range) shows in DEFENSIVE and OFFENSIVE.
   var TAB_DESCRIPTORS = [
     {id:'dashboard',   label:'SOC Dashboard'},
     {id:'telemetry',   label:'Telemetry Recon',   modes:['scouting']},
@@ -1050,8 +1050,12 @@ export function renderCitadel(main) {
     {id:'ruletester',  label:'Rule Tester',        modes:['scouting','defensive']},
     {id:'hunt',        label:'Threat Hunt',        modes:['scouting','defensive']},
     {id:'compliance',  label:'Compliance',         modes:['defensive']},
+    {id:'detectlib',   label:'Detection Library',  modes:['defensive']},
+    {id:'intel',       label:'Threat Intel',       modes:['scouting','defensive']},
+    {id:'huntlib',     label:'Hunt Library',       modes:['scouting','defensive']},
+    {id:'warroom',     label:'War Room',           modes:['defensive']},
     {id:'metrics',     label:'Metrics',            modes:['defensive']},
-    {id:'purple',      label:'Adversary Emulation',modes:['offensive']}
+    {id:'purple',      label:'Detection testing',  modes:['defensive','offensive']}
   ];
   // Per-panel UI state for the two new mode panels.
   var reconHunt = 'beacon';
@@ -1474,6 +1478,12 @@ export function renderCitadel(main) {
     else if (activeTab === 'compliance') renderComplianceTab(content);
     else if (activeTab === 'metrics') renderMetrics(content);
     else if (activeTab === 'purple') renderPurpleTeam(content);
+    else if (activeTab === 'detectlib' || activeTab === 'intel' || activeTab === 'huntlib' || activeTab === 'warroom') {
+      var tab = activeTab;
+      import('/js/citadel-library.js?v=20261205a').then(function(m) {
+        if (activeTab === tab && content.isConnected) m.renderLibrary(content, tab);
+      });
+    }
   }
 
   // ========== SOC DASHBOARD ==========
@@ -3729,7 +3739,7 @@ export function renderCitadel(main) {
     wireEmptyActions(c);
   }
 
-  // ========== OFFENSIVE — SIMULATED PURPLE-TEAM ADVERSARY EMULATION ==========
+  // ========== DETECTION TESTING — SIMULATED ATTACKS IN THE TRAINING RANGE ==========
   // SIMULATION ONLY. Reconstructs an attack chain from the existing MITRE-tagged
   // alert queue, then for each kill-chain step reports which detection(s) fired
   // vs. which are MISSED (coverage gaps) — reasoning over the existing alert and
@@ -3799,10 +3809,10 @@ export function renderCitadel(main) {
 
     c.innerHTML =
       '<div class="ct-panel" style="border-color:var(--mode-accent,#dc2626)">' +
-        '<div class="ct-panel-h" style="color:var(--mode-accent,#dc2626)">Adversary Emulation &middot; Purple-Team Detection Coverage</div>' +
+        '<div class="ct-panel-h" style="color:var(--mode-accent,#dc2626)">Detection testing &middot; Training range</div>' +
         '<div class="ct-panel-b">' +
           '<div style="display:inline-block;padding:2px 8px;border-radius:2px;font-size:.6rem;font-weight:700;letter-spacing:.05em;background:rgba(255,23,68,.15);color:#ff1744;border:1px solid rgba(255,23,68,.4);margin-bottom:8px">SIMULATION ONLY</div>' +
-          '<div style="font-size:.72rem;color:var(--mut);line-height:1.6">This is a tabletop purple-team exercise on a fictional example dataset (not your alerts). It reconstructs an attack chain from MITRE-tagged example alerts and reports, per kill-chain step, whether our detections would fire or MISS it. No live attack is performed and no network activity occurs — it reasons over recorded telemetry to expose detection-coverage gaps.</div>' +
+          '<div style="font-size:.72rem;color:var(--mut);line-height:1.6">Simulated attacks in the training range, used to check whether your detections fire. Each scenario is a fictional attack chain on example data (not your alerts), tagged with MITRE ATT&amp;CK techniques; for every step it shows whether a detection rule would fire or MISS. Nothing is sent to any network and nothing runs against a real system. Use the misses to decide which rules to write next.</div>' +
         '</div>' +
       '</div>' +
 
@@ -3851,7 +3861,7 @@ export function renderCitadel(main) {
               '<span style="flex:1"></span>' +
               '<span class="ct-badge ' + v.cls + '">' + v.label + '</span>' +
             '</div>' +
-            '<div style="font-size:.66rem;color:var(--txt);margin-top:4px">Adversary action: ' + esc(step.action) + '</div>' +
+            '<div style="font-size:.66rem;color:var(--txt);margin-top:4px">Simulated step: ' + esc(step.action) + '</div>' +
             '<div class="ct-field-row"><span class="ct-field-key">Alert</span><span class="ct-field-val">' + alertTxt + '</span></div>' +
             '<div class="ct-field-row"><span class="ct-field-key">Detection</span><span class="ct-field-val">' + detTxt + '</span></div>' +
           '</div>';

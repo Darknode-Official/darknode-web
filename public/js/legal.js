@@ -4,13 +4,14 @@
 // whenever this text changes, so every account is asked to accept the new version.
 export const TOS_HTML = `
 <h3>Darknode Terms of Service</h3>
-<p><strong>Last updated:</strong> December 4, 2026</p>
-<p>By using Darknode ("the Platform"), including darknode.ai, the Darknode command center, the Darknode Deck and its Personal and Organization spaces, the code, cloud, dependency and web-exposure analysis engines, the Darknode CLI, the Nexus agent, Darknode OS, the API and MCP server, and all associated tools, you (and, where you act for an organization, that organization) agree to these terms. If you do not agree, do not use the Platform.</p>
+<p><strong>Last updated:</strong> December 5, 2026</p>
+<p>By using Darknode ("the Platform"), including darknode.ai, the Darknode command center, the Darknode Deck and its Personal and Organization spaces, the code, cloud, dependency and web-exposure analysis engines, the Darknode CLI, the Nexus agent, the API and MCP server, and all associated tools, you (and, where you act for an organization, that organization) agree to these terms. If you do not agree, do not use the Platform.</p>
 
-<h4>1. Authorized Use Only</h4>
-<p>Darknode is a platform for <strong>authorized security operations, vulnerability assessment, compliance review, and legitimate security research</strong> — used by and for organizations on their own code, systems, and data, or on those of clients who have authorized the work in writing. Its tools are designed to help you find and fix problems in environments you are permitted to assess, not to attack systems you are not.</p>
-<p><strong>You MUST have explicit written authorization before testing any system, network, or application you do not own.</strong> This includes but is not limited to: penetration tests, vulnerability scans, social engineering assessments, wireless audits, and red team engagements. Unauthorized access to computer systems is a criminal offense under the Computer Fraud and Abuse Act (CFAA), the Computer Misuse Act, and equivalent laws worldwide.</p>
+<h4>1. Defensive Use Only</h4>
+<p>Darknode is <strong>for defending systems you own or are authorized to protect</strong>: hardening, detection, monitoring, incident response, compliance review and fixing what its tools find. It is used by and for organizations on their own code, systems and data, or on those of clients who have authorized the work in writing. It is not a tool for attacking anyone.</p>
+<p><strong>You MUST have explicit written authorization before checking any system, network, or application you do not own.</strong> This includes vulnerability scans and any other check that sends requests to it. Unauthorized access to computer systems is a criminal offense under the Computer Fraud and Abuse Act (CFAA), the Computer Misuse Act, and equivalent laws worldwide.</p>
 <p><strong>Proof of ownership.</strong> Deck tools that send many requests to a target, such as API Fuzzer's fuzz runs and Subdomain Enum's wordlist, run only against your own computer or a domain you have proven you control, by publishing a DNS TXT record or a file on the site that we give you. The website monitor asks for /.git and /.env only on domains you have proven; on other domains it makes the passive checks alone. IP addresses and address ranges cannot be proven this way. A proof is checked again after 30 days. Proving control of a domain does not replace any authorization you need from others, such as your hosting provider or the owner of a service the domain uses.</p>
+<p><strong>What Darknode enforces, and what it cannot.</strong> Darknode refuses to point its own scanning tools at targets you have not proven, and it keeps a record of the scans those tools run: the CLI and the desktop app write a scan log on your computer, and the website keeps the history of each monitor run. It cannot stop you from running other programs, scripts, aliases or AI agents on your own computer, and you alone are responsible for them. A single request for a site's headers or a single certificate check is ordinary web traffic, so those run without a proof as long as each stays a single request.</p>
 
 <h4>2. No Guarantee of Security, Detection, or Compliance</h4>
 <p>Darknode's tools perform <strong>automated analysis</strong> of code, dependencies, cloud configuration, systems and records. They identify <em>some</em> potential issues; they <strong>do not and cannot detect all vulnerabilities, misconfigurations, weaknesses, errors, or weaknesses</strong>, and may produce both false positives and false negatives.</p>
@@ -32,7 +33,7 @@ export const TOS_HTML = `
 <p>Where you install or run Darknode in your own browser, infrastructure, or environment (including self-hosted, on-premises, or air-gapped deployments), <strong>you alone control and are responsible for that deployment</strong> — its configuration, access controls, updates, and all data processed within it. Darknode has no access to, and accepts no responsibility or liability for, your self-hosted instance, its security, or the data you process with it. Darknode does not receive, store, or have access to the source code, systems, or data you analyze client-side or in your own environment.</p>
 
 <h4>7. Real Security Data</h4>
-<p>Darknode provides real-world security intelligence including CVE databases, exploit references, MITRE ATT&amp;CK mappings, APT group profiles, vulnerability data, and penetration testing methodologies. This information is sourced from publicly available databases and is provided for <strong>defensive security, education, and authorized testing purposes only</strong>. Darknode does not create exploits — it references publicly known vulnerabilities to help defenders understand and mitigate threats.</p>
+<p>Darknode provides real-world security intelligence including CVE databases, exploit references, MITRE ATT&amp;CK mappings, APT group profiles, vulnerability data, and detection guidance. This information is sourced from publicly available databases and is provided for <strong>defending systems you own or are authorized to protect, and for education</strong>. Darknode does not create exploits — it references publicly known vulnerabilities to help defenders understand and mitigate threats.</p>
 
 <h4>8. AI Features</h4>
 <p>The built-in web assistant sends your messages through Darknode's edge proxy to a third-party model provider (Google Gemini by default, or Anthropic when a signed-in user picks a Claude model) and returns the answer. Darknode does not log or store those prompts or responses; the provider processes them under its own terms. In Nexus, the CLI, and the desktop app you choose the engine: local models (such as Ollama) keep everything on your machine, and cloud engines use your own account or API key with that provider. When you connect a security integration in the Deck, the assistant can run lookups on it (for example an IP, domain, hash or CVE); it shows each call and asks before sending it, unless you choose Always allow for that lookup. AI output can be wrong; review it before acting on it. The assistant is set up for defence: it helps you secure systems, detect attacks and respond to incidents, and declines to write exploits, malware or step-by-step intrusion instructions. You are responsible for your own API usage and costs and for any actions taken by AI agents you run.</p>
@@ -43,12 +44,12 @@ export const TOS_HTML = `
 <h4>10. User Responsibility</h4>
 <p><strong>You are solely and entirely responsible for:</strong></p>
 <ul>
-  <li>Obtaining proper written authorization before any security testing</li>
+  <li>Obtaining proper written authorization before checking any system you do not own</li>
   <li>Complying with all applicable local, state, national, and international laws</li>
   <li>Any code, payloads, exploits, or tools you generate, modify, or execute</li>
   <li>Securing your own API keys, credentials, and sensitive data</li>
   <li>Understanding the legal implications of your actions in your jurisdiction</li>
-  <li>Any damage caused to systems, networks, or data during authorized testing</li>
+  <li>Any damage caused to systems, networks, or data by your use of the Platform</li>
 </ul>
 
 <h4>11. Prohibited Activities</h4>
@@ -69,7 +70,7 @@ export const TOS_HTML = `
 <p>The Platform incorporates open-source components distributed under their respective licenses. A list is available in the project repository.</p>
 
 <h4>13. Intended Users</h4>
-<p>Darknode is intended for individuals, organizations, and security, engineering, and compliance professionals operating on systems, code, and data they own or are authorized to assess. Training, lab, and simulation features are provided for skills development within that authorized context. We do not endorse, encourage, or condone any unlawful activity.</p>
+<p>Darknode is intended for individuals, organizations, and security, engineering, and compliance professionals defending systems, code, and data they own or are authorized to protect. Training and lab features are provided for building defensive skills within that context. We do not endorse, encourage, or condone any unlawful activity.</p>
 
 <h4>14. Data &amp; Privacy</h4>
 <p>We store minimal user data in Firebase (Google Cloud):</p>
@@ -129,7 +130,7 @@ export async function renderLegal(mount, id) {
   let html = TOS_HTML;
   // The docs sections carry no heading of their own (the docs sidebar names them).
   // (the /acceptable-use page asks for the docs section id "aup")
-  if (id !== "terms") html = "<h3>" + ({ privacy: "Privacy Policy", aup: "Acceptable Use Policy" }[id] || "") + "</h3>" + (id === "aup" ? "<p><strong>Last updated:</strong> December 4, 2026</p>" : "") + (await import("/js/docs.js?v=20261102a")).docSectionHTML(id);
+  if (id !== "terms") html = "<h3>" + ({ privacy: "Privacy Policy", aup: "Acceptable Use Policy" }[id] || "") + "</h3>" + (id === "aup" ? "<p><strong>Last updated:</strong> December 5, 2026</p>" : "") + (await import("/js/docs.js?v=20261102a")).docSectionHTML(id);
   // the document's own title is the page's h1 (the source keeps h3 for the docs and the TOS modal)
   html = html.replace(/<h3>([\s\S]*?)<\/h3>/, "<h1>$1</h1>");
   mount.innerHTML = '<article class="dn-legal">' + html + "</article>";

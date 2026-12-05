@@ -16,7 +16,7 @@ const G = (id, name, color, items) => ({ id, name, color, items: items.map(([sec
 // routing, favorites, recents and global search keep working unchanged.
 export const NAV = [
   // Flagship dashboards and command centers — the marquee tools, reachable at the top.
-  G("flagships", "Command Centers", "blue", [["aegis","Operations Center"],["phantom","Network Traffic Analyzer","live"],["citadel","SOC Console","live"],["oracle","Threat Intel Workbench","live"],["spectre","Cloud Posture Manager","live"],["crucible","Cyber Exercise Range","live"],["navarch","Maritime Cyber Defense","live"],["threatforest","Attack Tree Builder","live"],["secdash","Security Dashboard"]]),
+  G("flagships", "Command Centers", "blue", [["phantom","Network Traffic Analyzer","live"],["citadel","SOC Console","live"],["oracle","Threat Intel Workbench","live"],["spectre","Cloud Posture Manager","live"],["crucible","Cyber Exercise Range","live"],["navarch","Maritime Cyber Defense","live"],["threatforest","Attack Tree Builder","live"],["secdash","Security Dashboard"]]),
   // Protect the money: cyber-financial fusion — ledger-integrity screens + intrusion correlation.
   // Find things: reconnaissance + OSINT (formerly Reconnaissance and OSINT).
   G("reconosint", "Recon & OSINT", "cyan", [["addressintel","Address Intel"],["asnexplorer","ASN Explorer"],["dns","DNS Toolkit"],["netmap","Network Mapper"],["reconplanner","Recon Planner"],["subdomains","Subdomain Enum"],["tools","Scanner Suite"],["wayback","Wayback Machine"],["corstester","CORS Tester"],["favicon","Favicon Hasher"],["headeranalyzer","Header Analyzer"],["osint","OSINT Dashboard"],["techfingerprint","Tech Fingerprint"],["dossier","Target Dossier","new"],["emailauth","Email Auth Analyzer","new"],["cookieinspect","Cookie Security Analyzer","new"],["posture","Posture Scorecard","new"]]),
@@ -31,11 +31,11 @@ export const NAV = [
   // AI and automation.
   G("ai", "Darknode AI", "violet", [["ai","AI Chat"],["math","Math Solver"],["coder","Nexus Agent","ai"],["dataviz","Data Visualization"],["report","Report Generator"]]),
   // Learn & practice: training hub, ranges, references, and practice VMs.
-  G("learn", "Learn & Practice", "emerald", [["beta","Beta Lab","beta"],["engine","Deterministic Intelligence","new"],["learndo","Learn & Do Hub"],["learn","Learn Hub"],["cyberrange","Cyber Range"],["secquiz","Skill Assessments"],["targets","Practice Targets"],["cheats","Cheat Sheets"],["refs","Reference Library"],["snippets","Snippet Vault"],["toolbox","Toolbox"],["vmlab","VM Lab"]]),
+  G("learn", "Learn & Practice", "emerald", [["beta","Beta Lab","beta"],["engine","Deterministic Intelligence","new"],["learndo","Learn & Do Hub"],["learn","Learn Hub"],["cyberrange","Cyber Range"],["secquiz","Skill Assessments"],["targets","Practice Targets"],["cheats","Cheat Sheets"],["refs","Reference Library"],["snippets","Snippet Vault"],["toolbox","Toolbox"]]),
   // Labs: experimental, opt-in builds that run real cryptography in your browser.
   G("labs", "Labs", "teal", [["veil","Veil","new"]]),
   // Platform: infrastructure, docs/downloads, plus compliance & GRC governance.
-  G("platform", "Platform & Governance", "slate", [["api","API"],["docs","Docs"],["education","Education"],["downloads","Darknode OS"],["dlguide","Download Guide"],["privatecloud","Private Cloud","beta"],["setup","Local Setup"],["compliance","Compliance Checker"],["riskreg","Risk Register"],["crosswalk","GenAI Crosswalk"],["cyberbriefing","Cyber Briefing"],["emailheader","Email Header Analyzer"],["fedcompliance","Federal Compliance"],["zerotrust","Zero Trust Planner"],["embedsdk","Embed SDK","new"],["mcpconnect","MCP Connector","new"],["securitytxt","security.txt Studio","new"]]),
+  G("platform", "Platform & Governance", "slate", [["api","API"],["docs","Docs"],["education","Education"],["downloads","Downloads"],["dlguide","Download Guide"],["privatecloud","Private Cloud","beta"],["setup","Local Setup"],["compliance","Compliance Checker"],["riskreg","Risk Register"],["crosswalk","GenAI Crosswalk"],["cyberbriefing","Cyber Briefing"],["emailheader","Email Header Analyzer"],["fedcompliance","Federal Compliance"],["zerotrust","Zero Trust Planner"],["embedsdk","Embed SDK","new"],["mcpconnect","MCP Connector","new"],["securitytxt","security.txt Studio","new"]]),
 ];
 
 // Append the mini-tool categories (js/tools/*) as browsable, searchable service
