@@ -198,7 +198,7 @@ const ICON_RULES = [
   [/ssl|tls|cert|jwt|password|cred|login|auth|secret|pgp|rsa|vault/i, "lock"],
   [/cve|vuln|exploit|malware|ransom|payload|attack|adversary|\bc2\b|shell|xss|injection|csp|firewall-rule/i, "bug"],
   [/osint|recon|wayback|breach|leak|darkweb|dork|footprint|harvest|pwned/i, "eye"],
-  [/firewall|siem|\brule|defen|blue|hunt|incident|\bsoc\b|triage|forensic|detect|purple|vanguard/i, "shield"],
+  [/firewall|siem|\brule|defen|blue|hunt|incident|\bsoc\b|triage|forensic|detect|purple/i, "shield"],
   [/email|mail|spf|dmarc|dkim|phish/i, "mail"],
   [/\bmap\b|geo|globe|sentinel|satellite|\bsat\b|track|location|navarch|maritime/i, "map"],
   [/\bai\b|chat|assistant|oracle|prompt|\bllm\b|model|agent|spectre/i, "cpu"],
@@ -1793,11 +1793,8 @@ export function renderDeck(host, opts) {
   const DECK_DENY_LABEL = /payload|cheat ?sheet|forge|attack lab|cracker|hashcat|john the ripper|\bconvert(er)?\b|\bencoder\b|\bdecoder\b|pretty-?print|formatter|minif|beautif|\bescaper?\b|unescape|→|\bto (json|yaml|toml|xml|csv|pem|jwk|integer|ipv4|ipv6|cidr|table|fetch)\b|\breference\b|\bexplainer\b|\bcalculator\b|\bparser\b/i;
   const DECK_KEEP_LABEL = /\breport\b/i;
   const DECK_DENY_SECS = new Set([
-    "attacksim", "reverseshell", "wirelesslab", "socialeng", "exploitdev",
-    "payloads", "payloadgen", "payloadstudio", "packetcraft", "privesc", "cracklab",
-    "xsslab", "pentestconsole",
     "favicon", "reconplanner", "netmap", "stego",
-    "math", "dataviz", "engines", "education", "setup", "privatecloud", "embedsdk"
+    "math", "dataviz", "education", "setup", "privatecloud", "embedsdk"
   ]);
   // Full pages and mini utilities come from two catalogs; categories that mean the same
   // thing are folded into one so the library never lists the same discipline twice.
@@ -4195,7 +4192,7 @@ export function renderDeck(host, opts) {
   // What each section covers in the graph, and which integrations feed it. Coverage is
   // shown honestly: unconnected sources are listed greyed out with a Connect action.
   const SECTIONS = {
-    exposure: { title: "Exposure", blurb: "What attackers can see and reach: your external footprint, cloud configuration and the vulnerabilities that matter this week.", types: ["ASSET", "DOMAIN", "IP", "PORT", "SERVICE", "CERTIFICATE", "ENDPOINT"], match: /attack surface|vanguard|subdomain|dns|ssl|http|exposure|posture|scorecard|certificate monitor|tls/i, ints: ["shodan", "censys", "securitytrails", "zoomeye", "netlas", "fullhunt", "ipinfo", "hibp"], pub: "Certificate transparency (crt.sh), public DNS, RDAP registries and BGP routing data for Attack Surface; NVD, CISA KEV and FIRST EPSS for Vulnerabilities." },
+    exposure: { title: "Exposure", blurb: "What attackers can see and reach: your external footprint, cloud configuration and the vulnerabilities that matter this week.", types: ["ASSET", "DOMAIN", "IP", "PORT", "SERVICE", "CERTIFICATE", "ENDPOINT"], match: /attack surface|subdomain|dns|ssl|http|exposure|posture|scorecard|certificate monitor|tls/i, ints: ["shodan", "censys", "securitytrails", "zoomeye", "netlas", "fullhunt", "ipinfo", "hibp"], pub: "Certificate transparency (crt.sh), public DNS, RDAP registries and BGP routing data for Attack Surface; NVD, CISA KEV and FIRST EPSS for Vulnerabilities." },
     code: { title: "Application Security", blurb: "Secrets, risky code and vulnerable dependencies in the software you build, and the attack paths they open.", types: ["SOFTWARE"], match: /code scanner|supply|threatforest|attack tree|\bcode\b/i, ints: [], pub: "The GitHub API for repository contents and OSV.dev for dependency advisories, both used by the Code Scanner." },
     detect: { title: "Security Operations", blurb: "Alerts, indicators, incidents and cases: everything your tools have recorded, and the work to run it down.", types: ["ALERT", "INCIDENT", "CASE", "INVESTIGATION", "INDICATOR", "EVIDENCE", "THREAT_ACTOR", "MALWARE", "CAMPAIGN", "DETECTION", "EVENT", "FINDING", "VULNERABILITY"], ints: ["virustotal", "greynoise", "abuseipdb", "otx", "abusech", "urlscan", "pulsedive", "misp", "mitre", "hybrid", "anyrun", "intelx"] },
     finsec: { title: "Fraud & Abuse", blurb: "Attacks that end in stolen money: intrusion-to-fund-theft detection, payee bank-change control against invoice fraud, and cloud spend anomalies.", types: [], match: /strongroom|fund protection|vault|treasury|sanction|payee|vendor/i, ints: [] },

@@ -37,105 +37,10 @@ export const HELP = {
     when: "You use a strict Content-Security-Policy and need a fresh nonce for an inline script or style.",
     example: { bytes: "16" },
   },
-  "w-revshell": {
-    what: "Builds a one-line reverse-shell command for the language you pick, filled in with your listener address and port. A reverse shell makes a target machine connect back to your machine so you can run commands on it.",
-    when: "You are on an authorised penetration test and need a quick reverse-shell command for your listener. Only for systems you have explicit permission to test.",
-    example: { lang: "bash", lhost: "192.0.2.10", lport: "4444" },
-  },
-  "w-bindshell": {
-    what: "Builds a one-line bind-shell command that makes the target open a port and wait for you to connect and run commands.",
-    when: "You are on an authorised penetration test and a reverse connection is blocked, so you want the target to listen instead. Authorised testing only.",
-    example: { lang: "bash", port: "4444" },
-  },
-  "w-msfvenom": {
-    what: "Assembles the correct msfvenom command line (Metasploit's payload-building tool) from the payload type, your address and port, and output format you choose.",
-    when: "You are on an authorised engagement and want the right msfvenom command without memorising its flags. Authorised testing only.",
-    example: { payload: "windows/x64/meterpreter/reverse_tcp", lhost: "192.0.2.10", lport: "4444", format: "exe", out: "payload.exe" },
-  },
-  "w-hashcat-mask": {
-    what: "Builds a hashcat mask command (hashcat is a password-recovery tool) from the character types and length you select, describing which passwords to try.",
-    when: "You are recovering passwords in an authorised test and want a brute-force mask for a known password pattern. Authorised testing only.",
-    example: { lower: true, upper: true, digit: true, special: false, length: "8" },
-  },
-  "w-hashcat-modes": {
-    what: "A searchable list of hashcat mode numbers and the hash type each one cracks. Type a keyword to filter it.",
-    when: "You have a hash to recover and need the right hashcat -m mode number for it.",
-    example: { q: "ntlm" },
-  },
-  "w-john-rules": {
-    what: "A quick reference to John the Ripper's word-mangling rule letters (John is a password-cracking tool) and what each rule does. Type to filter.",
-    when: "You are writing a John the Ripper rule to transform a wordlist and need to look up the syntax.",
-    example: { q: "capitalize" },
-  },
-  "w-wordlist-mangler": {
-    what: "Takes base words and expands them into common variants (capitalised, leetspeak, with digits or years added) to build a password guessing list.",
-    when: "You are on an authorised password test and want a targeted wordlist from names or company words. Authorised testing only.",
-    example: { words: "summer\ncompany", capitalize: true, leet: true, digits: true, years: false },
-  },
-  "w-sqli-cheatsheet": {
-    what: "Shows example SQL injection test strings for the category you pick. SQL injection is tricking a database query by putting SQL code into an input field.",
-    when: "You are testing a web form or parameter you are authorised to test and want reference payloads for a chosen SQLi technique. Authorised testing only.",
-    example: { category: "Auth bypass" },
-  },
-  "w-xss-payload-gen": {
-    what: "Generates a sample XSS proof-of-concept payload suited to where it will land on the page. XSS (cross-site scripting) is getting your script to run in someone else's browser via a vulnerable site.",
-    when: "You are testing a site you are authorised to test and want a harmless marker payload to confirm an XSS flaw. Authorised testing only.",
-    example: { context: "HTML body", marker: "XSS" },
-  },
   "w-xss-context-encoder": {
     what: "Takes a payload and encodes it for a specific spot on a page (HTML, a JavaScript string, a URL, or Base64) so it survives being placed there.",
     when: "You are crafting an XSS test and your payload needs the right encoding for where it is injected. Authorised testing only.",
     example: { payload: "<script>alert(1)</script>", context: "HTML entities" },
-  },
-  "w-ssti-cheatsheet": {
-    what: "Shows detection and exploitation strings for Server-Side Template Injection in the template engine you pick. SSTI is injecting template code that the server then runs.",
-    when: "You suspect a page reflects your input through a template engine and want reference payloads. Authorised testing only.",
-    example: { engine: "Jinja2 (Python)" },
-  },
-  "w-lfi-payloads": {
-    what: "Produces a list of Local File Inclusion test strings (PHP wrappers and ../ path-traversal variants) aimed at a target file. LFI is tricking a page into reading files it should not.",
-    when: "You are testing an endpoint that includes or reads a file based on user input. Authorised testing only.",
-    example: { target: "/etc/passwd", maxDepth: "6" },
-  },
-  "w-path-traversal-encoder": {
-    what: "Builds ../ sequences to reach a file and gives URL-encoded, double-encoded and overlong variants used to slip past filters. Path traversal is escaping a folder to reach other files.",
-    when: "You are testing a file parameter and want traversal strings in several encodings to try against input filters. Authorised testing only.",
-    example: { depth: "4", target: "etc/passwd" },
-  },
-  "w-xxe-builder": {
-    what: "Builds an XXE (XML External Entity) payload: XML that tells a weak parser to read a local file and include its contents in the response.",
-    when: "You are testing an endpoint that accepts XML and want to check whether its parser will read local files. Authorised testing only.",
-    example: { file: "/etc/passwd", elementName: "foo" },
-  },
-  "w-ssrf-targets": {
-    what: "Lists internal and cloud-metadata addresses (plus encodings) to try when testing for SSRF. SSRF (Server-Side Request Forgery) is making a server fetch a URL of your choosing.",
-    when: "You found a feature that fetches a URL you supply and want a checklist of internal targets to probe. Authorised testing only.",
-    example: { custom: "http://169.254.169.254/latest/meta-data/" },
-  },
-  "w-cmdi-cheatsheet": {
-    what: "Shows the shell characters (like ; | && ) used to tack an extra OS command onto vulnerable input, with notes on when each works. This tests for command injection.",
-    when: "You are testing an input that might be passed to a system shell and want reference separators. Authorised testing only.",
-    example: { cmd: "id" },
-  },
-  "w-crlf-injection": {
-    what: "Builds a CRLF-injection string (using encoded line breaks) that tries to insert a new HTTP response header. CRLF injection can split or poison HTTP responses.",
-    when: "You are testing a parameter that is reflected into a response header or redirect. Authorised testing only.",
-    example: { header: "Set-Cookie", value: "admin=true" },
-  },
-  "w-open-redirect": {
-    what: "Lists tricky URL values that try to bypass a site's redirect allowlist and send users to another domain. This tests for open-redirect flaws.",
-    when: "You are testing a redirect or return-URL parameter and want bypass strings to check its filtering. Authorised testing only.",
-    example: { target: "attacker.example" },
-  },
-  "w-csrf-poc": {
-    what: "Generates a small HTML form that submits itself to a target action, to demonstrate a CSRF flaw. CSRF tricks a logged-in user's browser into performing an action without their intent.",
-    when: "You found a state-changing request with no CSRF protection and need a proof-of-concept page to show the impact. Authorised testing only.",
-    example: { action: "https://app.example.com/account/email", method: "POST", fields: "email=attacker@evil.example", autoSubmit: true },
-  },
-  "w-clickjacking-poc": {
-    what: "Generates an HTML page that loads a target site inside a faint invisible frame, to show it can be framed. Clickjacking tricks a user into clicking a hidden page.",
-    when: "You suspect a site is missing frame protections (X-Frame-Options or frame-ancestors) and want a proof-of-concept. Authorised testing only.",
-    example: { url: "https://app.example.com/settings", opacity: "50" },
   },
   "w-htaccess-basicauth": {
     what: "Generates the Apache .htaccess and .htpasswd lines needed to put a simple username/password prompt in front of a folder.",
@@ -157,11 +62,6 @@ export const HELP = {
     when: "You have SPF and DKIM set up and want to add a DMARC policy to protect your domain from spoofing.",
     example: { policy: "quarantine", subPolicy: "", rua: "mailto:dmarc@example.com", pct: "100" },
   },
-  "w-google-dork": {
-    what: "Builds an advanced Google search string (a dork) from operators like site:, inurl: and filetype: to find specific pages or files.",
-    when: "You are doing authorised recon and want to find exposed files or pages on a domain you are allowed to investigate.",
-    example: { site: "example.com", inurl: "admin", intitle: "", filetype: "pdf", ext: "", extra: "" },
-  },
   "w-sri-hash": {
     what: "Computes a SHA-384 hash of the content you paste and formats it as an integrity attribute. SRI (Subresource Integrity) lets a browser refuse a script or stylesheet if it has been tampered with.",
     when: "You load a script or stylesheet from a CDN and want an integrity value so the browser checks it has not been changed.",
@@ -181,16 +81,6 @@ export const HELP = {
     what: "Takes an official TLS cipher-suite name and breaks it into plain parts: how keys are exchanged, how the server is authenticated, how data is encrypted and how integrity is checked.",
     when: "You see a cipher suite name in a scan or config and want to understand what protection it actually provides.",
     example: { name: "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256" },
-  },
-  "w-nosqli-cheatsheet": {
-    what: "Shows NoSQL injection test payloads (mainly for MongoDB) for the category you pick. NoSQL injection abuses query operators to bypass logic like a login check.",
-    when: "You are testing an app backed by a NoSQL database and want reference payloads for auth bypass or data extraction. Authorised testing only.",
-    example: { category: "Auth bypass (JSON body)" },
-  },
-  "w-smuggling-cheatsheet": {
-    what: "Gives raw HTTP request templates for request smuggling (CL.TE, TE.CL and TE.TE), which abuse disagreements between a front-end and back-end server about where a request ends.",
-    when: "You are testing a site behind a proxy or load balancer for HTTP request smuggling. Authorised testing only.",
-    example: { variant: "CL.TE", host: "app.example.com" },
   },
   "w-graphql-introspection": {
     what: "Builds a GraphQL introspection query, which asks a GraphQL API to describe its own schema (all its types and fields).",

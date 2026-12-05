@@ -38,9 +38,7 @@ const TOOL_ALIAS = {
   "id-well-known-sid": "fx-well-known-sid", "id-well-known-rid": "fx-well-known-sid", "wb-qs-parse": "n-query-parser", "wb-qs-build": "d-query-builder",
   "nato": "sx-phonetic", "h-luhn": "sx-luhn", "cd-hexdump": "fx-hexdump", "bi-hexdump": "fx-hexdump", "fx-strings": "bi-strings",
   "bi-registry-autorun": "fx-persistence-keys", "sx-kdf-note": "cr-kdf-advisor", "d-dup-lines": "cd-uniq-count",
-  "sx-sqli-cheatsheet": "w-sqli-cheatsheet", "sx-ssti-cheatsheet": "w-ssti-cheatsheet", "sx-lfi-list": "w-lfi-payloads",
-  "sx-cmdi-list": "w-cmdi-cheatsheet", "sx-ssrf-list": "w-ssrf-targets", "sx-xxe-cheatsheet": "w-xxe-builder", "sx-open-redirect": "w-open-redirect",
-  "sx-revshell": "w-revshell", "sx-bindshell": "w-bindshell", "sx-leetspeak": "leetspeak",
+  "sx-leetspeak": "leetspeak",
 };
 // Mini-tools whose job is now done by a full console tool: old ids open that route instead.
 const ROUTE_ALIAS = {

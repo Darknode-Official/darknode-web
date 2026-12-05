@@ -4163,47 +4163,6 @@ body.landing .demo-grid{margin-top:16px}
 .cc-mapping-table th{background:var(--card);color:var(--mut);font-weight:600;white-space:nowrap}
 
 /* ----------------------------------------------------------------
-   Hydra Engine (hy-*)
-   ---------------------------------------------------------------- */
-.hy-wrap{padding:4px 0}
-.hy-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-.hy-title{font-size:1.3rem;font-weight:800;color:var(--txt);letter-spacing:-.02em}
-.hy-subtitle{font-size:.82rem;color:var(--mut)}
-.hy-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.hy-tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px}
-.hy-btn{padding:6px 16px;background:var(--acc);color:var(--on-acc);border:none;border-radius:var(--radius);cursor:pointer;font-weight:600;font-size:.82rem;font-family:inherit;transition:background .15s}
-.hy-btn:hover{background:color-mix(in srgb,var(--acc) 85%,#fff)}
-.hy-btn-ghost{background:transparent;color:var(--txt);border:1px solid var(--line)}
-.hy-btn-ghost:hover{border-color:var(--acc);color:var(--acc)}
-.hy-select{background:var(--card2);border:1px solid var(--line);color:var(--txt);padding:6px 12px;border-radius:var(--radius);font-size:.82rem;cursor:pointer;font-family:inherit}
-.hy-select:focus{outline:none;border-color:var(--acc)}
-.hy-panel{background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:12px}
-.hy-panel-head{padding:10px 14px;border-bottom:1px solid var(--line);font-weight:700;font-size:.85rem;color:var(--txt);background:color-mix(in srgb,var(--bg) 40%,var(--card))}
-.hy-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:12px}
-.hy-stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;text-align:center}
-.hy-stat-val{font-size:1.3rem;font-weight:800;color:var(--acc);line-height:1.2}
-.hy-stat-label{color:var(--mut);font-size:.7rem;margin-top:4px;text-transform:uppercase;letter-spacing:.04em}
-.hy-stat-bar{height:6px;border-radius:6px;background:var(--card2);overflow:hidden;margin-top:6px}
-.hy-status-dot{width:8px;height:8px;border-radius:50%;flex:none}
-.hy-stealth-bar{height:6px;border-radius:6px;background:var(--card2);overflow:hidden}
-.hy-stealth-fill{height:100%;border-radius:6px;transition:width .3s}
-.hy-accent{color:var(--acc)}
-.hy-log-detail{font-family:var(--font-mono);font-size:.76rem;color:var(--mut);white-space:pre-wrap;word-break:break-word}
-.hy-scanline{height:1px;background:linear-gradient(90deg,transparent,var(--acc),transparent);margin:8px 0;opacity:.3}
-.hy-agent-name{font-weight:600;color:var(--txt);font-size:.85rem}
-.hy-agent-toggle{cursor:pointer;font-size:.78rem;color:var(--mut)}
-.hy-threat-gauge{text-align:center;padding:12px}
-.hy-threat-val{font-size:1.6rem;font-weight:800}
-.hy-threat-label{font-size:.72rem;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin-top:4px}
-.hy-apt-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin-bottom:8px}
-.hy-apt-name{font-weight:700;font-size:.9rem;color:var(--txt);margin-bottom:2px}
-.hy-apt-nation{font-size:.72rem;color:var(--acc);margin-bottom:4px}
-.hy-apt-desc{font-size:.78rem;color:var(--mut);line-height:1.5}
-.hy-comm-from{font-weight:600;color:var(--acc);font-size:.82rem;white-space:nowrap}
-.hy-comm-arrow{color:var(--mut);margin:0 4px}
-.hy-node-tooltip{position:absolute;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;font-size:.78rem;pointer-events:none;z-index:10;box-shadow:0 8px 24px rgba(0,0,0,.4)}
-
-/* ----------------------------------------------------------------
    CVE Timeline (tl-*)
    ---------------------------------------------------------------- */
 .tl-wrap{padding:4px 0}
@@ -4521,43 +4480,6 @@ textarea.rx-input{min-height:120px;resize:vertical;line-height:1.6}
 .edb{padding:4px 0}
 
 /* ----------------------------------------------------------------
-   Attack Simulator
-   ---------------------------------------------------------------- */
-.as-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-bottom:16px}
-.as-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;cursor:pointer;transition:border-color .15s}
-.as-card:hover,.as-card.active{border-color:var(--acc)}
-.as-card-name{font-weight:600;font-size:.9rem;color:var(--txt);margin-bottom:4px}
-.as-card-type{font-size:.72rem;color:var(--acc);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
-.as-card-rw{font-size:.75rem;color:var(--mut);margin-top:4px;font-style:italic}
-.as-card-phases{font-size:.72rem;color:var(--mut);margin-top:2px}
-.as-nav{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
-.as-view-toggle{padding:6px 14px;border:1px solid var(--line);background:var(--card);color:var(--mut);border-radius:6px;cursor:pointer;font-size:.8rem;transition:all .15s}
-.as-view-toggle:hover{border-color:var(--acc);color:var(--txt)}
-.as-view-toggle.active{background:var(--acc);color:#000;border-color:var(--acc);font-weight:600}
-.as-detail{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
-.as-timeline{display:flex;align-items:center;gap:0;margin:16px 0;overflow-x:auto;padding-bottom:8px}
-.as-phase-dot{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;cursor:pointer;border:2px solid var(--line);background:var(--card);color:var(--mut);transition:all .15s;flex-shrink:0}
-.as-phase-dot.active{border-color:var(--acc);background:var(--acc);color:#000}
-.as-phase-dot.done{border-color:var(--ok);background:var(--ok);color:#000}
-.as-phase-line{flex:1;height:2px;background:var(--line);min-width:16px}
-.as-phase-line.done{background:var(--ok)}
-.as-phase-label{font-size:.68rem;color:var(--mut);text-align:center;max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.as-phase-num{font-size:.72rem;font-weight:700}
-.as-section{margin-bottom:12px}
-.as-section-title{font-size:.82rem;font-weight:600;color:var(--acc);margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em}
-.as-section-body{font-size:.82rem;color:var(--txt-2);line-height:1.6}
-.as-tags{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0}
-.as-tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:.68rem;font-weight:600;background:var(--card2);color:var(--txt-2)}
-.as-mitre{font-family:var(--font-mono);font-size:.75rem;color:var(--acc);background:var(--acc-soft);padding:2px 8px;border-radius:4px}
-.as-ioc-list{list-style:none;padding:0;margin:4px 0}
-.as-ioc-list li{font-size:.8rem;color:var(--txt-2);padding:2px 0;padding-left:12px;position:relative}
-.as-ioc-list li::before{content:"";position:absolute;left:0;top:8px;width:6px;height:6px;border-radius:50%;background:var(--warn)}
-.as-def{font-size:.82rem;color:var(--ok);line-height:1.5}
-.as-exercise{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:10px}
-.as-exercise-list{list-style:none;padding:0;margin:6px 0}
-.as-exercise-list li{font-size:.82rem;color:var(--txt-2);padding:4px 0;border-bottom:1px solid var(--line)}
-
-/* ----------------------------------------------------------------
    Threat Dashboard
    ---------------------------------------------------------------- */
 @keyframes td-pulse{0%,100%{opacity:1}50%{opacity:.3}}
@@ -4667,32 +4589,6 @@ textarea.rx-input{min-height:120px;resize:vertical;line-height:1.6}
 .ft-mono{font-family:var(--font-mono);font-size:.78rem}
 
 /* ----------------------------------------------------------------
-   Payload Generator
-   ---------------------------------------------------------------- */
-.pg-code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:12px;font-family:var(--font-mono);font-size:.78rem;overflow-x:auto;white-space:pre;color:var(--txt);max-height:400px;overflow-y:auto;line-height:1.5;position:relative}
-.pg-copy{position:absolute;top:8px;right:8px;background:var(--card2);border:1px solid var(--line);color:var(--txt);padding:4px 10px;border-radius:4px;cursor:pointer;font-size:.72rem}
-.pg-copy:hover{border-color:var(--acc);color:var(--acc)}
-.pg-list{max-height:500px;overflow-y:auto}
-.pg-item{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;margin-bottom:6px;cursor:pointer;transition:border-color .15s}
-.pg-item:hover,.pg-item.active{border-color:var(--acc)}
-.pg-item-top{display:flex;justify-content:space-between;align-items:center}
-.pg-item-group{font-size:.72rem;color:var(--mut);margin-top:2px}
-.pg-count-badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:.68rem;font-weight:600;background:var(--acc-soft);color:var(--acc)}
-.pg-empty{text-align:center;padding:40px;color:var(--mut);font-size:.85rem}
-.pg-note{font-size:.78rem;color:var(--mut);line-height:1.5;margin:8px 0;padding:8px 12px;background:var(--bg);border-radius:6px;border-left:3px solid var(--acc)}
-.pg-warn{font-size:.78rem;color:var(--warn);padding:8px 12px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);border-radius:6px;margin:8px 0}
-.pg-select-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
-.pg-opts-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
-.pg-check-row{display:flex;align-items:center;gap:4px;font-size:.8rem;color:var(--txt)}
-.pg-stats-row{display:flex;gap:16px;font-size:.78rem;color:var(--mut);margin:8px 0}
-.pg-panel-inner{padding:4px 0}
-.pg-sub-tabs{display:flex;gap:4px;margin-bottom:12px;flex-wrap:wrap}
-.pg-ref-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px;margin-bottom:8px}
-.pg-waf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
-.pg-waf-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px}
-.pg-waf-tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:.68rem;font-weight:600;background:var(--card2);color:var(--txt-2);margin:2px 2px 2px 0}
-
-/* ----------------------------------------------------------------
    Password Tools
    ---------------------------------------------------------------- */
 
@@ -4711,7 +4607,7 @@ textarea.rx-input{min-height:120px;resize:vertical;line-height:1.6}
 .val{font-family:var(--font-mono);color:var(--txt);font-size:.82rem}
 /* ==========================================================================
    Batch 3 — Missing CSS rules for remaining tools (4+ missing classes)
-   Files: vmlab.js, risk-calculator.js, packet-crafter.js, webshell.js,
+   Files: vmlab.js, risk-calculator.js, webshell.js,
           threat-modeler.js, threat-hunt-lab.js, landing.js
    Generated for merge into styles.css
    ========================================================================== */
@@ -4774,41 +4670,6 @@ textarea.rx-input{min-height:120px;resize:vertical;line-height:1.6}
 
 
 .val{font-size:1.8rem;font-weight:800;margin:6px 0 0}
-
-
-/* ---------------------------------------------------------------------------
-   Packet Crafter  (packet-crafter.js) — 9 missing classes
-   --------------------------------------------------------------------------- */
-
-/* Tab rows inside the reference and export panels */
-.pc-ref-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.pc-exp-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-
-/* Field name cell in the protocol reference table */
-.pc-fn{font-family:var(--font-mono);font-size:.8rem;font-weight:600;color:var(--acc);white-space:nowrap}
-
-/* TCP Sequence Number Analysis container */
-.pc-seq{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:14px 0}
-.pc-seq h3{margin:0 0 12px;font-size:1rem;color:var(--txt)}
-
-.pc-seq-note{margin-top:12px;padding:10px 14px;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);font-size:.78rem;color:var(--mut);line-height:1.55}
-.pc-seq-note strong{color:var(--txt-2)}
-.pc-seq-note code{color:var(--acc);font-size:.76rem}
-
-/* TCP State Machine container */
-.pc-fsm{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:14px 0}
-.pc-fsm h3{margin:0 0 12px;font-size:1rem;color:var(--txt)}
-
-.pc-fsm-note{margin-top:12px;padding:10px 14px;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);font-size:.78rem;color:var(--mut);line-height:1.55}
-.pc-fsm-note strong{color:var(--txt-2)}
-
-/* Wireshark filter section */
-.pc-ws{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:14px 0}
-.pc-ws h3{margin:0 0 12px;font-size:1rem;color:var(--txt)}
-
-.pc-ws-note{margin-top:12px;padding:10px 14px;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);font-size:.78rem;color:var(--mut);line-height:1.55}
-.pc-ws-note strong{color:var(--txt-2)}
-.pc-ws-note code{color:var(--acc);font-size:.76rem}
 
 
 /* ---------------------------------------------------------------------------

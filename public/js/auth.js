@@ -96,9 +96,7 @@ function _claimWorkspacePointer(uid) {
 const SIDE_DESC = {
   home: "Your home base — activity, stats and quick links. Start here.",
   // Mission Control
-  hydra: "Automated recon and vulnerability scanning across many targets at once.",
   aegis: "Command center for planning and coordinating your security work.",
-  vanguard: "Threat hunting with attack kill-chain visualization.",
   phantom: "Network traffic analysis — read packet captures and spot anomalies.",
   citadel: "SOC operations — correlate logs, write detection rules, triage alerts.",
   oracle: "Threat-intel platform — manage indicators (IOCs) and track attacker campaigns.",
@@ -107,26 +105,13 @@ const SIDE_DESC = {
   navarch: "Naval & maritime cyber-defense — fleet integrity and AIS anti-spoofing.",
   secdash: "One screen showing your overall security posture at a glance.",
   // Offensive Security
-  attacksim: "Safely simulate real attacker techniques (MITRE ATT&CK).",
-  cracklab: "Password-cracking lab — test how strong password hashes really are.",
   exploitdb: "One search box that opens a term in external exploit and vulnerability databases.",
-  exploitdev: "Workspace for security research and building proof-of-concepts.",
-  packetcraft: "Hand-craft custom network packets for testing.",
-  payloads: "Build test payloads (reverse/web shells) for authorized testing.",
-  payloadgen: "Generate ready-made test scripts and payloads.",
-  pentestconsole: "Interactive workspace for running a security assessment.",
-  privesc: "Checklists to find privilege-escalation paths on Linux and Windows.",
-  reverseshell: "Generate remote-access (reverse shell) one-liners in 15+ languages.",
   // Security Labs
   firewall: "Build and check firewall rules (iptables, pf, Windows Firewall).",
-  wirelesslab: "Wi-Fi security testing workflows (WPA/WPA2).",
-  xsslab: "Practice finding and fixing cross-site scripting (XSS) bugs.",
-  socialeng: "Phishing-simulation and social-engineering templates.",
   // Reconnaissance
   addressintel: "Look up an IP or domain — location, owner and reputation.",
   asnexplorer: "See which networks (ASNs) own a range of IP addresses.",
   dns: "DNS lookup and enumeration toolkit.",
-  ghdb: "Google 'dorks' — clever search queries that surface exposed data.",
   netmap: "Map a network and scan it for open ports.",
   reconplanner: "Plan your recon step-by-step with methodology templates.",
   subdomains: "Discover all of a domain's subdomains.",
@@ -181,7 +166,6 @@ const SIDE_DESC = {
   emailheader: "Analyze email headers (SPF/DKIM/DMARC) to trace origin.",
   fedcompliance: "NIST, FedRAMP and FISMA compliance checklists.",
   dossier: "One-shot recon dossier: subdomains, DNS, certs, ASN and WHOIS in one exportable report.",
-  payloadstudio: "Chain encoders, hashes and reverse-shell templates into one build-and-export flow.",
   sigma: "Build, validate and export Sigma detection rules with ATT&CK mapping.",
   iocenrich: "Extract, defang, classify, score and enrich indicators of compromise, then export.",
   cvsscalc: "Interactive CVSS 3.1 base-score calculator with live vector string and severity rating.",
@@ -206,7 +190,6 @@ const SIDE_DESC = {
   ai: "Chat with the built-in AI about security, code and tooling.",
   coder: "An AI agent that can carry out multi-step tasks for you.",
   dataviz: "Turn raw data into charts and visualizations.",
-  engines: "Reference list of the bundled security-analysis engine modules.",
   report: "Generate professional penetration-test reports.",
   // Training
   cheats: "Quick-reference cheat sheets.",
@@ -1278,7 +1261,7 @@ function renderHome(main, user, isOwner, show) {
   const sStats = _dashSessionStats();
   const catCounts = CATEGORIES.map((c) => ({ c, n: CATALOG.filter((t) => t.cat === c).length })).sort((a, b) => b.n - a.n);
   const maxCat = catCounts.length ? catCounts[0].n : 1;
-  const flagships = [["PHANTOM", "phantom"], ["CITADEL", "citadel"], ["ORACLE", "oracle"], ["SPECTRE", "spectre"], ["CRUCIBLE", "crucible"], ["NAVARCH", "navarch"], ["AEGIS", "aegis"], ["VANGUARD", "vanguard"], ["HYDRA", "hydra"], ["Investigation", "investigation"]];
+  const flagships = [["PHANTOM", "phantom"], ["CITADEL", "citadel"], ["ORACLE", "oracle"], ["SPECTRE", "spectre"], ["CRUCIBLE", "crucible"], ["NAVARCH", "navarch"], ["AEGIS", "aegis"], ["Investigation", "investigation"]];
 
   const timeAgo = (ts) => {
     const diff = Date.now() - ts;
@@ -1305,7 +1288,7 @@ function renderHome(main, user, isOwner, show) {
         <div class="awh-wh"><h2>Welcome to Darknode</h2></div>
         <div class="awh-list">
           <button class="awh-item" data-sec="engine"><b>Deterministic Intelligence (DI)</b><span>The deterministic counterpart to AI: answers and generates code with no AI, on your device. Try it in a chat.</span></button>
-          <button class="awh-item" data-sec="learndo"><b>Learn &amp; Do</b><span>69 hands-on activities in 12 collections. Pick one and check it off.</span></button>
+          <button class="awh-item" data-sec="learndo"><b>Learn &amp; Do</b><span>63 hands-on activities in 12 collections. Pick one and check it off.</span></button>
           <button class="awh-item" data-sec="learn"><b>Getting started</b><span>Learn the basics with curated guides and references.</span></button>
           <button class="awh-item" data-sec="targets"><b>Practice targets</b><span>Legal, intentionally vulnerable labs and ranges to practise on.</span></button>
           <button class="awh-item" data-sec="setup" data-more="aicoding"><b>Run AI locally</b><span>Set up Ollama so the AI runs on your own machine.</span></button>
@@ -1933,7 +1916,7 @@ function renderApp(user) {
             </div>
             <div class="app-foot-col">
               <h4>Monitoring</h4>
-              <a data-goto="home">Dashboard</a><a data-goto="vanguard">Attack Surface Scanner</a><a data-goto="cvesearch">CVE Search</a><a data-goto="crucible">Cyber Exercise Range</a>
+              <a data-goto="home">Dashboard</a><a data-goto="cvesearch">CVE Search</a><a data-goto="crucible">Cyber Exercise Range</a>
             </div>
             <div class="app-foot-col">
               <h4>Command Centers</h4>
@@ -2079,7 +2062,7 @@ function renderApp(user) {
     siemdash: ["loghunt"], timelineviz: ["ftimeline"], sandbox: ["malclass"], reveng: ["binanalyze"],
     containers: ["iacscan"], vms: ["targets"], training: ["targets"], purpleteam: ["adversaryplaybook"],
     breachsim: ["incidentcost"], riskcalculator: ["riskreg"], secchecklist: ["compliance"], passwordtools: ["credaudit"],
-    webshell: ["pentestconsole"], darkwebosint: ["darknetradar"], threatdashboard: ["cyberbriefing"] };
+    darkwebosint: ["darknetradar"], threatdashboard: ["cyberbriefing"] };
   function show(sec, more, skipPush) {
     const _tok = ++_navTok, live = () => _tok === _navTok;
     if (_prevCleanup) { try { _prevCleanup(); } catch (_) {} _prevCleanup = null; }
@@ -2120,9 +2103,7 @@ function renderApp(user) {
     if (sec === "tools") { main.innerHTML = `<div class="pg-head"><div><h1 class="pg-h1">Scanner Suite</h1><p class="muted pg-sub">Search, filter, and open any tool in the catalog.</p></div></div><div id="tools"></div>`; import("/js/tools.js?v=20261013c").then(m => live() && m.renderTools(document.getElementById("tools"))); }
     else if (sec === "ai") { import("/js/webai.js?v=20261030d").then(m => live() && m.renderAI(main)); }
     else if (sec === "math") { _prevCleanup = renderQuelvra(main, more); }
-    else if (sec === "payloads") { import("/js/labs.js?v=20261028c").then(m => live() && m.renderPayloads(main)); }
     else if (sec === "targets") { import("/js/labs.js?v=20261028c").then(m => live() && m.renderTargets(main)); }
-    else if (sec === "ghdb") { import("/js/ghdb.js?v=20261013b").then(m => live() && m.renderGHDB(main)); }
     else if (sec === "exploitdb") { import("/js/exploitdb.js?v=20261013b").then(m => live() && m.renderExploitDB(main)); }
     else if (sec === "vmlab") { import("/js/vmlab.js").then(m => live() && m.renderVMLab(main)); }
     else if (sec === "privatecloud") { import("/js/privatecloud.js").then(m => live() && m.renderPrivateCloud(main)); }
@@ -2130,8 +2111,6 @@ function renderApp(user) {
     else if (sec === "report") { import("/js/report.js?v=20261028c").then(m => live() && m.renderReport(main)); }
     else if (sec === "snippets") { import("/js/labs.js?v=20261028c").then(m => live() && m.renderSnippets(main)); }
     else if (sec === "refs") { import("/js/labs.js?v=20261028c").then(m => live() && m.renderRefs(main)); }
-    else if (sec === "engines") { import("/js/arsenal.js?v=20261029c").then(m => live() && m.renderEngines(main)); }
-    else if (sec === "packetcraft") { import("/js/packet-crafter.js?v=20261030b").then(m => live() && m.renderPacketCrafter(main)); }
     else if (sec === "binanalyze") { import("/js/binary-analyzer.js?v=20261030b").then(m => live() && m.renderBinaryAnalyzer(main)); }
     else if (sec === "netmap") { import("/js/network-mapper.js?v=20261030b").then(m => live() && m.renderNetworkMapper(main)); }
     else if (sec === "loganalyze") { import("/js/log-analyzer.js?v=20261030c").then(m => live() && m.renderLogAnalyzer(main)); }
@@ -2147,19 +2126,12 @@ function renderApp(user) {
     else if (sec === "firewall") { import("/js/firewall-builder.js?v=20261028c").then(m => live() && m.renderFirewallBuilder(main)); }
     else if (sec === "apitester") { import("/js/api-tester.js?v=20261029e").then(m => live() && m.renderAPITester(main)); }
     else if (sec === "compliance") { import("/js/compliance-checker.js?v=20261028c").then(m => live() && m.renderComplianceChecker(main)); }
-    else if (sec === "attacksim") { import("/js/attack-simulator.js").then(m => live() && m.renderAttackSimulator(main)); }
     else if (sec === "dns") { import("/js/dns-enum.js?v=20261028a").then(m => live() && m.renderDNSEnum(main)); }
     else if (sec === "subdomains") { import("/js/subdomain-finder.js?v=20261030c").then(m => live() && m.renderSubdomainFinder(main)); }
     else if (sec === "mobilesec") { import("/js/mobile-security-lab.js").then(m => live() && m.renderMobileSecurityLab(main)); }
-    else if (sec === "wirelesslab") { import("/js/wireless-lab.js?v=20261013m").then(m => live() && m.renderWirelessLab(main)); }
-    else if (sec === "pentestconsole") { import("/js/pentest-console.js?v=20261013b").then(m => live() && m.renderPentestConsole(main)); }
     else if (sec === "cyberrange") { import("/js/cyber-range.js").then(m => live() && m.renderCyberRange(main)); }
-    else if (sec === "exploitdev") { import("/js/exploit-writer.js").then(m => live() && m.renderExploitWriter(main)); }
     else if (sec === "secdash") { import("/js/security-dashboard.js?v=20261028c").then(m => live() && m.renderSecurityDashboard(main)); }
-    else if (sec === "cracklab") { import("/js/password-cracking-lab.js").then(m => live() && m.renderPasswordCrackingLab(main)); }
-    else if (sec === "hydra") { main.innerHTML = "<p class=\"muted\" style=\"text-align:center;padding:40px\">Loading…</p>"; import("/js/hydra-engine.js?v=20261029c").then(m => live() && m.renderHydra(main)); }
     else if (sec === "aegis") { main.innerHTML = "<p class=\"muted\" style=\"text-align:center;padding:40px\">Loading…</p>"; import("/js/aegis-web.js?v=20261029c").then(m => live() && m.renderAegis(main)); }
-    else if (sec === "vanguard") { main.innerHTML = "<p class=\"muted\" style=\"text-align:center;padding:40px\">Loading…</p>"; import("/js/vanguard.js?v=20261030c").then(m => live() && m.renderVanguard(main)); }
     else if (sec === "phantom") { main.innerHTML = "<p class=\"muted\" style=\"text-align:center;padding:40px\">Loading…</p>"; const _s=sec; import("/js/phantom.js?v=20261017d").then(m => { if(curSec!==_s)return; m.renderPhantom(main); _prevCleanup = m.cleanupPhantom; }); }
     else if (sec === "citadel") { main.innerHTML = "<p class=\"muted\" style=\"text-align:center;padding:40px\">Loading…</p>"; const _s=sec; import("/js/citadel.js?v=20261017d").then(m => { if(curSec!==_s)return; m.renderCitadel(main); _prevCleanup = m.cleanupCitadel; }); }
     else if (sec === "oracle") { main.innerHTML = "<p class=\"muted\" style=\"text-align:center;padding:40px\">Loading…</p>"; const _s=sec; import("/js/oracle.js?v=20261030c").then(m => { if(curSec!==_s)return; m.renderOracle(main); _prevCleanup = m.cleanupOracle; }); }
@@ -2182,7 +2154,6 @@ function renderApp(user) {
     else if (sec === "supplychain") { import("/js/supply-chain-analyzer.js?v=20261029e").then(m => live() && m.renderSupplyChainAnalyzer(main)); }
     else if (sec === "cryptotools") { import("/js/crypto-tools.js?v=20261030b").then(m => live() && m.renderCryptoTools(main)); }
     else if (sec === "ftimeline") { import("/js/forensic-timeline.js").then(m => live() && m.renderForensicTimeline(main)); }
-    else if (sec === "socialeng") { import("/js/social-engineering-sim.js").then(m => live() && m.renderSocialEngSim(main)); }
     else if (sec === "cheats") renderCheats(main);
     else if (sec === "cyberbriefing") { import("/js/cyber-briefing.js?v=20261007a").then(m => live() && m.renderCyberBriefing(main)); }
     else if (sec === "incidentcost") { import("/js/incident-cost.js?v=20261029c").then(m => live() && m.renderIncidentCost(main)); }
@@ -2190,7 +2161,6 @@ function renderApp(user) {
     else if (sec === "adversaryplaybook") { import("/js/adversary-playbook.js?v=20261028c").then(m => live() && m.renderAdversaryPlaybook(main)); }
     else if (sec === "emailheader") { import("/js/email-header.js?v=20261029e").then(m => live() && m.renderEmailHeader(main)); }
     else if (sec === "dossier") { import("/js/target-dossier.js").then(m => live() && m.renderDossier(main)); }
-    else if (sec === "payloadstudio") { import("/js/payload-studio.js?v=20261013m").then(m => live() && m.renderPayloadStudio(main)); }
     else if (sec === "sigma") { import("/js/sigma-builder.js?v=20261030c").then(m => live() && m.renderSigmaBuilder(main)); }
     else if (sec === "iocenrich") { import("/js/ioc-enrichment.js?v=20261030c").then(m => live() && m.renderIocEnrichment(main)); }
     else if (sec === "embedsdk") { import("/js/embed-sdk.js").then(m => live() && m.renderEmbedSDK(main)); }
@@ -2203,9 +2173,6 @@ function renderApp(user) {
     else if (sec === "codescan") { import("/js/code-scanner.js?v=20261029e").then(m => live() && m.renderCodeScanner(main)); }
     else if (sec === "reconplanner") { import("/js/recon-planner.js?v=20261013b").then(m => live() && m.renderReconPlanner(main)); }
     else if (sec === "apifuzzer") { import("/js/api-fuzzer.js?v=20261029e").then(m => live() && m.renderAPIFuzzer(main)); }
-    else if (sec === "privesc") { import("/js/privesc-toolkit.js?v=20260928m").then(m => live() && m.renderPrivescToolkit(main)); }
-    else if (sec === "reverseshell") { import("/js/reverse-shell.js?v=20260928m").then(m => live() && m.renderReverseShell(main)); }
-    else if (sec === "xsslab") { import("/js/xss-lab.js?v=20261029e").then(m => live() && m.renderXSSLab(main)); }
     else if (sec === "investigation") { main.innerHTML = "<p class=\"muted\" style=\"text-align:center;padding:40px\">Loading Investigation Workspace...</p>"; const _s=sec; import("/js/investigation.js?v=20261029c").then(m => { if(curSec!==_s)return; m.renderInvestigation(main); _prevCleanup = m.cleanupInvestigation; }); }
     else if (sec === "secgraph") { main.innerHTML = "<p class=\"muted\" style=\"text-align:center;padding:40px\">Loading Security Graph...</p>"; import("/js/security-graph-ui.js?v=20261014f").then(m => live() && m.renderSecurityGraphUI(main)); }
 
@@ -2215,7 +2182,6 @@ function renderApp(user) {
     else if (sec === "hashsuite") { import("/js/hash-suite.js?v=20261030c").then(m => live() && m.renderHashSuite(main)); }
     else if (sec === "networktools") { import("/js/network-tools.js").then(m => live() && m.renderNetworkTools(main)); }
     else if (sec === "packetanalyzer") { import("/js/packet-analyzer.js?v=20261029c").then(m => live() && m.renderPacketAnalyzer(main)); }
-    else if (sec === "payloadgen") { import("/js/payload-gen.js?v=20260924b").then(m => live() && m.renderPayloadGen(main)); }
     else if (sec === "vulndb") { import("/js/vulnerability-db.js?v=20261030b").then(m => live() && m.renderVulnerabilityDB(main)); }
     else if (sec === "asnexplorer") { import("/js/asn-explorer.js?v=20261030c").then(m => live() && m.renderAsnExplorer(main)); }
     else if (sec === "breachlookup") { import("/js/breach-lookup.js").then(m => live() && m.renderBreachLookup(main)); }
@@ -2603,7 +2569,6 @@ function renderApp(user) {
           <button class="tb-pop-i" data-goto="headeranalyzer"><b>New scan</b><span>Grade a site's HTTP security headers</span></button>
           <button class="tb-pop-i" data-goto="investigation"><b>New case</b><span>Open an investigation case file</span></button>
           <button class="tb-pop-i" data-goto="report"><b>New report</b><span>Draft a findings report</span></button>
-          <button class="tb-pop-i" data-goto="payloads"><b>New payload</b><span>Build a payload in the Forge</span></button>
           <button class="tb-pop-i" data-goto="saved"><b>Quick note</b><span>Jump to your saved items</span></button>
         </div>
       </div>
@@ -2764,7 +2729,7 @@ function renderApp(user) {
   let frame = null; try { frame = JSON.parse(localStorage.getItem(FRAME)); } catch (_) {}
   let lastSec; try { lastSec = localStorage.getItem("sw_last_sec"); } catch (_) {}
   const pathSec = location.pathname !== "/" && location.pathname !== CONSOLE_BASE ? pathToSec(location.pathname) : null;
-  const HEAVY = new Set(["hydra","aegis","vanguard","phantom","citadel","oracle","spectre","crucible","navarch","beta"]);
+  const HEAVY = new Set(["aegis","phantom","citadel","oracle","spectre","crucible","navarch","beta"]);
   const startSec = pathSec || (frame && frame.sec) || lastSec || "home";
   // A restored/deep-linked `tool-<id>` sec must still exist in the manifest; mini-tools
   // get removed (e.g. the 2026-10 off-theme cull), and a stale sw_last_sec / bookmark
@@ -2820,7 +2785,7 @@ function highlightMatch(text, query) {
 }
 function openPalette() {
   if (document.getElementById("cmdk")) return;
-  const sections = [["home", "Dashboard"], ["investigation", "Investigation Workspace"], ["secgraph", "Security Graph"], ["ai", "AI Chat"], ["math", "Quelvra Math"], ["tools", "Scanner Suite"], ["saved", "Saved"], ["payloads", "Payload Forge"], ["exploitdb", "Exploit Search Launcher"], ["ghdb", "Google Dorking"], ["targets", "Practice Targets"], ["cheats", "Cheat Sheets"], ["snippets", "Snippet Vault"], ["refs", "Reference Library"], ["privatecloud", "Private Cloud"], ["report", "Report Generator"], ["learn", "Learn Hub"], ["setup", "Local Setup"], ["coder", "Nexus Agent"], ["downloads", "Darknode OS"], ["dlguide", "Download Guide"], ["api", "API"], ["docs", "Docs"], ["education", "Education"], ["settings", "Settings"], ["admin", "Admin"], ["vanguard", "VANGUARD"], ["hydra", "HYDRA Engine"], ["aegis", "AEGIS Ops Center"], ["phantom", "PHANTOM"], ["citadel", "CITADEL"], ["oracle", "ORACLE"], ["spectre", "SPECTRE"], ["crucible", "CRUCIBLE"], ["navarch", "NAVARCH"], ["beta", "Beta Lab"], ["secdash", "Security Dashboard"], ["cspevaluator", "CSP Evaluator"], ["wayback", "Wayback Machine"], ["urldissect", "URL Dissector"], ["favicon", "Favicon Hasher"], ["cyberrange", "Cyber Range"], ["netmap", "Network Mapper"], ["exploitdev", "Security Research Lab"], ["cracklab", "Password Security Lab"], ["osint", "OSINT Dashboard"], ["crosswalk", "GenAI Crosswalk"], ["cyberbriefing", "Cyber Briefing"], ["incidentcost", "Incident Cost Calculator"], ["fedcompliance", "Federal Compliance"], ["adversaryplaybook", "Adversary Playbook"], ["emailheader", "Email Header Analyzer"], ["reconplanner", "Recon Planner"], ["apifuzzer", "API Fuzzer"], ["privesc", "Privilege Analysis"], ["reverseshell", "Remote Access Testing"], ["xsslab", "Web Security Lab"], ["cvetimeline", "CVE Timeline"], ["dataviz", "Data Visualization"], ["forensicstoolkit", "Forensics Toolkit"], ["hashsuite", "Hash Suite"], ["networktools", "Network Tools"], ["packetanalyzer", "Packet Analyzer"], ["payloadgen", "Test Script Generator"], ["vulndb", "Vulnerability DB"], ["asnexplorer", "ASN Explorer"], ["breachlookup", "Breach Lookup"], ["corstester", "CORS Tester"], ["cvesearch", "CVE Search"], ["darknetradar", "Darknet Radar"], ["headeranalyzer", "Header Analyzer"], ["identitymatrix", "Identity Matrix"], ["networkscanner", "Network Scanner"], ["sslinspector", "SSL Inspector"], ["techfingerprint", "Tech Fingerprint"], ["websockettester", "WebSocket Tester"]].filter(([sec]) => !RETIRED.has(sec));
+  const sections = [["home", "Dashboard"], ["investigation", "Investigation Workspace"], ["secgraph", "Security Graph"], ["ai", "AI Chat"], ["math", "Quelvra Math"], ["tools", "Scanner Suite"], ["saved", "Saved"], ["exploitdb", "Exploit Search Launcher"], ["targets", "Practice Targets"], ["cheats", "Cheat Sheets"], ["snippets", "Snippet Vault"], ["refs", "Reference Library"], ["privatecloud", "Private Cloud"], ["report", "Report Generator"], ["learn", "Learn Hub"], ["setup", "Local Setup"], ["coder", "Nexus Agent"], ["downloads", "Darknode OS"], ["dlguide", "Download Guide"], ["api", "API"], ["docs", "Docs"], ["education", "Education"], ["settings", "Settings"], ["admin", "Admin"], ["aegis", "AEGIS Ops Center"], ["phantom", "PHANTOM"], ["citadel", "CITADEL"], ["oracle", "ORACLE"], ["spectre", "SPECTRE"], ["crucible", "CRUCIBLE"], ["navarch", "NAVARCH"], ["beta", "Beta Lab"], ["secdash", "Security Dashboard"], ["cspevaluator", "CSP Evaluator"], ["wayback", "Wayback Machine"], ["urldissect", "URL Dissector"], ["favicon", "Favicon Hasher"], ["cyberrange", "Cyber Range"], ["netmap", "Network Mapper"], ["osint", "OSINT Dashboard"], ["crosswalk", "GenAI Crosswalk"], ["cyberbriefing", "Cyber Briefing"], ["incidentcost", "Incident Cost Calculator"], ["fedcompliance", "Federal Compliance"], ["adversaryplaybook", "Adversary Playbook"], ["emailheader", "Email Header Analyzer"], ["reconplanner", "Recon Planner"], ["apifuzzer", "API Fuzzer"], ["cvetimeline", "CVE Timeline"], ["dataviz", "Data Visualization"], ["forensicstoolkit", "Forensics Toolkit"], ["hashsuite", "Hash Suite"], ["networktools", "Network Tools"], ["packetanalyzer", "Packet Analyzer"], ["vulndb", "Vulnerability DB"], ["asnexplorer", "ASN Explorer"], ["breachlookup", "Breach Lookup"], ["corstester", "CORS Tester"], ["cvesearch", "CVE Search"], ["darknetradar", "Darknet Radar"], ["headeranalyzer", "Header Analyzer"], ["identitymatrix", "Identity Matrix"], ["networkscanner", "Network Scanner"], ["sslinspector", "SSL Inspector"], ["techfingerprint", "Tech Fingerprint"], ["websockettester", "WebSocket Tester"]].filter(([sec]) => !RETIRED.has(sec));
   const actions = [
     { type: "action", id: "cycle-style", name: "Toggle light / dark", desc: "Switch the console between light and dark", action: cycleStyle },
     { type: "action", id: "toggle-dark", name: "Toggle light / dark", desc: "Switch light and dark mode", action: () => { const cur = document.documentElement.getAttribute("data-theme") || "dark"; applyTheme(cur === "dark" ? "light" : "dark"); } },

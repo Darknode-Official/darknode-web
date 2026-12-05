@@ -1,7 +1,7 @@
 // websec.js / appsec.js quick-tool audit: every assertion below was first
 // reproduced against ground truth in a scratch runner, then fixed in the owning
 // file. Crypto/network outputs are checked against Node's own crypto and the
-// relevant RFCs; the cheatsheet cases cover throws on an empty/absent select.
+// relevant RFCs.
 
 import crypto from "node:crypto";
 import { test, assert, group } from "../harness.mjs";
@@ -16,24 +16,6 @@ const run = async (id, v) => {
 };
 
 group("websec/appsec quick-tool audit", () => {
-  // --- FIXED: cheatsheet tools threw on an empty select value instead of
-  // returning a string (module contract: never throw for ordinary bad input). ---
-  test("SQLi/SSTI/NoSQL cheatsheets return a string (no throw) on an empty select", async () => {
-    for (const [id, k] of [["w-sqli-cheatsheet", "category"], ["w-ssti-cheatsheet", "engine"], ["w-nosqli-cheatsheet", "category"]]) {
-      const out = await run(id, { [k]: "" });
-      assert.equal(typeof out, "string");
-      assert.equal(out, "");
-    }
-    // and still produce content for a real selection
-    assert.ok((await run("w-sqli-cheatsheet", { category: "Auth bypass" })).length > 0);
-  });
-
-  test("XSS payload / smuggling builders return a string (no undefined) on an empty select", async () => {
-    assert.equal(await run("w-xss-payload-gen", { context: "", marker: "X" }), "");
-    assert.equal(await run("w-smuggling-cheatsheet", { variant: "", host: "h" }), "");
-    assert.ok((await run("w-smuggling-cheatsheet", { variant: "CL.TE", host: "h" })).includes("Transfer-Encoding"));
-  });
-
   // --- Ground-truth regression guards (were already correct; lock them in) ---
   test("TOTP matches RFC 6238 SHA-1 8-digit vectors", async () => {
     const secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"; // base32 of "12345678901234567890"
