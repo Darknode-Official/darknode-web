@@ -268,7 +268,7 @@ const PAGE_ONLY = {
             </div>
             <div class="nx-group">
               <h3>Security</h3>
-              <span>Vuln Scanner</span><span>Pentest Engine</span><span>Attack Planner</span><span>Finding Validation</span><span>Git Security</span><span>Env Audit</span><span>Incident Response</span><span>Report Generator</span>
+              <span>Vuln Scanner</span><span>Finding Validation</span><span>Git Security</span><span>Env Audit</span><span>Incident Response</span><span>Report Generator</span>
             </div>
             <div class="nx-group">
               <h3>Infrastructure</h3>

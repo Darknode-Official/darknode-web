@@ -32,6 +32,8 @@ export const ROUTES = [
   { id: "winback-stop", path: "/api/winback/stop", methods: ["GET", "POST"], auth: "none" },
   { id: "digest", prefix: "/api/digest/", auth: "user" },
   { id: "usage", path: "/api/v1/usage", methods: ["POST"], auth: "user" },
+  // proof of domain ownership for the tools that send many requests (ownership.js)
+  { id: "ownership", prefix: "/api/ownership/", methods: ["GET", "POST"], auth: "user" },
   { id: "account-delete", path: "/api/account/delete", methods: ["POST"], auth: "user" },
   { id: "account-export", path: "/api/account/export", methods: ["GET"], auth: "user" },
   { id: "admin-deletions", path: "/api/admin/deletions", methods: ["GET", "POST"], auth: "user", role: "admin" },

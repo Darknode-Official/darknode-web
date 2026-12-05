@@ -3041,7 +3041,7 @@ onAuthStateChanged(auth, async (user) => {
   const udoc = await getDoc(doc(db, "users", user.uid)).catch(() => null);
   // Terms are versioned: bumping TOS_VERSION asks every account to accept the new text,
   // including accounts that accepted an earlier version (they also see what changed).
-  const TOS_VERSION = "2026-11-25";
+  const TOS_VERSION = "2026-12-04";
   const ud = udoc && udoc.exists() ? udoc.data() : {};
   const tosAccepted = !!ud.tosAccepted && ud.tosVersion === TOS_VERSION;
   const tosReturning = !!ud.tosAccepted && !tosAccepted;
@@ -3052,10 +3052,10 @@ onAuthStateChanged(auth, async (user) => {
         <h1>${tosReturning ? "We updated our Terms of Service" : "Terms of Service"}</h1>
         <p class="tos-sub">${tosReturning ? "Please review the changes and accept to keep using Darknode." : "Please read and accept before continuing."}</p>
         ${tosReturning ? `<div class="tos-update">
-          <strong>What changed (November 25, 2026)</strong>
+          <strong>What changed (December 4, 2026)</strong>
           <ul>
-            <li>The Free plan can now watch one domain. If you set up a monitor or the domain watch, we store the domains it watches and its latest results, and send email alerts only to your verified account email through our email provider, Resend. Turn it off under Monitors or with the stop link in any alert email (Section 14).</li>
-            <li>Deadlines: Darknode can track certificate expiry and, if you opt in, Cyber Resilience Act and CISA BOD 22-01 clocks. They are reminders only: Darknode does not decide whether a rule applies to you and does not submit anything for you (Sections 3 and 14).</li>
+            <li>Tools that send many requests to a target (API Fuzzer runs, the Subdomain Enum wordlist) now run only on your own computer or on a domain you have proven you control with a DNS TXT record or a file on the site. We store the verified domains, their tokens and when they were proven; remove them under Settings, Data (Sections 1 and 14).</li>
+            <li>The AI assistant is now set up for defence: it helps secure, detect and respond, and declines to write exploits, malware or intrusion steps (Section 8).</li>
           </ul></div>` : ""}
         <div class="tos-box" id="tosBox" tabindex="0">
           ${TOS_HTML}

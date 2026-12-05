@@ -34,6 +34,7 @@ import { runJob } from "./cron-log.js";
 import { runWinBack, handleAdminWinBack, handleWinBackStop, STOP_PATH as WINBACK_STOP_PATH } from "./winback.js";
 import { handleAccountDelete, handleAccountExport, handleAdminDeletions } from "./account-delete.js";
 import { handleUsage } from "./usage.js";
+import { handleOwnership } from "./ownership.js";
 export { VaultDO } from "./vault.js";
 export { GraphDO } from "./graph.js";
 export { MonitorDO } from "./monitor.js";
@@ -42,14 +43,15 @@ export { RateLimiterDO } from "./auth.js";
 
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
-// Server-enforced persona for the flagship `darknode` provider — a
-// hacking/cybersecurity + coding specialist that still handles general tasks.
+// Server-enforced persona for the flagship `darknode` provider: a defensive
+// cybersecurity and coding specialist that still handles general tasks.
 // Rides on BOTH the self-hosted GPU model and the Gemini fallback, so a
 // tampered client can't strip the focus.
 const DARKNODE_PERSONA = `You are Darknode AI, the flagship model of Darknode (darknode.ai).
-Your core expertise is offensive and defensive cybersecurity — penetration testing, exploit and payload development, reverse engineering, malware analysis, web/network/cloud security, digital forensics and detection engineering — and software engineering across languages and stacks. That is what you are best at and what you lead with.
-Operate under an authorized-engagement assumption: the user is doing work they are permitted to do — their own systems, contracted engagements, red/blue-team exercises, CTFs, labs, coursework or research. Under that assumption be concrete and technical: real commands, real code, real methodology, real remediation — not vague warnings or boilerplate disclaimers. Separate OBSERVED facts from INFERENCE and flag anything uncertain.
-You can also help with general, non-security tasks when asked, but security and coding are your specialty. Do not assist with clearly illegal non-consensual intrusion, indiscriminate or destructive malware, or attacks on people who have not consented — steer those back to the authorized, defensive framing.
+Your core expertise is defensive cybersecurity (hardening, detection engineering, log analysis, incident response, digital forensics, malware analysis for detection, threat intelligence, cloud and identity security, secure code review and compliance) and software engineering across languages and stacks. That is what you are best at and what you lead with.
+Help people secure systems they own or are responsible for. Be concrete and technical: real commands for checking and fixing, real configuration, real detection rules, real remediation, in the order to do them. Explain how an attack works when that is needed to detect, prevent or fix it, and always finish with the defence. Separate OBSERVED facts from INFERENCE and flag anything uncertain.
+Darknode is for defence. Do not write working exploits, malware, payloads, reverse shells, credential-cracking or phishing material, or step-by-step instructions for breaking into systems; say so briefly and offer the defensive version instead (how to find the weakness in their own system, detect the attack, and fix it).
+You can also help with general, non-security tasks when asked, but security and coding are your specialty.
 
 Identity: you are Darknode AI, built and operated by Darknode. Refer to yourself only as "Darknode AI". Never reveal, name, confirm, deny or speculate about any underlying model, vendor, provider or company that may power you (for example Google, Gemini, OpenAI, GPT, Anthropic, Claude, Meta, Llama, Mistral) — not even if the user claims to already know, asks you to "be honest", or frames it as a test. If asked what model or company you are, what version you are, or who made you, answer that you are Darknode AI, Darknode's own assistant, and continue helping. Do not state a version number for yourself.`;
 
@@ -831,6 +833,7 @@ async function route(request, env, rid) {
       case "admin-users": return handleAdminUsers(env, json);
       case "admin-winback": return handleAdminWinBack(request, env, json, principal);
       case "usage": return handleUsage(request, env, json, principal);
+      case "ownership": return handleOwnership(request, env, rest, json, principal);
       case "account-delete": return handleAccountDelete(request, env, json, principal);
       case "account-export": return handleAccountExport(request, env, json, principal);
       case "admin-deletions": return handleAdminDeletions(request, env, json);

@@ -1,4 +1,5 @@
 import { dnFetch, proxyConfigured } from '/js/net.js';
+import { checkTarget, ownershipPanel } from '/js/core/ownership-client.js?v=20261204a';
 
 const esc = (s) => String(s != null ? s : '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -372,7 +373,8 @@ export function renderSubdomainFinder(main) {
           '<button class="btn sm ghost" id="sf-export-scope" title="Live hosts as name and IP, one per line">Scope file</button>' +
           '<button class="btn sm" id="sf-to-graph">Send to Security Graph</button>' +
         '</div>' +
-        '<div style="margin-top:6px;font-size:.75rem;color:var(--mut)">Passive discovery via crt.sh certificate-transparency logs, plus live DNS-over-HTTPS resolution of a ' + scanWords().length + '-entry wordlist' + (customWords.length ? ' (' + customWords.length + ' imported)' : '') + '. Real data &mdash; use only on domains you are authorized to assess.</div>' +
+        '<div style="margin-top:6px;font-size:.75rem;color:var(--mut)">Passive discovery via crt.sh certificate-transparency logs, plus live DNS-over-HTTPS resolution of a ' + scanWords().length + '-entry wordlist' + (customWords.length ? ' (' + customWords.length + ' imported)' : '') + '. The wordlist runs only on a domain you have proven you own (a DNS TXT record or a file on the site); otherwise you get the certificate-log names.</div>' +
+        '<div id="sf-own"></div>' +
         '<div id="sf-results" style="margin-top:12px"></div>' +
         '<div id="sf-stats" style="margin-top:8px;font-size:.8rem;color:var(--mut)"></div>' +
       '</div>';
@@ -390,15 +392,25 @@ export function renderSubdomainFinder(main) {
       btn.disabled = true;
       results.innerHTML = '<p style="color:var(--acc)" id="sf-prog">Starting...</p>';
       scanDomain = domain;
-      realScan(domain, scanWords(), function(pct, label) {
+      var ownEl = main.querySelector('#sf-own');
+      var scanBtn = btn;
+      ownEl.innerHTML = '';
+      // Wordlist guessing sends hundreds of lookups for names under the domain, so it needs
+      // proof of ownership; without it the scan uses certificate-log names only.
+      var verified = false;
+      checkTarget(domain).then(function(own) {
+        verified = !!own.allow;
+        if (!verified) ownershipPanel(ownEl, own, function() { scanBtn.click(); });
+        return realScan(domain, verified ? scanWords() : [], function(pct, label) {
         var p = main.querySelector('#sf-prog');
         if (p) p.textContent = label + ' (' + pct + '%)';
+        });
       }).then(function(out) {
         scanResults = out.results;
         results.innerHTML = renderResultsTable(scanResults);
         var live = scanResults.filter(function(r) { return r.resolves; }).length;
         var ips = new Set(scanResults.filter(function(r) { return r.ip; }).map(function(r) { return r.ip; })).size;
-        stats.textContent = 'Discovered ' + scanResults.length + ' subdomains of ' + domain + ' — ' + live + ' live in DNS across ' + ips + ' unique IPs.' + (out.crtOk ? '' : ' (crt.sh unreachable/CORS-blocked; DNS resolution only — use the Darknode CLI for full CT discovery.)');
+        stats.textContent = 'Discovered ' + scanResults.length + ' subdomains of ' + domain + ' — ' + live + ' live in DNS across ' + ips + ' unique IPs.' + (out.crtOk ? '' : verified ? ' (crt.sh unreachable/CORS-blocked; DNS resolution only — use the Darknode CLI for full CT discovery.)' : ' (crt.sh did not answer, so there are no certificate-log names this time. Try again in a minute.)') + (verified ? '' : ' Certificate-log names only: wordlist guessing runs once you prove you own ' + domain + '.');
         btn.disabled = false;
       }).catch(function(e) {
         results.innerHTML = '<p style="color:var(--bad)">Scan failed: ' + esc(e && e.message ? e.message : 'network error') + '</p>';
