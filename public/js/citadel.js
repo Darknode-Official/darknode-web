@@ -1050,6 +1050,10 @@ export function renderCitadel(main) {
     {id:'ruletester',  label:'Rule Tester',        modes:['scouting','defensive']},
     {id:'hunt',        label:'Threat Hunt',        modes:['scouting','defensive']},
     {id:'compliance',  label:'Compliance',         modes:['defensive']},
+    {id:'detectlib',   label:'Detection Library',  modes:['defensive']},
+    {id:'intel',       label:'Threat Intel',       modes:['scouting','defensive']},
+    {id:'huntlib',     label:'Hunt Library',       modes:['scouting','defensive']},
+    {id:'warroom',     label:'War Room',           modes:['defensive']},
     {id:'metrics',     label:'Metrics',            modes:['defensive']},
     {id:'purple',      label:'Adversary Emulation',modes:['offensive']}
   ];
@@ -1474,6 +1478,12 @@ export function renderCitadel(main) {
     else if (activeTab === 'compliance') renderComplianceTab(content);
     else if (activeTab === 'metrics') renderMetrics(content);
     else if (activeTab === 'purple') renderPurpleTeam(content);
+    else if (activeTab === 'detectlib' || activeTab === 'intel' || activeTab === 'huntlib' || activeTab === 'warroom') {
+      var tab = activeTab;
+      import('/js/citadel-library.js?v=20261205a').then(function(m) {
+        if (activeTab === tab && content.isConnected) m.renderLibrary(content, tab);
+      });
+    }
   }
 
   // ========== SOC DASHBOARD ==========
