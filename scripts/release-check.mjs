@@ -11,7 +11,7 @@ import { existsSync, readFileSync } from "node:fs";
 
 const args = process.argv.slice(2);
 const base = args.includes("--base") ? args[args.indexOf("--base") + 1] : "origin/main";
-const git = (...a) => execFileSync("git", a, { encoding: "utf8" }).trim();
+const git = (...a) => execFileSync("git", a, { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 }).trim();
 const fails = [], warns = [];
 const step = (name) => process.stdout.write(`- ${name} ... `);
 const done = (ok = true) => console.log(ok ? "ok" : "FAILED");
@@ -39,7 +39,7 @@ done(!bad.length);
 
 // 4. House rules on added lines only (so old code doesn't block a release)
 step("house rules on added lines");
-const diff = git("diff", "-U0", `${base}...HEAD`, "--", "public", "worker", "scripts", "firebase");
+const diff = git("diff", "-U0", "--diff-filter=d", `${base}...HEAD`, "--", "public", "worker", "scripts", "firebase");
 let file = "";
 const SECRET = /(sk-ant-[A-Za-z0-9_-]{20,}|sk-proj-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)/;
 const DIALOG = /(^|[^.\w])(alert|confirm|prompt)\s*\(|window\.(alert|confirm|prompt)\s*\(/;
