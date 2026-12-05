@@ -293,6 +293,12 @@ function paintInbox() {
     ${ib.errors && ib.errors.length > 20 ? `<p class="own-empty">Showing the newest 20 of ${ib.errors.length}.</p>` : ""}`;
 }
 
+// How a scheduled email job last went (worker/cron-log.js)
+function runLine(label, r) {
+  if (!r) return `<p class="own-empty">${label}: none recorded yet.</p>`;
+  return r.ok ? `<p class="own-empty">${label}: ${E(ago(r.at))}, ${r.sent} sent.</p>` : `<p class="own-err">${label}: failed ${E(ago(r.at))}. ${E(r.note)}</p>`;
+}
+
 // The one-time reminder email to people who came once (worker/winback.js).
 function paintWb() {
   const host = S.el.querySelector("#ownWb"); if (!host) return;
@@ -312,6 +318,7 @@ function paintWb() {
       <div><span>Next run</span><b>${next.length ? next.length + (next.length === 1 ? " person" : " people") : "No one"}</b></div>
     </div>
     ${next.length ? `<p class="own-note" style="margin-top:8px">${next.map(E).join(", ")}</p>` : ""}
+    ${runLine("Last reminder run", (w.runs || {}).winback)}${runLine("Last Monday summary run", (w.runs || {}).digest)}
     <div class="own-row"><button class="own-btn" data-act="wbtest">Send me a test</button></div>`;
 }
 
