@@ -14,6 +14,7 @@
 //   5. delete the Firebase Auth account last, so a failure earlier leaves a user who
 //      can still sign in and try again.
 import { googleToken } from "./digest.js";
+import { listScans, scanLogId } from "./scan-log.js";
 
 export const RECENT_S = 300;
 const PAGE = 300;
@@ -111,6 +112,13 @@ async function wipeDO(ns, id) {
   if (!r.ok) throw new Error("Could not clear stored data (HTTP " + r.status + ")");
 }
 
+// The scan log (scan-log.js) lives in the RATE object named for the account.
+async function clearScanLog(env, uid) {
+  if (!env.RATE) return;
+  const r = await env.RATE.get(env.RATE.idFromName(scanLogId(uid))).fetch("https://rate/scanlog?op=clear", { method: "POST" });
+  if (!r.ok) throw new Error("Could not clear the scan log (HTTP " + r.status + ")");
+}
+
 // The /__wipe route each DO answers. Only the Worker builds that URL: every user-facing
 // forward uses a fixed path ("/" or "/findings"), so outside input never reaches it.
 export async function maybeWipe(request, storage) {
@@ -127,6 +135,7 @@ export async function deleteAccountData(env, fs, token, uid, email, doFetch = fe
   if (blocking.length) return { blocking: blocking.map((b) => ({ kind: b.kind === "vaults" ? "vault" : "workspace", id: b.id, name: b.name, members: b.others })) };
   // personal workspace (wid === uid) and every space they hold alone
   await wipeDO(env.GRAPH, uid); await wipeDO(env.MONITOR, uid); await wipeDO(env.INGEST, uid);
+  await clearScanLog(env, uid);
   for (const m of mine) {
     const alone = m.role !== "removed" && m.others === 0 && (m.founder || m.role === "owner");
     if (alone && m.kind === "workspaces") { await wipeDO(env.GRAPH, m.id); await wipeDO(env.MONITOR, m.id); await wipeDO(env.INGEST, m.id); await deleteTree(fs, "workspaces/" + m.id); }
@@ -256,6 +265,7 @@ export async function handleAccountExport(request, env, json, principal, opts = 
       apiKeys: ((await doList(env.INGEST, uid, { "x-ing-uid": uid, "x-ing-role": "owner" })) || {}).keys || [],
       securityGraph: "Export it in the Deck under Settings, Data, Security graph.",
     };
+    out.scanLog = await listScans(env, uid);
     return json(out);
   } catch (e) { return json({ error: "Export failed: " + (e && e.message ? e.message : "unknown error") }, 502); }
 }

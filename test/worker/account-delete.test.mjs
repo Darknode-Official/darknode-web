@@ -50,7 +50,12 @@ function fakeDOs() {
   const ns = (kind) => ({ idFromName: (n) => n, get: (id) => ({ fetch: async (u, init) => {
     if (u === "https://do/") { const op = JSON.parse(init.body).op; return { ok: true, status: 200, json: async () => kind === "monitor" ? (op === "list" ? { monitors: [{ id: "m1", target: "example.com", wid: id }], history: [] } : { deadlines: [] }) : { keys: [{ keyId: "k1", prefix: "dk_ab", scopes: ["ingest:write"] }] } }; }
     assert.equal(u, "https://do/__wipe"); assert.equal(init.headers["x-dn-wipe"], "1"); wiped.push(kind + ":" + id); return { ok: true, status: 200 }; } }) });
-  return { wiped, env: { FIREBASE_PROJECT_ID: "p", GRAPH: ns("graph"), MONITOR: ns("monitor"), INGEST: ns("ingest"), VAULT: ns("vault") } };
+  // The scan log lives in the RATE object named scanlog:<uid> (worker/scan-log.js).
+  const RATE = { idFromName: (n) => n, get: (id) => ({ fetch: async (u) => {
+    if (u === "https://rate/scanlog?op=clear") { wiped.push(id); return { ok: true, status: 200 }; }
+    if (u === "https://rate/scanlog?op=list") return { ok: true, status: 200, json: async () => ({ entries: [{ day: "2026-12-05", host: "example.com", kind: "probe", decision: "refused", count: 2 }] }) };
+    throw new Error("unexpected " + u); } }) };
+  return { wiped, env: { FIREBASE_PROJECT_ID: "p", GRAPH: ns("graph"), MONITOR: ns("monitor"), INGEST: ns("ingest"), VAULT: ns("vault"), RATE } };
 }
 
 const req = (body = { confirm: "DELETE" }) => ({ method: "POST", json: async () => body });
@@ -105,7 +110,7 @@ group("account-delete", () => {
     const left = [...cloud.db.keys()].sort();
     assert.deepEqual(left, ["ip_reports/i2", "pairings/c2", "usage/u2", "users/u2", "waitlist/w2", "workspaces/team0000000000000000", "workspaces/team0000000000000000/members/u2"]);
     assert.deepEqual(cloud.authDeleted, ["u1"]);
-    for (const w of ["graph:u1", "monitor:u1", "ingest:u1", "graph:solo0000000000000000", "monitor:solo0000000000000000", "ingest:solo0000000000000000", "vault:vault0001"]) assert.ok(dos.wiped.includes(w), w);
+    for (const w of ["graph:u1", "monitor:u1", "ingest:u1", "graph:solo0000000000000000", "monitor:solo0000000000000000", "ingest:solo0000000000000000", "vault:vault0001", "scanlog:u1"]) assert.ok(dos.wiped.includes(w), w);
     assert.ok(!dos.wiped.some((w) => w.includes("team0000")));
   });
 
@@ -164,6 +169,7 @@ group("account-delete", () => {
     assert.deepEqual(b.records.pairings, [{ id: "c1", uid: "u1", apiKey: "[redacted]" }]);
     assert.equal(b.records.feedback.length, 1); assert.equal(b.records.waitlist.length, 1);
     assert.deepEqual(b.memberships, [{ kind: "workspace", id: "team0000000000000000", name: "Team", role: "analyst", createdByYou: false }]);
+    assert.equal(b.scanLog[0].host, "example.com"); assert.equal(b.scanLog[0].count, 2);
     assert.equal(b.personalWorkspace.monitors[0].target, "example.com"); assert.equal(b.personalWorkspace.apiKeys[0].keyId, "k1");
     assert.ok(!JSON.stringify(b).includes("other@darknode.ai"));
     assert.equal(cloud.db.size, 9); // nothing was changed

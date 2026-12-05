@@ -28,6 +28,7 @@
 import { googleToken, unsubSecret } from "./digest.js";
 import { hostAllowed } from "./net-guard.js";
 import { readCapped } from "./body-cap.js";
+import { listScans } from "./scan-log.js";
 
 export const PREFIX = "darknode-verify=";
 export const WELL_KNOWN = "/.well-known/darknode-verify.txt";
@@ -246,6 +247,7 @@ export const fetchProofFile = (doFetch = fetch) => async (url) => {
 export async function handleOwnership(request, env, rest, json, principal) {
   const uid = principal && principal.uid;
   if (!uid) return json({ error: "Sign in first." }, 401);
+  if (request.method === "GET" && rest === "scanlog") return json({ entries: await listScans(env, uid) });
   const secret = env.OWNERSHIP_SECRET || unsubSecret(env);
   if (!env.FIREBASE_SA || !secret) return json({ error: "Domain verification is not configured." }, 503);
   const own = createOwnership({ store: firestoreStore(env, uid), tokenOf: hmacTokenOf(uid, secret), resolveTxt: resolveTxtDoh(), fetchText: fetchProofFile() });

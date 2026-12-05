@@ -50,22 +50,25 @@ export function siteOf(hostname) {
 }
 
 // decideFetch({ url: URL, method, signedIn, owned: async (host) => bool, spend: async (site) => bool })
-//   -> { allow: true } | { allow: false, status, code, error, host? }
+//   -> { allow: true, kind? } | { allow: false, status, code, error, host?, kind? }
+// kind says what a signed-in request was, for the scan log: page (within the daily budget),
+// method (POST), probe (a sensitive path) or budget (over the daily budget). Passive reads
+// and signed-out refusals carry no kind.
 // spend(site) charges one request to the user's daily budget for that site and says whether
 // it was still within the budget. owned() is only called when proof is needed.
 export async function decideFetch({ url, method = "GET", signedIn, owned, spend }) {
   if (isPassive(url, method)) return { allow: true };
   const host = url.hostname.toLowerCase();
   if (!signedIn) return { allow: false, status: 401, code: "signin", error: "Sign in to read this page through Darknode. Signed out, only a site's home page, security.txt and robots.txt can be read." };
-  const needProof = (why) => async () => {
+  const needProof = (why, kind) => async () => {
     let ok = false;
     try { ok = !!(await owned(host)); } catch (_) {}
-    return ok ? { allow: true } : { allow: false, status: 403, code: "ownership", host, error: why + " Prove you own " + host + " first (Settings, Data, Verified domains)." };
+    return ok ? { allow: true, kind } : { allow: false, status: 403, code: "ownership", host, kind, error: why + " Prove you own " + host + " first (Settings, Data, Verified domains)." };
   };
-  if (method !== "GET" && method !== "HEAD") return needProof(method + " requests are sent only to sites you have proven you own.")();
-  if (isProbePath(url.pathname)) return needProof("That path is only requested on sites you have proven you own, because it looks for files left exposed.")();
+  if (method !== "GET" && method !== "HEAD") return needProof(method + " requests are sent only to sites you have proven you own.", "method")();
+  if (isProbePath(url.pathname)) return needProof("That path is only requested on sites you have proven you own, because it looks for files left exposed.", "probe")();
   let within = true;
   try { within = await spend(siteOf(host)); } catch (_) {}
-  if (within) return { allow: true };
-  return needProof("You have read " + PAGE_BUDGET + " pages from " + siteOf(host) + " through Darknode today.")();
+  if (within) return { allow: true, kind: "page" };
+  return needProof("You have read " + PAGE_BUDGET + " pages from " + siteOf(host) + " through Darknode today.", "budget")();
 }
