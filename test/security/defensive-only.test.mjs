@@ -194,11 +194,21 @@ group("defensive-only: removed attack content stays removed", () => {
     "smb-enum", "rdp-atk", "ssh-atk", "coerce-auth", "ipv6-atk", "net-802.1x-bypass",
     "network-ad-trusts-abuse", "n-ethernet", "n-snmp-enum", "n-ntp-amplification",
     "n-port-knocking", "n-shadow-credentials", "n-zerologon", "n-routing-protocol-attack",
+    // Web Application
+    "sqli-union", "sqli-blind", "sqli-second", "xss-reflect", "xss-stored", "xss-dom",
+    "g-w-xss-prevention", "csrf-atk", "ssrf-atk", "idor-atk", "file-upload", "lfi-atk",
+    "path-trav", "cmd-inj", "jwt-atk", "xxe-atk", "ssti-atk", "cors-vuln", "clickjk",
+    "smuggle", "cache-poison", "graphql", "oauth-vuln", "api-bypass", "nosql-inj",
+    "proto-poll", "type-juggle", "header-inj", "host-header", "waf-bypass", "open-redir",
+    "csp-bypass", "passwd-reset", "biz-logic", "mass-assign", "insecure-cookie",
+    "w-broken-auth", "web-rate-limit-bypass", "wa-http-methods", "subdom-take",
+    "g-w-burp-basics", "g-w-http-headers-sec", "g-w-error-handling", "g-w-input-validation",
+    "w-request-param-pollution", "w2-service-worker", "w-electron-rce",
   ];
   // Categories where every topic must be one of the reworked ones above.
-  const REWORKED_CATS = ["Attack Techniques & Detection", "Post-Compromise Detection", "Privilege Hardening & Detection", "Network Defense & Detection"];
+  const REWORKED_CATS = ["Attack Techniques & Detection", "Post-Compromise Detection", "Privilege Hardening & Detection", "Network Defense & Detection", "Web Application"];
   // Topics that teach a defender skill rather than an attack, so their section names differ.
-  const OWN_SECTIONS = new Set(["methodology-report-writing", "g-n-wireshark-filter"]);
+  const OWN_SECTIONS = new Set(["methodology-report-writing", "g-n-wireshark-filter", "g-w-burp-basics"]);
   // Attack commands and payload fragments that must not appear in a reworked topic.
   const ATTACK_CODE = /msfconsole|msfvenom|use exploit\/|set payload|set lhost|\bnc(at)?\s+(-\w+\s+)*-e\b|bash -i\s*>&|\/dev\/tcp\/|pty\.spawn|sekurlsa|lsadump::|kerberos::|dpapi::|Invoke-Mimikatz|GetUserSPNs|secretsdump|psexec\.py|hashcat\s+-m|john\s+--|rubeus|\\x[0-9a-f]{2}\\x[0-9a-f]{2}|%n%n|AAAA+|\bp64\(|pattern_(create|offset)|backdoor\.exe|\/tmp\/shell\.sh|reg add .{0,60}Run\b|schtasks \/create|\(\)\s*\{\s*:;\s*\};|urlcache\s+-split\s+-f|SharpHound\.exe|--CollectionMethods|generate --mtls|sshuttle -r|ligolo-proxy|\bssh -[LDR] \d|history -c|wevtutil\s+cl\s+\w|ln -sf \/etc\/shadow|\x27 OR 1=1|evil\.dll|nslookup \$/i;
 
