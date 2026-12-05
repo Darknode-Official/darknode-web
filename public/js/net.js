@@ -19,6 +19,20 @@ function proxyBase() {
 export function proxyConfigured() { return !!proxyBase(); }
 export function proxyFetchEndpoint() { const b = proxyBase(); return b ? b + "/api/fetch" : ""; }
 
+// The proxy reads a site's home page, security.txt and robots.txt for anyone; other pages need a
+// sign-in, and sensitive paths need proof of ownership (worker/fetch-guard.js). Firebase is loaded
+// only when the proxy asks for a sign-in, so signed-out pages (the landing check) stay light.
+let authP = null, knownSignedIn = false;
+async function idToken() {
+  try {
+    if (!authP) authP = import("/js/firebase.js?v=20261021a").then(async (m) => { try { await m.auth.authStateReady(); } catch (_) {} return m.auth; });
+    const auth = await authP;
+    const tok = auth && auth.currentUser ? await auth.currentUser.getIdToken() : "";
+    knownSignedIn = !!tok;
+    return tok;
+  } catch (_) { return ""; }
+}
+
 // dnFetch(url, { raw, redirect:"manual", timeout }) resolves to:
 //   { url, finalUrl, status, statusText, contentType, headers, redirectChain, body, truncated }
 // `raw:true` returns the body verbatim (no HTML->text); otherwise HTML is reduced
@@ -35,15 +49,26 @@ export async function dnFetch(url, opts = {}) {
   if (opts.timeout > 15000) qs.set("t", String(Math.ceil(opts.timeout / 1000) - 2)); // let the worker wait longer upstream, and answer before we give up
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), opts.timeout || 15000);
-  let res;
+  let res, data;
   try {
-    res = await fetch(base + "/api/fetch?" + qs.toString(), { signal: ctrl.signal });
+    // once this page is known to be signed in, send the token up front (one round trip)
+    const first = knownSignedIn ? await idToken() : "";
+    res = await fetch(base + "/api/fetch?" + qs.toString(), { signal: ctrl.signal, ...(first ? { headers: { Authorization: "Bearer " + first } } : {}) });
+    if (res.status === 401 && !first) {
+      const tok = await idToken();
+      if (tok) res = await fetch(base + "/api/fetch?" + qs.toString(), { signal: ctrl.signal, headers: { Authorization: "Bearer " + tok } });
+    }
   } catch (e) {
     throw new Error("Network error reaching the Darknode proxy: " + ((e && e.message) || e));
   } finally { clearTimeout(timer); }
-  let data;
   try { data = await res.json(); } catch (_) { throw new Error("The proxy returned an unreadable response."); }
-  if (data && data.error) throw new Error(data.error);
+  if (data && data.error) {
+    // code "signin" or "ownership" (with host) lets a tool show the right next step
+    const err = new Error(data.error);
+    if (data.code) err.code = data.code;
+    if (data.host) err.host = data.host;
+    throw err;
+  }
   // The worker runs on Cloudflare, so a host it cannot reach comes back as Cloudflare's
   // own error page ("error code: 1016", HTTP 530) with Cloudflare's headers. That is
   // not the site answering: callers would grade those headers as the site's.

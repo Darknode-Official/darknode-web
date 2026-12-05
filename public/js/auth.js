@@ -3041,7 +3041,7 @@ onAuthStateChanged(auth, async (user) => {
   const udoc = await getDoc(doc(db, "users", user.uid)).catch(() => null);
   // Terms are versioned: bumping TOS_VERSION asks every account to accept the new text,
   // including accounts that accepted an earlier version (they also see what changed).
-  const TOS_VERSION = "2026-12-04";
+  const TOS_VERSION = "2026-12-05";
   const ud = udoc && udoc.exists() ? udoc.data() : {};
   const tosAccepted = !!ud.tosAccepted && ud.tosVersion === TOS_VERSION;
   const tosReturning = !!ud.tosAccepted && !tosAccepted;
@@ -3052,10 +3052,11 @@ onAuthStateChanged(auth, async (user) => {
         <h1>${tosReturning ? "We updated our Terms of Service" : "Terms of Service"}</h1>
         <p class="tos-sub">${tosReturning ? "Please review the changes and accept to keep using Darknode." : "Please read and accept before continuing."}</p>
         ${tosReturning ? `<div class="tos-update">
-          <strong>What changed (December 4, 2026)</strong>
+          <strong>What changed (December 5, 2026)</strong>
           <ul>
             <li>Tools that send many requests to a target (API Fuzzer runs, the Subdomain Enum wordlist) now run only on your own computer or on a domain you have proven you control with a DNS TXT record or a file on the site, and so do the website monitor's /.git and /.env checks. IP addresses cannot be proven. We store the verified domains and when they were proven; remove them under Settings, Data (Sections 1 and 14).</li>
             <li>The AI assistant is now set up for defence: it helps secure, detect and respond, and declines to write exploits, malware or intrusion steps (Section 8).</li>
+            <li>Deck tools that read web pages through our edge proxy now need you to be signed in, except for a site's home page, security.txt, robots.txt and public data sources. Paths that look for exposed files, and reading more than a daily limit of pages from one site, need a verified domain. We keep a daily count of pages per site for that limit (Sections 1 and 14).</li>
           </ul></div>` : ""}
         <div class="tos-box" id="tosBox" tabindex="0">
           ${TOS_HTML}
