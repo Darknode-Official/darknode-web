@@ -2,9 +2,10 @@ name = "darknode-proxy"
 main = "worker.js"
 compatibility_date = "2024-11-01"
 
-# Weekly email digest: Mondays 14:00 UTC (worker/digest.js). Staging has no cron.
+# Weekly email digest: Mondays 14:00 UTC (worker/digest.js). One-time reminder email: daily
+# 15:00 UTC (worker/winback.js). Staging has no cron.
 [triggers]
-crons = ["0 14 * * 1"]
+crons = ["0 14 * * 1", "0 15 * * *"]
 
 # Non-secret config. Set DARKNODE_URL here (or as a secret) once your GPU-hosted
 # Darknode model is up; until then the flagship falls back to Gemini.
@@ -12,6 +13,7 @@ crons = ["0 14 * * 1"]
 GEMINI_FALLBACK_MODEL = "gemini-flash-lite-latest"
 FIREBASE_PROJECT_ID = "sentinel-b4194"
 DIGEST_CRON = "on"
+WINBACK_CRON = "on"
 DIGEST_API_BASE = "https://darknode-proxy.darknode-ai.workers.dev"
 # DARKNODE_URL = "https://your-gpu-box/v1/chat/completions"
 
@@ -87,6 +89,7 @@ crons = []
 GEMINI_FALLBACK_MODEL = "gemini-flash-lite-latest"
 FIREBASE_PROJECT_ID = "sentinel-b4194"
 DIGEST_CRON = "off"
+WINBACK_CRON = "off"
 DIGEST_API_BASE = "https://darknode-proxy-staging.darknode-ai.workers.dev"
 
 [[env.staging.durable_objects.bindings]]

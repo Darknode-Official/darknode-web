@@ -47,6 +47,7 @@ const invMod = lazyMod("/js/deck/inventory.js?v=20261027c");
 const corrMod = lazyMod("/js/deck/correlations.js?v=20261029c");
 const monMod = lazyMod("/js/deck/monitors.js?v=20261029d");
 const dlMod = lazyMod("/js/deck/deadlines.js?v=1");
+const ownerMod = lazyMod("/js/deck/owner.js?v=1");
 const keysMod = lazyMod("/js/deck/apikeys.js?v=20261030d");
 const auditMod = lazyMod("/js/deck/audit.js?v=20261028a");
 const deviceMod = lazyMod("/js/deck/device.js?v=20261101a");
@@ -1826,7 +1827,7 @@ export function renderDeck(host, opts) {
     { id: "finsec", g: "Fraud & Abuse", items: [["tool", "strongroom", "Payment Fraud", IC.coins], ["tool", "payees", "Payee Changes", IC.shield], ["tool", "cloudspend", "Cloud Spend", IC.gauge]] },
     { id: "risk", g: "Risk & Resilience", items: [["tool", "breachclock", "Breach Deadlines", IC.bell], ["tool", "riskreg", "Risk Register", IC.scale], ["tool", "vendorrisk", "Vendors", IC.nodes], ["tool", "backupready", "Backups", IC.folder]] },
     { id: "compliance", g: "Compliance", items: [["scene", "compliance", "Frameworks", IC.check], ["tool", "crosswalk", "AI Risk Mapping", IC.map], ["tool", "dlp", "Sensitive Data", IC.eye], ["tool", "leakprobe", "Exposed Keys", IC.key], ["tool", "evidence", "Audit Evidence", IC.book], ["tool", "dataflow", "Data Inventory", IC.folder], ["tool", "awareness", "Security Training", IC.pulse]] },
-    { g: "Platform", items: [["scene", "con", "Integrations", IC.plug], ["scene", "tools", "Tool Library", IC.grid], ["scene", "toolkit", "Toolkit", IC.wrench], ["tool", "downloads", "Downloads", IC.dl], ["scene", "assistant", "Assistant", IC.spark], ["scene", "team", "Team", IC.nodes], ["scene", "plans", "Plans", IC.star]].concat(opts.isOwner ? [["tool", "admin", "Admin", IC.key]] : []) },
+    { g: "Platform", items: [["scene", "con", "Integrations", IC.plug], ["scene", "tools", "Tool Library", IC.grid], ["scene", "toolkit", "Toolkit", IC.wrench], ["tool", "downloads", "Downloads", IC.dl], ["scene", "assistant", "Assistant", IC.spark], ["scene", "team", "Team", IC.nodes], ["scene", "plans", "Plans", IC.star]].concat(opts.isOwner ? [["scene", "owner", "Owner", IC.key]] : []) },
   ];
   // Desktop app only: the app's native tools (real shell, sockets, VMs, local files) open
   // in their own window. A browser never shows this group.
@@ -1846,7 +1847,7 @@ export function renderDeck(host, opts) {
   const needTier = {}, navName = {}, navIcon = {}; // navName keeps the names of entries the plan hides
   for (const grp of NAV_DEF) {
     if (grp.id) { needTier["section:" + grp.id] = PLAN_GROUP[grp.id] || "free"; navName["section:" + grp.id] = grp.g; }
-    for (const [kind, id, label, icon] of grp.items) { navName[kind + ":" + id] = label; navIcon[kind + ":" + id] = icon; if (id !== "admin") needTier[kind + ":" + id] = PLAN_ITEM[id] || PLAN_GROUP[grp.id] || "free"; }
+    for (const [kind, id, label, icon] of grp.items) { navName[kind + ":" + id] = label; navIcon[kind + ":" + id] = icon; if (id !== "owner") needTier[kind + ":" + id] = PLAN_ITEM[id] || PLAN_GROUP[grp.id] || "free"; }
   }
   const isLocked = (key) => rank(planTier) < rank(needTier[key] || "free");
   // Personal cloud sync is a Pro feature; the Worker refuses it below Pro (worker/plan.js).
@@ -1893,20 +1894,68 @@ export function renderDeck(host, opts) {
   // Once shown it stays for this page load, so the user keeps their result on screen.
   let frPending = "", frShown = false, frMod = null;
   const frStored = () => { try { return localStorage.getItem("dn_first_domain") || ""; } catch (_) { return ""; } };
+  // Getting started is the loop that brings people back: check a domain, have Darknode watch
+  // it (alert emails when something breaks or expires) and get the Monday summary. Whether a
+  // monitor exists and the digest is on are asked from the server once per load (onbLive).
+  const onbLive = { watch: null, digest: null, asked: false };
+  function askOnbLive(){
+    if (onbLive.asked || noAccount) return;
+    onbLive.asked = true;
+    const done = () => { if (curScene === "overview") paintOnbCard(); };
+    import("/js/deck/monitor-client.js").then((m) => m.monitoringAvailable() ? m.monitorApi({ op: "list" }, { personal: planTier === "free" }) : null)
+      .then((d) => { onbLive.watch = !!(d && (d.monitors || []).length); done(); }, () => {});
+    import("/js/deck/digest-client.js").then((m) => m.getDigest())
+      .then((d) => { onbLive.digest = !!(d && d.on); onbLive.verified = !!(d && d.verified); done(); }, () => {});
+  }
   function onbSteps(){
-    let aiConnected = INTEGRATIONS.some((i) => i.kind === "ai" && conns[i.id] && conns[i.id].connected);
-    if (!aiConnected) { try { const u = window.dnKeys && window.dnKeys.uid(); aiConnected = !!u && Object.keys(localStorage).some((k) => k.indexOf("dnk:" + u + ":dn_key_") === 0); } catch (_) {} }
     let hasGraph = false;
     try { const ents = Object.values((JSON.parse(localStorage.getItem(storeKeyFor(activeWorkspace()))) || {}).entities || {}); hasGraph = ents.some((e) => !isSimulated(e)); } catch (_) {}
     // a check run in a space (domain, certificates, links...) is a first scan too: on the Free plan that is where this step sends you
     if (!hasGraph) hasGraph = readRuns("personal").length > 0 || readRuns("enterprise").length > 0;
     // land ON the thing to do (the field / the first connect button), not just on its page
     const focusIn = (sel) => setTimeout(() => { const el = root.querySelector(sel); if (el && el.offsetParent) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: "center" }); } }, 80);
+    const acct = (fn) => () => (noAccount ? toSignup() : fn());
     return [
-      { id: "ws", label: "Name your workspace", sub: "So reports and the header carry your brand", done: !!wsProfile.name, act: () => { go("settings"); focusIn("#dkSetWsName"); } },
-      { id: "ai", label: "Connect an AI model or key", sub: "Power triage, runbooks and explanations", done: aiConnected, act: () => { go("con"); focusIn(".dk-intgrp button, .dk-intgrp [role=button]"); } },
-      { id: "scan", label: "Run your first scan", sub: isLocked("scene:surface") ? "Check a domain you own to get a baseline" : "Map an attack surface or scan code to get a baseline", done: hasGraph, act: () => { if (isLocked("scene:surface")) openSpaceTool("personal", "domain"); else { go("surface"); focusIn("#dkSurfIn"); } } },
+      { id: "scan", label: "Check your domain", sub: isLocked("scene:surface") ? "Its certificate, email security and website in one check" : "Map an attack surface or scan code to get a baseline", done: hasGraph, act: () => { if (isLocked("scene:surface")) openSpaceTool("personal", "domain"); else { go("surface"); focusIn("#dkSurfIn"); } } },
+      { id: "watch", label: "Have Darknode watch it", sub: noAccount ? "Needs a free account: it runs on our servers and emails you" : "Checked every day; you get an email when something breaks or is about to expire", done: !!onbLive.watch, go: noAccount ? "Sign up" : "Set up", act: acct(() => go("monitors")) },
+      { id: "digest", label: "Get the Monday summary", sub: noAccount ? "Needs a free account" : "One email a week: newly exploited vulnerabilities and anything about to expire", done: !!onbLive.digest, go: noAccount ? "Sign up" : "Turn on", act: acct(turnOnDigest) },
     ];
+  }
+  async function turnOnDigest(){
+    try {
+      const m = await import("/js/deck/digest-client.js");
+      const r = await m.saveDigest(true);
+      onbLive.digest = !!(r && r.on);
+      toast(onbLive.digest ? "Monday summary on. The first one arrives next Monday." : "Verify your email address first, then turn it on.");
+    } catch (e) { toast(String((e && e.message) || "Could not turn on the summary"), "error"); }
+    paintOnbCard();
+  }
+  function onbCardHtml(steps){
+    const n = steps.filter((x) => x.done).length;
+    if (onbState.dismissed || n >= steps.length) return "";
+    return `
+      <div class="dk-onbd" id="dkOnbd">
+        <div class="dk-onbd-h"><b>Getting started</b><span class="pg">${n} of ${steps.length} done</span><button class="dx" id="dkOnbDismiss">Dismiss</button></div>
+        <div class="dk-onbd-steps">${steps.map((x) => `
+          <button class="dk-onbd-step${x.done ? " done" : ""}" data-onb="${x.id}"${x.done ? " disabled" : ""}>
+            <span class="ck">${IC.check}</span>
+            <span class="m"><span class="t">${esc(x.label)}</span><span class="d">${esc(x.sub)}</span></span>
+            <span class="go">${esc(x.go || "Set up")} →</span>
+          </button>`).join("")}</div>
+      </div>`;
+  }
+  function wireOnbCard(el, steps){
+    el.querySelectorAll(".dk-onbd-step[data-onb]").forEach((b) => b.onclick = () => { const st = steps.find((x) => x.id === b.dataset.onb); if (st && !st.done) st.act(); });
+    const onbX = el.querySelector("#dkOnbDismiss");
+    if (onbX) onbX.onclick = () => { dismissOnboarding(); const c = el.querySelector("#dkOnbd"); if (c) c.remove(); };
+  }
+  // the server answered (or a step was done here): redraw just the card, in place
+  function paintOnbCard(){
+    const el = sceneEls.overview, old = el && el.querySelector("#dkOnbd"); if (!old) return;
+    const steps = onbSteps(), html = onbCardHtml(steps);
+    if (!html) { old.remove(); return; }
+    old.insertAdjacentHTML("afterend", html); old.remove();
+    wireOnbCard(el, steps);
   }
   async function dismissOnboarding(){
     onbState = Object.assign({}, onbState, { dismissed: true });
@@ -2034,6 +2083,7 @@ export function renderDeck(host, opts) {
 
     <div class="dk-scene dk-inv" id="dkMonitors" hidden></div>
     <div class="dk-scene dk-inv" id="dkDeadlines" hidden></div>
+    <div class="dk-scene dk-inv" id="dkOwner" hidden></div>
 
     <div class="dk-scene dk-inv" id="dkApiKeys" hidden></div>
     <div class="dk-scene dk-inv" id="dkDevice" hidden></div>
@@ -2175,7 +2225,7 @@ export function renderDeck(host, opts) {
   }
   function go(scene, arg){
     navSeq++;
-    if (!SCENES[scene] || isLocked(scene === "section" ? "section:" + (isSect(arg) ? arg : curSect) : "scene:" + scene)) scene = "overview";
+    if (!SCENES[scene] || (scene === "owner" && !opts.isOwner) || isLocked(scene === "section" ? "section:" + (isSect(arg) ? arg : curSect) : "scene:" + scene)) scene = "overview";
     curScene = scene;
     if (scene === "section") { if (isSect(arg)) curSect = arg; try { localStorage.setItem("dn_deck_sect", curSect); } catch (_) {} }
     syncUrl(scenePath(scene, curSect));
@@ -2199,6 +2249,7 @@ export function renderDeck(host, opts) {
     else if (scene === "correlations") renderCorrelations();
     else if (scene === "monitors") renderMonitors();
     else if (scene === "deadlines") renderDeadlines();
+    else if (scene === "owner") renderOwner();
     else if (scene === "apikeys") renderApiKeys();
     else if (scene === "audit") renderAudit();
     else if (scene === "section") renderSection();
@@ -2662,6 +2713,7 @@ export function renderDeck(host, opts) {
   })();
   function openTool(sec, label, accent){
     if (!sec) return;
+    if (sec === "admin") { go(opts.isOwner ? "owner" : "overview"); return; } // the old Admin page is the Owner scene now
     if (isLocked("tool:" + sec)) return;
     navSeq++;
     label = label || sec; curSec = sec;
@@ -2895,7 +2947,7 @@ export function renderDeck(host, opts) {
       <div class="dk-mi-div"></div>
       <button class="dk-mi" id="dkMiExport">${IC.ext}<span>Export deck state<span class="sub">Connections, pins &amp; notes as JSON</span></span></button>
       <button class="dk-mi" id="dkMiImport">${IC.folder}<span>Import deck state</span></button>
-      ${primary ? (opts.isOwner ? `<button class="dk-mi" id="dkMiAdmin">${IC.gear}<span>Admin</span></button>` : "") + (typeof opts.onClassic === "function" ? `<button class="dk-mi" id="dkMiClassic">${IC.ext}<span>Classic console<span class="sub">Switch back any time from its account menu</span></span></button>` : "") : `<button class="dk-mi" id="dkMiConsole">${IC.ext}<span>Open full console</span></button>`}
+      ${primary ? (opts.isOwner ? `<button class="dk-mi" id="dkMiAdmin">${IC.gear}<span>Owner</span></button>` : "") + (typeof opts.onClassic === "function" ? `<button class="dk-mi" id="dkMiClassic">${IC.ext}<span>Classic console<span class="sub">Switch back any time from its account menu</span></span></button>` : "") : `<button class="dk-mi" id="dkMiConsole">${IC.ext}<span>Open full console</span></button>`}
       <div class="dk-mi-div"></div>
       <button class="dk-mi" id="dkMiExit">${IC.logout}<span>${!primary ? "Exit command center" : noAccount ? "Leave guest mode" : "Sign out"}</span></button>`;
     const su = popAcct.querySelector("#dkMiSignup"); if (su) su.onclick = () => { closeAllMenus(); toSignup(); };
@@ -2909,7 +2961,7 @@ export function renderDeck(host, opts) {
     popAcct.querySelector("#dkMiImport").onclick = () => { closeAllMenus(); importDeckState(); };
     const miCon = popAcct.querySelector("#dkMiConsole"); if (miCon) miCon.onclick = exitDeck;
     const miCls = popAcct.querySelector("#dkMiClassic"); if (miCls) miCls.onclick = () => { closeAllMenus(); opts.onClassic(); };
-    const miAdm = popAcct.querySelector("#dkMiAdmin"); if (miAdm) miAdm.onclick = () => { closeAllMenus(); openTool("admin", "Admin"); };
+    const miAdm = popAcct.querySelector("#dkMiAdmin"); if (miAdm) miAdm.onclick = () => { closeAllMenus(); go("owner"); };
     popAcct.querySelector("#dkMiExit").onclick = primary ? () => { closeAllMenus(); opts.onSignOut(); } : exitDeck;
   }
   // ---------- workspace switcher (B2) ----------
@@ -3240,20 +3292,10 @@ export function renderDeck(host, opts) {
     const hr = now.getHours();
     const greet = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
     const steps = onbSteps();
-    const onbDone = steps.filter((x) => x.done).length;
-    const showOnb = !onbState.dismissed && onbDone < steps.length;
     const scanStep = steps.find((x) => x.id === "scan");
     const frOn = frShown || !!frPending || !!frStored() || !!(scanStep && !scanStep.done);
-    const onbCard = showOnb ? `
-      <div class="dk-onbd" id="dkOnbd">
-        <div class="dk-onbd-h"><b>Getting started</b><span class="pg">${onbDone} of ${steps.length} done</span><button class="dx" id="dkOnbDismiss">Dismiss</button></div>
-        <div class="dk-onbd-steps">${steps.map((x) => `
-          <button class="dk-onbd-step${x.done ? " done" : ""}" data-onb="${x.id}"${x.done ? " disabled" : ""}>
-            <span class="ck">${IC.check}</span>
-            <span class="m"><span class="t">${esc(x.label)}</span><span class="d">${esc(x.sub)}</span></span>
-            <span class="go">Set up →</span>
-          </button>`).join("")}</div>
-      </div>` : "";
+    const onbCard = onbCardHtml(steps);
+    if (onbCard) askOnbLive();
     el.innerHTML = `
       <div class="dk-ovhead">
         <div><h1>${esc(greet)}, ${esc(first)}</h1><p>Your security posture, with live vulnerability intelligence from NVD, CISA KEV and FIRST EPSS.</p></div>
@@ -3340,9 +3382,7 @@ export function renderDeck(host, opts) {
       sf.querySelector("[data-tool]").onclick = () => (isLocked("tool:codescan") ? openSpaceTool("personal", "secrets") : openTool("codescan", secLabel.codescan || "Code Scanner"));
     }
     // onboarding checklist
-    el.querySelectorAll(".dk-onbd-step[data-onb]").forEach((b) => b.onclick = () => { const st = steps.find((x) => x.id === b.dataset.onb); if (st && !st.done) st.act(); });
-    const onbX = el.querySelector("#dkOnbDismiss");
-    if (onbX) onbX.onclick = () => { dismissOnboarding(); const c = el.querySelector("#dkOnbd"); if (c) c.remove(); };
+    wireOnbCard(el, steps);
     // role-based home focus (optional; default off)
     setupRoleFocus(el);
     // pinned tools + live system status
@@ -4145,6 +4185,7 @@ export function renderDeck(host, opts) {
   function renderInventory(){ lazyScene(sceneEls.inventory, invMod, (m) => m.mountInventory(sceneEls.inventory, { withGraph, esc, IC, IC_SEARCH, openEntityDrawer, openTool, agoISO: agoISO, toast })); }
   function renderCorrelations(){ lazyScene(sceneEls.correlations, corrMod, (m) => m.mountCorrelations(sceneEls.correlations, { withGraph, esc, IC, IC_SEARCH, openEntityDrawer, openTool, toast })); }
   function renderMonitors(){ lazyScene(sceneEls.monitors, monMod, (m) => m.mountMonitors(sceneEls.monitors, { esc, IC, toast, tier: planTier, go, noAccount, signup: toSignup })); }
+  function renderOwner(){ lazyScene(sceneEls.owner, ownerMod, (m) => m.mountOwner(sceneEls.owner, { toast, user, go })); }
   function renderDeadlines(){ lazyScene(sceneEls.deadlines, dlMod, (m) => m.mountDeadlines(sceneEls.deadlines, { toast, tier: planTier, go, noAccount, signup: toSignup })); }
   function renderApiKeys(){ lazyScene(sceneEls.apikeys, keysMod, (m) => m.mountApiKeys(sceneEls.apikeys, { esc, IC, toast })); }
   function renderAudit(){ lazyScene(sceneEls.audit, auditMod, (m) => m.mountAudit(sceneEls.audit, { esc, IC, toast })); }
@@ -4571,10 +4612,10 @@ export function renderDeck(host, opts) {
         </div>
 
         ${opts.isOwner ? `<div class="dk-ovp">
-          <h2>${IC.key} Admin</h2>
+          <h2>${IC.key} Owner</h2>
           <div class="dk-setrow">
-            <div class="m"><div class="t">Owner console</div><div class="s">User management, feature flags, upgrade requests and platform settings.</div></div>
-            <button class="dk-settog" id="dkSetAdmin">Open Admin</button>
+            <div class="m"><div class="t">Owner page</div><div class="s">Who comes back, the people list, requests waiting for you, the site banner and the ban list.</div></div>
+            <button class="dk-settog" id="dkSetAdmin">Open Owner page</button>
           </div>
         </div>` : ""}
       </div>`;
@@ -4663,7 +4704,7 @@ export function renderDeck(host, opts) {
       finally { delAcct.disabled = false; }
     };
     const admBtn = el.querySelector("#dkSetAdmin");
-    if (admBtn) admBtn.onclick = () => openTool("admin", "Admin");
+    if (admBtn) admBtn.onclick = () => go("owner");
     fqMod().then((m) => m.renderSlaSettings(el.querySelector(".dk-setgrid"), fqCtx()), () => {});
   }
 

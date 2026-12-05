@@ -24,7 +24,7 @@ export const OWNED_BY_FIELD = [
   ["feedback", "uid"], ["errors", "uid"], ["ip_reports", "reporter_uid"],
 ];
 // Docs keyed by the user's uid.
-export const KEYED_BY_UID = ["usage"]; // deletionRequests/{uid} goes last, after the sign-in
+export const KEYED_BY_UID = ["usage", "digest", "winback"]; // deletionRequests/{uid} goes last, after the sign-in
 
 export function recentEnough(claims, now = Math.floor(Date.now() / 1000)) {
   const t = Number(claims && claims.auth_time);
@@ -218,7 +218,7 @@ export const plainFields = (f) => Object.fromEntries(Object.entries(f || {}).map
 const SECRET_FIELDS = new Set(["apiKey", "keyHash", "hash", "secret", "token"]);
 const redact = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, SECRET_FIELDS.has(k) ? "[redacted]" : v]));
 
-async function doList(ns, id, headers, body = { op: "list" }) {
+export async function doList(ns, id, headers, body = { op: "list" }) {
   if (!ns) return null;
   const r = await ns.get(ns.idFromName(id)).fetch("https://do/", { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
   return r.ok ? r.json() : null;

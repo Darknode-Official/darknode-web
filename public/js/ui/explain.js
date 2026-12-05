@@ -54,6 +54,7 @@ export const EXPLAIN = {
   "scene.toolkit": { title: "Toolkit", body: "Quick in-browser utilities: encoders, hashes, converters and calculators. Nothing is sent to a server." },
   "scene.assistant": { title: "AI Assistant", body: "Chat with Darknode AI to triage a CVE, draft a runbook, explain a finding or review a config." },
   "scene.admin": { title: "Admin", body: "Owner-only controls: users, bans, announcements and platform settings." },
+  "scene.owner": { title: "Owner", body: "Owner only. Whether people come back: sign-ups, how many returned on another day, weekly cohorts and the days each person used the Deck. Then the people list, the requests waiting for an answer (plan upgrades, account deletions, feedback, errors), the site banner and the ban list." },
   "scene.settings": { title: "Settings", body: "Your account, appearance and preferences." },
   "scene.team": { title: "Team", body: "Members and roles for the active team workspace. Add people by the user id they share with you, set their role (owner, admin, analyst, responder or viewer), and review the append-only membership log. Roles are enforced server-side; your personal workspace has no members." },
 

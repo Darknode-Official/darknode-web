@@ -1,12 +1,31 @@
 // Copyright (c) 2026 Darknode-Official. All rights reserved.
 // Deck launcher: loads the signed-in user's workspace profile, plan and notifications,
 // then mounts the Deck. Shared by the web home (every signed-in user), the desktop app
-// and the owner's Admin page.
+// and the owner's account.
 import { db } from "/js/firebase.js?v=20261021a";
 import {
   collection, getDocs, doc, getDoc, setDoc, serverTimestamp,
-  addDoc, query, orderBy, updateDoc, limit,
+  addDoc, query, orderBy, updateDoc, limit, increment,
 } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-firestore.js";
+
+// Days the Deck was used (core/active-days.js): written when it opens and again when a tab
+// left open is brought back on a later day. At most one small write per day.
+let _days = null, _daysHooked = false;
+async function trackDays(uid, recent) {
+  const { markDay, dayOf } = await import("/js/core/active-days.js?v=1");
+  const mark = () => {
+    const { days, changed } = markDay(_days.recent);
+    if (!changed) return;
+    _days.recent = days;
+    setDoc(doc(db, "users", _days.uid), { recentDays: days, activeDays: increment(1), lastActiveDay: dayOf(Date.now()) }, { merge: true }).catch(() => {});
+  };
+  _days = { uid, recent: _days && _days.uid === uid ? _days.recent : recent };
+  mark();
+  if (!_daysHooked) {
+    _daysHooked = true;
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && _days) mark(); });
+  }
+}
 
 let _deckOff = null; // teardown of the mounted Deck, so relaunching never stacks two
 // Mount the Deck for a signed-in user. `extra` adds renderDeck options: isOwner (from the
@@ -28,6 +47,8 @@ export async function openDeck(user, extra = {}) {
       wsProfile = { name: d.workspaceName || "", logo: d.workspaceLogo || "", accent: d.workspaceAccent || "" };
       deckTier = d.tier || "";
       onboarding = d.onboarding || {};
+      // Record today (once a day) so the owner page can tell who came back from who came once.
+      if (snap.exists()) trackDays(user.uid, d.recentDays);
     } catch (_) {}
   })();
   // Plan sharing: when the remembered active workspace is a team whose owner shares their
@@ -90,4 +111,4 @@ export async function openDeck(user, extra = {}) {
   });
   return _deckOff;
 }
-export function closeDeck() { if (_deckOff) { try { _deckOff(); } catch (_) {} _deckOff = null; } }
+export function closeDeck() { _days = null; if (_deckOff) { try { _deckOff(); } catch (_) {} _deckOff = null; } }

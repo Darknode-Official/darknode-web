@@ -30,6 +30,8 @@ import { GEMINI_MODELS, CLAUDE_PLAN, userTier, planDenied } from "./plan.js";
 import { chargeQuota, refundQuota, quotaMessage } from "./quota.js";
 import { handleDigest, handleUnsubscribe, runDigest } from "./digest.js";
 import { handleAdminUsers } from "./admin-users.js";
+import { runJob } from "./cron-log.js";
+import { runWinBack, handleAdminWinBack, handleWinBackStop, STOP_PATH as WINBACK_STOP_PATH } from "./winback.js";
 import { handleAccountDelete, handleAccountExport, handleAdminDeletions } from "./account-delete.js";
 import { handleUsage } from "./usage.js";
 export { VaultDO } from "./vault.js";
@@ -732,6 +734,9 @@ async function smartAsk(env, keys, contents) {
   return json({ steps, answer: typeof parsed.answer === "string" && parsed.answer.trim() ? parsed.answer : null });
 }
 
+export const WINBACK_CRON = "0 15 * * *";
+export const cronJob = (cron) => (cron === WINBACK_CRON ? { name: "winback", run: runWinBack } : { name: "digest", run: runDigest });
+
 export default {
   // A handler that throws (e.g. a JSON body of `null` on /api/intel) must not become
   // Cloudflare's HTML 1101 page with no CORS headers: answer JSON 500, no stack.
@@ -742,9 +747,10 @@ export default {
     try { res = await route(request, env, rid); } catch (_) { res = json({ error: "Internal error." }, 500); }
     return withHeaders(res, { "x-request-id": rid });
   },
-  // Weekly email digest (cron in wrangler.toml; production only, gated by DIGEST_CRON).
+  // Crons in wrangler.toml, production only: the Monday digest (DIGEST_CRON) and the daily
+  // one-time reminder (WINBACK_CRON).
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(runDigest(env).catch((e) => console.error(JSON.stringify({ type: "digest-error", message: String((e && e.message) || e).slice(0, 300) }))));
+    ctx.waitUntil(runJob(cronJob(event.cron), env));
   },
 };
 
@@ -787,7 +793,7 @@ async function route(request, env, rid) {
     // origin. That route spends nothing and acts only with a signed token (monitor.js handleWatchStop).
     const origin = request.headers.get("Origin");
     const { pathname } = new URL(request.url);
-    if (!originAllowed(origin) && pathname !== STOP_PATH) return json({ error: "Origin not allowed" }, 403);
+    if (!originAllowed(origin) && pathname !== STOP_PATH && pathname !== WINBACK_STOP_PATH) return json({ error: "Origin not allowed" }, 403);
     const ip = request.headers.get("cf-connecting-ip") || "unknown";
     const limited = (wait) => withHeaders(json({ error: "Rate limit exceeded — slow down and retry shortly." }, 429), { "Retry-After": String(wait) });
     // The route table (auth.js) declares what each path needs; enforce it here.
@@ -820,8 +826,10 @@ async function route(request, env, rid) {
       case "keys": return handleKeys(request, env, rest, json);
       case "digest-unsub": return handleUnsubscribe(request, env);
       case "watch-stop": return handleWatchStop(request, env);
+      case "winback-stop": return handleWinBackStop(request, env);
       case "digest": return handleDigest(request, env, rest, json, principal);
       case "admin-users": return handleAdminUsers(env, json);
+      case "admin-winback": return handleAdminWinBack(request, env, json, principal);
       case "usage": return handleUsage(request, env, json, principal);
       case "account-delete": return handleAccountDelete(request, env, json, principal);
       case "account-export": return handleAccountExport(request, env, json, principal);
