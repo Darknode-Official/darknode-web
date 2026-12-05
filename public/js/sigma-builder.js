@@ -11,7 +11,7 @@ const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) =>
 // ── UUID v4 via crypto.getRandomValues ──
 function uuidv4() {
   var b = new Uint8Array(16);
-  (window.crypto || window.msCrypto).getRandomValues(b);
+  crypto.getRandomValues(b);
   b[6] = (b[6] & 0x0f) | 0x40;
   b[8] = (b[8] & 0x3f) | 0x80;
   var h = [];
@@ -61,12 +61,16 @@ var ATTACK = [
   ["T1218", "System Binary Proxy Execution"],
   ["T1569.002", "Service Execution"],
   ["T1070.004", "File Deletion"],
-  ["T1112", "Modify Registry"]
+  ["T1112", "Modify Registry"],
+  ["T1003.001", "LSASS Memory"],
+  ["T1003.006", "DCSync"],
+  ["T1546.003", "WMI Event Subscription"],
+  ["T1562.001", "Disable or Modify Tools"]
 ];
 function tagForTech(id) { return "attack.t" + id.slice(1).toLowerCase(); }
 
 // ── ready examples ──
-function examples() {
+export function examples() {
   return [
     {
       name: "Suspicious PowerShell EncodedCommand",
@@ -142,6 +146,82 @@ function examples() {
         }],
         condition: "selection",
         tags: ["T1071", "T1218"]
+      }
+    },
+    {
+      name: "Domain Password Data Copied (DCSync)",
+      state: {
+        title: "Domain Password Data Copied (DCSync)", id: uuidv4(), status: "test",
+        description: "Detects an account that is not a domain controller asking for a copy of the domain's password data.",
+        author: "Darknode Detection Engineering", date: todayStr(), level: "critical",
+        references: ["https://attack.mitre.org/techniques/T1003/006/"],
+        falsepositives: ["Directory sync accounts, such as Microsoft Entra Connect"],
+        logsource: { product: "windows", category: "", service: "security" },
+        selections: [
+          { name: "selection", rows: [{ field: "EventID", op: "equals", value: "4662" }, { field: "Properties", op: "contains", value: "1131f6aa-9c07-11d1-f79f-00c04fc2dcd2\n1131f6ad-9c07-11d1-f79f-00c04fc2dcd2\n89e95b76-444d-4c62-991a-0facbeda640c" }] },
+          { name: "filter", rows: [{ field: "SubjectUserName", op: "endswith", value: "$" }] }
+        ],
+        condition: "selection and not filter", tags: ["T1003.006"]
+      }
+    },
+    {
+      name: "Process Memory Dump with comsvcs.dll",
+      state: {
+        title: "Process Memory Dump with comsvcs.dll", id: uuidv4(), status: "test",
+        description: "Detects a built-in Windows file being used to dump a process's memory, a common way to steal passwords.",
+        author: "Darknode Detection Engineering", date: todayStr(), level: "critical",
+        references: ["https://attack.mitre.org/techniques/T1003/001/"],
+        falsepositives: ["Rare: administrators collecting a crash dump by hand"],
+        logsource: { product: "windows", category: "process_creation", service: "" },
+        selections: [
+          { name: "selection", rows: [{ field: "CommandLine", op: "all", value: "comsvcs\nMiniDump" }] }
+        ],
+        condition: "selection", tags: ["T1003.001"]
+      }
+    },
+    {
+      name: "Microsoft Defender Turned Off",
+      state: {
+        title: "Microsoft Defender Turned Off", id: uuidv4(), status: "test",
+        description: "Detects commands that switch off Microsoft Defender protection.",
+        author: "Darknode Detection Engineering", date: todayStr(), level: "high",
+        references: ["https://attack.mitre.org/techniques/T1562/001/"],
+        falsepositives: ["Installing another antivirus product"],
+        logsource: { product: "windows", category: "process_creation", service: "" },
+        selections: [
+          { name: "selection", rows: [{ field: "CommandLine", op: "contains", value: "DisableAntiSpyware\nDisableRealtimeMonitoring $true\nDisableRealtimeMonitoring 1\nsc stop WinDefend\nsc.exe stop WinDefend" }] }
+        ],
+        condition: "selection", tags: ["T1562.001"]
+      }
+    },
+    {
+      name: "PowerShell Script Scanning Tampered With",
+      state: {
+        title: "PowerShell Script Scanning Tampered With", id: uuidv4(), status: "test",
+        description: "Detects PowerShell commands that interfere with AMSI, which lets antivirus read scripts before they run.",
+        author: "Darknode Detection Engineering", date: todayStr(), level: "high",
+        references: ["https://attack.mitre.org/techniques/T1562/001/"],
+        falsepositives: ["Security testing"],
+        logsource: { product: "windows", category: "process_creation", service: "" },
+        selections: [
+          { name: "selection", rows: [{ field: "CommandLine", op: "contains", value: "amsiInitFailed\namsiContext\nAmsiUtils" }] }
+        ],
+        condition: "selection", tags: ["T1562.001"]
+      }
+    },
+    {
+      name: "WMI Event Subscription Created",
+      state: {
+        title: "WMI Event Subscription Created", id: uuidv4(), status: "test",
+        description: "Detects a WMI event subscription, which can restart a program after every reboot.",
+        author: "Darknode Detection Engineering", date: todayStr(), level: "medium",
+        references: ["https://attack.mitre.org/techniques/T1546/003/"],
+        falsepositives: ["Monitoring and device management agents"],
+        logsource: { product: "windows", category: "", service: "sysmon" },
+        selections: [
+          { name: "selection", rows: [{ field: "EventID", op: "equals", value: "19\n20\n21" }] }
+        ],
+        condition: "selection", tags: ["T1546.003"]
       }
     }
   ];
