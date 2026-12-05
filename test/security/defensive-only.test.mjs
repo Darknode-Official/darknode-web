@@ -156,8 +156,9 @@ group("defensive-only: removed attack content stays removed", () => {
     assert.notOk(/Web Hacker|Network Ninja|Privilege Escalation Pro|Cloud Hunter|Crypto Breaker|'web-hacker'|'network-ninja'|'privesc-pro'|'cloud-hunter'|'crypto-breaker'/.test(paths), "an old offensive path name is back");
   });
 
-  // The Attack Techniques & Detection, Post-Compromise Detection and Privilege Hardening & Detection
-  // categories (formerly Exploitation, Post-Exploitation and Privilege Escalation), reworked to how it works / how to detect it /
+  // The Attack Techniques & Detection, Post-Compromise Detection, Privilege Hardening & Detection and
+  // Network Defense & Detection categories (formerly Exploitation, Post-Exploitation, Privilege
+  // Escalation and Network Attacks), reworked to how it works / how to detect it /
   // how to prevent it, one topic per subject (duplicates folded in and deleted). Every topic in those
   // categories must be listed here, so a re-added attack topic or duplicate fails.
   const REWORKED = [
@@ -186,11 +187,18 @@ group("defensive-only: removed attack content stays removed", () => {
     "win-overview", "win-token", "win-potato", "win-uac", "win-svc", "unquoted-service-path",
     "win-dll", "win-reg", "always-install-elevated", "win-schtask", "win-autologon",
     "privesc-ad-gpo-abuse", "privesc-ad-acl-abuse",
+    // Network Defense & Detection (formerly Network Attacks)
+    "mitm-atk", "arp-spoof", "dns-poison", "vlan-hop", "wpa-crack", "wps-pin", "evil-twin",
+    "wifi-deauth", "net-wifi-wpa3-attacks", "bt-hack", "pkt-sniff", "g-n-wireshark-filter",
+    "fw-evasion", "n-kerberos-basics", "dhcp-starve", "mac-flood", "ssl-strip", "icmp-tun",
+    "smb-enum", "rdp-atk", "ssh-atk", "coerce-auth", "ipv6-atk", "net-802.1x-bypass",
+    "network-ad-trusts-abuse", "n-ethernet", "n-snmp-enum", "n-ntp-amplification",
+    "n-port-knocking", "n-shadow-credentials", "n-zerologon", "n-routing-protocol-attack",
   ];
   // Categories where every topic must be one of the reworked ones above.
-  const REWORKED_CATS = ["Attack Techniques & Detection", "Post-Compromise Detection", "Privilege Hardening & Detection"];
+  const REWORKED_CATS = ["Attack Techniques & Detection", "Post-Compromise Detection", "Privilege Hardening & Detection", "Network Defense & Detection"];
   // Topics that teach a defender skill rather than an attack, so their section names differ.
-  const OWN_SECTIONS = new Set(["methodology-report-writing"]);
+  const OWN_SECTIONS = new Set(["methodology-report-writing", "g-n-wireshark-filter"]);
   // Attack commands and payload fragments that must not appear in a reworked topic.
   const ATTACK_CODE = /msfconsole|msfvenom|use exploit\/|set payload|set lhost|\bnc(at)?\s+(-\w+\s+)*-e\b|bash -i\s*>&|\/dev\/tcp\/|pty\.spawn|sekurlsa|lsadump::|kerberos::|dpapi::|Invoke-Mimikatz|GetUserSPNs|secretsdump|psexec\.py|hashcat\s+-m|john\s+--|rubeus|\\x[0-9a-f]{2}\\x[0-9a-f]{2}|%n%n|AAAA+|\bp64\(|pattern_(create|offset)|backdoor\.exe|\/tmp\/shell\.sh|reg add .{0,60}Run\b|schtasks \/create|\(\)\s*\{\s*:;\s*\};|urlcache\s+-split\s+-f|SharpHound\.exe|--CollectionMethods|generate --mtls|sshuttle -r|ligolo-proxy|\bssh -[LDR] \d|history -c|wevtutil\s+cl\s+\w|ln -sf \/etc\/shadow|\x27 OR 1=1|evil\.dll|nslookup \$/i;
 
