@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # ============================================================
-#  Darknode Arsenal — install the security toolset the Darknode app
-#  and CLI can drive (Kali / BlackArch-style tools) on top of an
-#  existing Debian, Ubuntu or Kali system. Idempotent: anything
+#  Darknode Arsenal — install the defensive toolset the Darknode app
+#  and CLI can drive (asset discovery, web and TLS checks, forensics,
+#  reversing, packet capture, cloud audit) on an existing Debian or
+#  Ubuntu system. Idempotent: anything
 #  already installed is skipped.
 #
 #  Usage:
@@ -10,7 +11,7 @@
 #    curl -sL https://darknode.ai/arsenal.sh | bash -s -- recon web     # only those categories
 #    curl -sL https://darknode.ai/arsenal.sh | bash -s -- --list        # show categories
 #
-#  Use only on systems you own or are authorized to test.
+#  For defending systems you own or are authorized to protect.
 # ============================================================
 set -uo pipefail
 
@@ -19,37 +20,31 @@ SUDO=""; [ "$(id -u)" -ne 0 ] && SUDO="sudo"
 
 # category -> apt packages
 declare -A APT=(
-  [recon]="nmap masscan dnsutils whois dnsrecon amass theharvester enum4linux netdiscover arp-scan"
-  [web]="nikto gobuster ffuf dirb wfuzz sqlmap whatweb wafw00f wpscan skipfish"
-  [passwords]="hydra john hashcat medusa hashid crunch cewl ncrack"
-  [exploit]="metasploit-framework exploitdb set"
-  [wireless]="aircrack-ng reaver wifite kismet hcxtools hcxdumptool"
+  [recon]="nmap dnsutils whois dnsrecon amass arp-scan"
+  [web]="nikto whatweb wpscan testssl.sh"
   [forensics]="binwalk foremost testdisk sleuthkit steghide exiftool bulk-extractor autopsy"
   [reversing]="gdb radare2 ltrace strace ghidra apktool"
-  [network]="wireshark tcpdump tshark netcat-openbsd socat proxychains4 tor mitmproxy"
-  [passwordstore]="seclists wordlists"
+  [network]="wireshark tcpdump tshark netcat-openbsd socat mitmproxy"
 )
 # category -> pipx packages
 declare -A PIPX=(
   [recon]="dnstwist"
-  [web]="dirsearch arjun"
-  [exploit]="pacu"
   [cloud]="prowler scoutsuite"
 )
 # category -> "go install" specs
 declare -A GO=(
   [recon]="github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest github.com/projectdiscovery/httpx/cmd/httpx@latest"
-  [web]="github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest github.com/ffuf/ffuf/v2@latest github.com/OJ/gobuster/v3@latest"
+  [web]="github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest"
 )
-ORDER=(recon web passwords exploit wireless forensics reversing network cloud passwordstore)
+ORDER=(recon web forensics reversing network cloud)
 
 [ "${1:-}" = "--list" ] && { echo "categories: ${ORDER[*]}"; exit 0; }
 WANT=("$@"); [ ${#WANT[@]} -eq 0 ] && WANT=("${ORDER[@]}")
 
-command -v apt-get >/dev/null 2>&1 || { echo "${R}This installer needs apt (Debian, Ubuntu or Kali).${Z}"; exit 1; }
+command -v apt-get >/dev/null 2>&1 || { echo "${R}This installer needs apt (Debian or Ubuntu).${Z}"; exit 1; }
 for w in "${WANT[@]}"; do [[ " ${ORDER[*]} " == *" $w "* ]] || { echo "${R}unknown category:${Z} $w (categories: ${ORDER[*]})"; exit 1; }; done
 
-echo "${B}${C}>_ Darknode Arsenal${Z} — installing the security toolset"
+echo "${B}${C}>_ Darknode Arsenal${Z} — installing the defensive toolset"
 echo "${Y}categories:${Z} ${WANT[*]}"; echo
 
 have(){ command -v "$1" >/dev/null 2>&1; }

@@ -38,7 +38,6 @@ const fmtSize = (n) => n > 1e9 ? (n / 1e9).toFixed(2) + " GB" : n > 1e6 ? (n / 1
 const verOf = (name) => (name.match(/(\d+\.\d+\.\d+)/) || [])[1] || "";
 
 const SITE = "https://darknode.ai";
-const OS_REPO = "https://github.com/Darknode-Official/darknode-os";
 const NEXUS_REPO = "https://github.com/Darknode-Official/darknode-cli";
 // Run the CLI straight from source — the install path that works today.
 // From a git clone, Nexus runs through the CLI entry point; npm puts `nexus` on PATH.
@@ -46,13 +45,13 @@ const NEXUS_CMD = PUBLISHED.npm ? "nexus" : "node darknode.js nexus";
 const CLI_CLONE = "git clone " + NEXUS_REPO + " && cd darknode-cli && node darknode.js";
 const APP_EDITIONS = [
   { name: "Netinstall", tag: "lightest · ~110 MB", desc: "Just the app. Every tool auto-configures itself the first time you launch it — nothing pre-downloaded.", steps: ["Install the .deb / AppImage / .exe from the Builds tab.", "Open any tool — Darknode sets it up on first use."] },
-  { name: "Slim", tag: "recommended", desc: "The app plus the essential toolset: recon, web, and password tools.", steps: ["Install the app from the Builds tab.", `curl -sL ${SITE}/arsenal.sh | bash -s -- recon web passwords`] },
-  { name: "Full", tag: "everything + AI", desc: "The app, the complete arsenal (all 10 categories), and local AI models.", steps: ["Install the app from the Builds tab.", `curl -sL ${SITE}/arsenal.sh | bash`, "Local AI (Ollama + models) is set up automatically on first launch."] },
+  { name: "Slim", tag: "recommended", desc: "The app plus the essential toolset: asset discovery and web checks.", steps: ["Install the app from the Builds tab.", `curl -sL ${SITE}/arsenal.sh | bash -s -- recon web`] },
+  { name: "Full", tag: "everything + AI", desc: "The app, the defensive toolset (all 6 categories), and local AI models.", steps: ["Install the app from the Builds tab.", `curl -sL ${SITE}/arsenal.sh | bash`, "Local AI (Ollama + models) is set up automatically on first launch."] },
 ];
 const CLI_EDITIONS = [
   { name: "git clone", tag: "tiny · ~300 KB", desc: "Clone the source and run with Node — no 52 MB binary on disk, and git pull keeps it current. Needs Node 18+.", steps: ["git clone https://github.com/Darknode-Official/darknode-cli && cd darknode-cli && node darknode.js"] },
   { name: "Compact", need: "cliBinaries", tag: "standalone · ~52 MB", desc: "The self-contained binary — Node bundled in, no dependencies, runs on its own. Grab it from the Builds tab.", steps: ["Download the CLI binary from the Builds tab — it just runs."] },
-  { name: "Pro", tag: "full toolset", desc: "The CLI (either way above) plus the complete external toolset it can drive (nmap, sqlmap, nuclei…).", steps: [`curl -sL ${SITE}/arsenal.sh | bash`] },
+  { name: "Pro", tag: "full toolset", desc: "The CLI (either way above) plus the defensive toolset it can drive (nmap, nuclei, testssl, Wireshark, forensics and cloud audit tools).", steps: [`curl -sL ${SITE}/arsenal.sh | bash`] },
 ];
 
 const edCard = (e) => `
@@ -65,7 +64,7 @@ const edCard = (e) => `
 export function renderDownloads(main) {
   main.innerHTML = `
     <h1 class="pg-h1">Downloads</h1>
-    <p class="muted pg-sub">The desktop app, terminal edition, and the full Darknode OS VM go far beyond the web Deck &mdash; a native port scanner, DNS/WHOIS/TLS recon, subdomain enumeration, a code workbench, live terminals, an autonomous AI agent, and auto-configuring tools.</p>
+    <p class="muted pg-sub">The desktop app and terminal edition go far beyond the web Deck &mdash; a native port scanner, DNS/WHOIS/TLS recon, subdomain enumeration, a code workbench, live terminals, an autonomous AI agent, and auto-configuring tools.</p>
     <p style="margin:-6px 0 14px"><button class="btn ghost" data-sec="dlguide">Not sure which to download? Read the full guide &rarr;</button></p>
     <div class="dl-hero-grid">
     <div class="card dl-hero" style="border-color:color-mix(in srgb,var(--acc) 45%,transparent)">
@@ -86,53 +85,6 @@ export function renderDownloads(main) {
       </div>
       <p class="muted" style="font-size:.75rem;margin:8px 0 0">${PUBLISHED.npm ? `Install via npm: <code data-cmd>npm i -g darknode-cli</code> &nbsp;|&nbsp; ` : `Run from source (Node 18+): <code data-cmd>${CLI_CLONE}</code> &nbsp;|&nbsp; `}<a class="nav-link" href="${NEXUS_REPO}" target="_blank" rel="noopener">Source on GitHub</a></p>
     </div>
-    <div class="card dl-hero" style="border-color:color-mix(in srgb,var(--acc) 45%,transparent)">
-      <h2 class="pg-h2" style="margin:0 0 6px">Darknode OS &mdash; the security VM</h2>
-      <p class="muted" style="font-size:.85rem;margin:0 0 10px">A self-provisioning Linux workstation &mdash; a Kali / BlackArch alternative. Pick the edition that fits: a bare terminal, a lean desktop, or the everything build. Each boots in VirtualBox or QEMU/KVM and self-configures on first launch.</p>
-      <div class="btns" style="flex-wrap:wrap;gap:8px;margin-bottom:12px">
-        <a class="btn" href="${OS_REPO}" target="_blank" rel="noopener">Get Darknode OS &middot; GitHub</a>
-        <a class="btn ghost" href="${OS_REPO}#readme" target="_blank" rel="noopener">Build &amp; boot guide</a>
-      </div>
-      <div class="os-editions">
-        <div class="os-ed">
-          <div class="os-ed-h"><b>netinstall</b><span class="os-ed-sz">~12&nbsp;GB</span></div>
-          <p class="muted os-ed-d">Just a terminal &mdash; no desktop, no UI. Core CLI security stack + Nexus AI agent + local models. Boots straight to a console. Smallest &amp; fastest.</p>
-          <div class="dlapp-cmd"><code data-cmd title="Click to copy">./build.sh debian netinstall &amp;&amp; ./launch.sh netinstall</code></div>
-        </div>
-        <div class="os-ed">
-          <div class="os-ed-h"><b>slim</b><span class="os-ed-sz">~20&nbsp;GB</span></div>
-          <p class="muted os-ed-d">Full branded XFCE desktop + Nexus + the CLI toolset &mdash; minus Metasploit, SecLists, Docker and the cockpit app. A lean graphical workstation.</p>
-          <div class="dlapp-cmd"><code data-cmd title="Click to copy">./build.sh debian slim &amp;&amp; ./export-vbox.sh slim</code></div>
-        </div>
-        <div class="os-ed os-ed-full">
-          <div class="os-ed-h"><b>full</b><span class="os-ed-sz">~30&nbsp;GB</span><span class="os-ed-tag">everything</span></div>
-          <p class="muted os-ed-d">The complete workstation: desktop, cockpit app, Metasploit, SecLists, Exploit-DB, Docker, autonomous AI recon, honeypot &mdash; 80+ heavyweight tools pre-installed, on top of the full Darknode CLI.</p>
-          <div class="dlapp-cmd"><code data-cmd title="Click to copy">./build.sh debian full &amp;&amp; ./export-vbox.sh full</code></div>
-        </div>
-      </div>
-      <div style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;font-size:.78rem">
-        <div style="background:var(--card2);border:1px solid var(--line);border-radius:4px;padding:10px">
-          <div style="font-weight:600;margin-bottom:4px">Linux (native)</div>
-          <code data-cmd style="font-size:.7rem">git clone ${OS_REPO} &amp;&amp; cd darknode-os</code><br>
-          <code data-cmd style="font-size:.7rem">./build.sh debian full</code><br>
-          <span class="muted">Run with QEMU/KVM or import .qcow2 into VirtualBox</span>
-        </div>
-        <div style="background:var(--card2);border:1px solid var(--line);border-radius:4px;padding:10px">
-          <div style="font-weight:600;margin-bottom:4px">Windows</div>
-          <span class="muted">1. Install <a href="https://www.virtualbox.org/wiki/Downloads" target="_blank" rel="noopener">VirtualBox</a></span><br>
-          <span class="muted">2. Clone repo &amp; build, or download pre-built .ova</span><br>
-          <code data-cmd style="font-size:.7rem">./export-vbox.sh full</code><br>
-          <span class="muted">3. Import .ova into VirtualBox</span>
-        </div>
-        <div style="background:var(--card2);border:1px solid var(--line);border-radius:4px;padding:10px">
-          <div style="font-weight:600;margin-bottom:4px">macOS</div>
-          <code data-cmd style="font-size:.7rem">brew install qemu</code><br>
-          <span class="muted">Clone repo, build, then:</span><br>
-          <code data-cmd style="font-size:.7rem">./launch.sh full</code><br>
-          <span class="muted">Or import .qcow2 into UTM / VirtualBox</span>
-        </div>
-      </div>
-    </div>
     </div>
     ${(PUBLISHED.desktopApp || PUBLISHED.cliBinaries) ? `
     <h2 class="pg-h2">1 · Choose a build</h2>
@@ -152,7 +104,7 @@ export function renderDownloads(main) {
       <ol class="ed-steps"><li>Needs Node 18+, then:<br><code data-cmd>${CLI_CLONE} nexus --tui</code></li></ol>
       <p class="muted" style="font-size:.8rem;margin:8px 0 0">Provision the external toolset any time with <code data-cmd>curl -sL ${SITE}/arsenal.sh | bash</code>, or read the full <button class="linklike" data-sec="dlguide">download guide</button>.</p>
     </div>`}
-    <p class="muted" style="font-size:.78rem;margin-top:14px">Provisioning uses systems you own or are authorized to test. <a href="${SITE}/arsenal.sh" download>Download the script</a> to review it first.</p>
+    <p class="muted" style="font-size:.78rem;margin-top:14px">The toolset is for defending systems you own or are authorized to protect. <a href="${SITE}/arsenal.sh" download>Download the script</a> to review it first.</p>
     <p class="muted" style="font-size:.8rem;margin-top:16px">All rights reserved.</p>`;
   const builds = main.querySelector("#dlBuilds");
   const cmpVer = (a, b) => { const pa = (a || "0").split(".").map(Number), pb = (b || "0").split(".").map(Number); for (let i = 0; i < 3; i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0); } return 0; };
@@ -298,7 +250,6 @@ export function renderDownloadDocs(main) {
         ${PUBLISHED.desktopApp ? `<tr><td>I want a normal app with a window &amp; icon</td><td class="yes">Desktop app</td><td>.deb (Ubuntu/Kali) · AppImage (any Linux) · .exe (Windows) · .dmg (macOS)</td></tr>` : ``}
         <tr><td>I want the AI coding agent (Nexus) in my terminal</td><td class="yes">Terminal edition (CLI)</td><td>${PUBLISHED.cliBinaries ? "Linux · Windows · macOS (ARM + Intel)" : "run from source with Node 18+"}</td></tr>
         ${PUBLISHED.npm ? `<tr><td>I want the quickest install on any OS</td><td class="yes">npm install</td><td><code>npm i -g darknode-cli</code> &mdash; works everywhere Node runs</td></tr>` : ``}
-        <tr><td>I want a full security VM</td><td class="yes">Darknode OS</td><td>VirtualBox (all OS) · QEMU/KVM (Linux) · UTM (macOS)</td></tr>
         ${PUBLISHED.cliBinaries ? `<tr><td>I'm on a server / headless box</td><td class="yes">CLI Linux binary</td><td>no GUI, no Node needed</td></tr>` : ``}
         ${PUBLISHED.desktopApp ? `<tr><td>I can't use apt / want zero install</td><td class="yes">AppImage</td><td>one file, just run it</td></tr>` : ``}
         <tr><td>I already have Node and want the smallest download</td><td class="yes">git clone</td><td>~300&nbsp;KB, <code>git pull</code> to update</td></tr>

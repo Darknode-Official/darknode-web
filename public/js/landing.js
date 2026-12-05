@@ -113,7 +113,7 @@ const FAQ = [
   ["Can I use this for professional security assessments?",
     "Yes, within scope. Darknode covers the assessment workflow: scanning code, dependencies, cloud configuration and web exposure; triaging findings by real severity; and building a report you can hand over. The hands-on web-security tools (security headers, CSP, CORS, cookies, API and WebSocket testing) work against targets you name. Always operate within your engagement scope and rules of engagement, and keep written authorization for every system you test.", true],
   ["What are the system requirements?",
-    "For the web platform (darknode.ai): any modern browser (Chrome, Firefox, Safari, Edge). For the CLI: Node.js 18+ on Windows, macOS, or Linux. For local AI models via Ollama: 16 GB RAM minimum (32 GB recommended for larger models). For practice labs: Docker installed and running. For Darknode OS (Custom Kernel): VirtualBox or QEMU with 128 MB RAM. For Darknode OS (Linux Edition): VirtualBox or VMware with 4 GB RAM and 40 GB disk space. The desktop app is available as .AppImage (Linux), .dmg (macOS), and .exe (Windows).", true],
+    "For the web platform (darknode.ai): any modern browser (Chrome, Firefox, Safari, Edge). For the CLI: Node.js 18+ on Windows, macOS, or Linux. For local AI models via Ollama: 16 GB RAM minimum (32 GB recommended for larger models). For practice labs: Docker installed and running. The desktop app is available as .AppImage (Linux), .dmg (macOS), and .exe (Windows).", true],
   ["Can I contribute or modify the code?",
     "The Darknode source code is publicly available on GitHub for transparency and learning purposes. You can read, study, and reference the code to understand how the platform works. However, copying, forking, redistribution, and commercial use are not permitted under the license. If you find a bug or have a feature request, please open an issue on GitHub &mdash; we actively review and respond to community feedback.", true],
   ["Where can I get help?",
@@ -471,73 +471,6 @@ sudo ufw status numbered</code></div>
       </div>
     </section>
 `,
-  "/darknode-os": () => `
-    <!-- ====== DARKNODE OS ====== -->
-    <section class="section alt" id="darknode-os" aria-labelledby="os-title">
-      <div class="wrap">
-        <div class="sec-label">Darknode OS</div>
-        <h2 class="sec-title" id="os-title">Your own security operating system</h2>
-        <p class="sec-sub">Two editions: a from-scratch x86 research kernel, and a Linux desktop with the Darknode CLI and Nexus. Both run in a virtual machine on your own hardware.</p>
-        <div class="os-grid">
-          <div class="os-card">
-            <div class="os-card-icon"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div>
-            <h3 class="os-card-title">Darknode OS — Custom Kernel</h3>
-            <p class="os-card-desc">Built from scratch &mdash; no Linux, no borrowed code. A from-scratch x86 research kernel with its own shell and filesystem that boots under QEMU. An ongoing systems-programming project, not a daily driver.</p>
-            <ul class="os-features">
-              <li>Multiboot2 boot &rarr; GRUB bootloader</li>
-              <li>VGA console, PS/2 keyboard, PIT timer</li>
-              <li>Physical memory manager + heap allocator</li>
-              <li>VFS, ramfs, devfs filesystems</li>
-              <li>Round-robin process scheduler</li>
-              <li>ATA disk + NE2000 NIC drivers</li>
-              <li>Ethernet, ARP, IPv4, ICMP, UDP, DHCP, DNS</li>
-              <li>28-command built-in shell</li>
-            </ul>
-            <div class="os-card-meta">12 MB &middot; Boots in VirtualBox &amp; QEMU</div>
-            <a href="https://github.com/Darknode-Official/darknode-os/releases/download/v0.1.0/darknode-os.iso" class="btn lg os-dl" target="_blank" rel="noopener">Download ISO</a>
-          </div>
-          <div class="os-card">
-            <div class="os-card-icon"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg></div>
-            <h3 class="os-card-title">Darknode OS — Linux Edition</h3>
-            <p class="os-card-desc">Desktop environment built on Ubuntu 24.04 LTS, with the Darknode CLI, the Nexus agent and a security toolset installed on its first boot.</p>
-            <ul class="os-features">
-              <li>Ubuntu 24.04 LTS with XFCE desktop</li>
-              <li>Darknode CLI + Nexus pre-installed</li>
-              <li>nmap, nuclei and httpx for checking your own hosts</li>
-              <li>Custom wallpapers, icons, and theming</li>
-              <li>Cloud-init provisioning on first boot (needs a network connection)</li>
-            </ul>
-            <div class="os-card-meta">370 MB download &middot; Self-provisions on first boot</div>
-            <a href="https://github.com/Darknode-Official/darknode-os/releases/download/v1.0.0/darknode-os-ubuntu-slim.qcow2.xz" class="btn lg os-dl" target="_blank" rel="noopener">Download qcow2</a>
-          </div>
-        </div>
-        <div class="os-boot-preview">
-          <div class="term-window">
-            <div class="term-bar"><span class="term-dot"></span><span class="term-dot"></span><span class="term-dot"></span><span class="term-title">darknode-os</span></div>
-            <pre class="term-body">
-  ____             _                     _        ___  ____
- |  _ \\  __ _ _ __| | ___ __   ___   __| | ___  / _ \\/ ___|
- | | | |/ _\` | '__| |/ / '_ \\ / _ \\ / _\` |/ _ \\| | | \\___ \\
- | |_| | (_| | |  |   &lt;| | | | (_) | (_| |  __/| |_| |___) |
- |____/ \\__,_|_|  |_|\\_\\_| |_|\\___/ \\__,_|\\___| \\___/|____/
-
- Darknode OS v0.1.0 — Custom x86 Kernel
- Memory: 128 MB | Timer: 1000 Hz | Disk: ATA PIO
- Network: NE2000 NIC | Stack: IPv4/ICMP/UDP/DHCP/DNS
- Filesystems: ramfs, devfs mounted
-
- nexus&gt; help
- Available commands (28):
-   help ls cat mkdir touch write rm cd pwd ps mount
-   disk free mem cpuinfo time uptime echo version
-   clear reboot shutdown ifconfig ping arp dhcp dns netstat
-
- nexus&gt; _</pre>
-          </div>
-        </div>
-      </div>
-    </section>
-`,
   "/government": () => `
     <!-- ====== GOVERNMENT & ENTERPRISE ====== -->
     <section class="section gov-section" id="government" aria-labelledby="gov-title">
@@ -570,7 +503,7 @@ sudo ufw status numbered</code></div>
 
 export function renderLanding(view, actions) {
   // Sections that moved off the home page keep their old links: /#nexus now opens /nexus.
-  const MOVED = { "#nexus": "/nexus", "#security-knowledge": "/security-knowledge", "#darknode-os": "/darknode-os", "#government": "/government" };
+  const MOVED = { "#nexus": "/nexus", "#security-knowledge": "/security-knowledge", "#government": "/government" };
   if (location.pathname === "/" && MOVED[location.hash]) history.replaceState(null, "", MOVED[location.hash]);
   const path = location.pathname.replace(/\/+$/, "") || "/";
   const pageOnly = PAGE_ONLY[path] ? PAGE_ONLY[path]() : "";
@@ -670,7 +603,6 @@ export function renderLanding(view, actions) {
           <span class="lt-more-h">More from Darknode</span>
           <a href="/nexus">Nexus, the terminal coding agent</a>
           <a href="/security-knowledge">Security knowledge base</a>
-          <a href="/darknode-os">Darknode OS</a>
           <a href="/government">Government and regulated teams</a>
         </nav>
       </div>
@@ -793,7 +725,6 @@ ${pageOnly}
           <a href="/features">Features</a>
           <a href="/pricing">Pricing</a>
           <a href="/nexus">Nexus</a>
-          <a href="/darknode-os">Darknode OS</a>
           <a href="/government">Government</a>
         </nav>
         <nav class="lf-col" aria-label="Resources">
@@ -1127,9 +1058,9 @@ ${pageOnly}
   }
 
   // Dedicated pages: each shows only its own sections and hides the rest of the home page.
-  // /nexus, /security-knowledge, /darknode-os and /government are not on the home page at all:
+  // /nexus, /security-knowledge and /government are not on the home page at all:
   // PAGE_ONLY renders them only at their own path.
-  const PAGE_ROUTES = { "/pricing": ["pricing", "start"], "/faq": ["faq"], "/features": ["features", "how", "products"], "/nexus": ["nexus"], "/security-knowledge": ["security-knowledge"], "/darknode-os": ["darknode-os"], "/government": ["government"] };
+  const PAGE_ROUTES = { "/pricing": ["pricing", "start"], "/faq": ["faq"], "/features": ["features", "how", "products"], "/nexus": ["nexus"], "/security-knowledge": ["security-knowledge"], "/government": ["government"] };
   const dedicated = PAGE_ROUTES[path];
   // title, description and canonical of this page (the same head the build serves it with)
   if (PAGES[path]) applyPageMeta(path, PAGES[path]); else if (path === "/") applyPageMeta("/", HOME);

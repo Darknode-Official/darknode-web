@@ -17,7 +17,7 @@ const PATHS=[
   {id:'web-hacker',name:'Web Hacker',desc:'Master web application attacks from SQLi to SSRF',cats:['Web Application'],icon:'[W]'},
   {id:'network-ninja',name:'Network Ninja',desc:'Own the network: scanning, MITM, pivoting',cats:['Network Attacks','Reconnaissance'],icon:'[N]'},
   {id:'privesc-pro',name:'Privilege Escalation Pro',desc:'From shell to root on any system',cats:['Privilege Escalation'],icon:'[PE]'},
-  {id:'red-team',name:'Red Team Operator',desc:'Full attack chain: recon to domain admin',cats:['Exploitation','Post-Exploitation'],icon:'[EX]'},
+  {id:'detection-engineer',name:'Detection Engineer',desc:'Write, tune and test detections: Sigma, YARA, IDS rules, SIEM queries',cats:['Defense & Blue Team','Forensics & IR'],match:/detect|sigma|yara|snort|suricata|zeek|siem|splunk|elk|wazuh|ossec|sysmon|osquery|auditd|\bids\b|edr|hunt|att&ck|alert|\blog/i,icon:'[DE]'},
   {id:'blue-defender',name:'Blue Team Defender',desc:'Detect, respond, and harden',cats:['Defense & Blue Team','Forensics & IR'],icon:'[DF]'},
   {id:'cloud-hunter',name:'Cloud Hunter',desc:'Exploit AWS, Azure, GCP, and containers',cats:['Cloud & Container'],icon:'[CL]'},
   {id:'crypto-breaker',name:'Crypto Breaker',desc:'Break ciphers and crack hashes',cats:['Cryptography'],icon:'[CR]'},
@@ -81,7 +81,7 @@ main.innerHTML=`<div class="lh">
 <div style="font-size:.82rem;font-weight:600;margin-bottom:10px">Learning Paths</div>
 <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px">
 ${PATHS.map(path=>{
-  const pathTopics=TOPICS.filter(t=>path.cats.includes(t.cat));
+  const pathTopics=TOPICS.filter(t=>path.cats.includes(t.cat)&&(!path.match||path.match.test(t.title)));
   const done=pathTopics.filter(t=>prog.completedTopics.includes(t.id)).length;
   const pct=pathTopics.length?Math.round((done/pathTopics.length)*100):0;
   return '<div class="lh-path" data-pathcat="'+esc(path.cats[0])+'"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-weight:600;font-size:.85rem">'+esc(path.icon)+' '+esc(path.name)+'</span><span style="font-size:.7rem;color:var(--mut)">'+done+'/'+pathTopics.length+'</span></div><div style="font-size:.72rem;color:var(--mut);margin-top:4px">'+esc(path.desc)+'</div><div class="lh-path-progress"><div style="width:'+pct+'%"></div></div></div>';

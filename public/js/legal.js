@@ -5,7 +5,7 @@
 export const TOS_HTML = `
 <h3>Darknode Terms of Service</h3>
 <p><strong>Last updated:</strong> December 5, 2026</p>
-<p>By using Darknode ("the Platform"), including darknode.ai, the Darknode command center, the Darknode Deck and its Personal and Organization spaces, the code, cloud, dependency and web-exposure analysis engines, the Darknode CLI, the Nexus agent, Darknode OS, the API and MCP server, and all associated tools, you (and, where you act for an organization, that organization) agree to these terms. If you do not agree, do not use the Platform.</p>
+<p>By using Darknode ("the Platform"), including darknode.ai, the Darknode command center, the Darknode Deck and its Personal and Organization spaces, the code, cloud, dependency and web-exposure analysis engines, the Darknode CLI, the Nexus agent, the API and MCP server, and all associated tools, you (and, where you act for an organization, that organization) agree to these terms. If you do not agree, do not use the Platform.</p>
 
 <h4>1. Defensive Use Only</h4>
 <p>Darknode is <strong>for defending systems you own or are authorized to protect</strong>: hardening, detection, monitoring, incident response, compliance review and fixing what its tools find. It is used by and for organizations on their own code, systems and data, or on those of clients who have authorized the work in writing. It is not a tool for attacking anyone.</p>
