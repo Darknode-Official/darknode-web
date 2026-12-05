@@ -24,7 +24,7 @@ const rel = (f) => relative(pub, f).split("\\").join("/");
 
 // Files whose on*= matches are security-test sample strings shown as text, not handlers.
 const SAMPLE_FILES = new Set(["js/api-fuzzer.js",
-  "js/labs.js", "js/tools/appsec.js", "js/tools/websec.js", "js/aegis-web.js",
+  "js/labs.js", "js/tools/appsec.js", "js/tools/websec.js",
   "js/log-analyzer.js", "js/ops/log-hunter-engine.js", "js/engine/programs.js"]);
 const isSample = (r) => SAMPLE_FILES.has(r) || r.startsWith("data/");
 

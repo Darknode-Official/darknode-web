@@ -1,4 +1,4 @@
-// OSINT Dashboard — research organizer, username checker, Google dork builder, tool directory
+// OSINT Dashboard — research organizer, username checker, tool directory
 import { dnFetch, dnFetchJSON, proxyConfigured } from "/js/net.js";
 import { acctKey } from "/js/core/account.js"; // per-account storage key
 const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) =>
@@ -106,124 +106,6 @@ const PLATFORMS = {
   ],
 };
 
-// ── Google Dorks Database (200+) ──
-const GOOGLE_DORKS = {
-  "Login Pages": [
-    'intitle:"login" site:{domain}',
-    'inurl:"/admin/login" site:{domain}',
-    'inurl:"/wp-login.php" site:{domain}',
-    'intitle:"admin panel" site:{domain}',
-    'inurl:"/user/login" site:{domain}',
-    'inurl:"signin" OR inurl:"sign-in" site:{domain}',
-    'inurl:"/portal" intitle:"login" site:{domain}',
-    'inurl:"auth" OR inurl:"authenticate" site:{domain}',
-    'intitle:"dashboard" inurl:"login" site:{domain}',
-    'inurl:"/accounts/login" site:{domain}',
-  ],
-  "Sensitive Files": [
-    'site:{domain} filetype:pdf',
-    'site:{domain} filetype:xlsx OR filetype:xls',
-    'site:{domain} filetype:doc OR filetype:docx',
-    'site:{domain} filetype:sql',
-    'site:{domain} filetype:env',
-    'site:{domain} filetype:log',
-    'site:{domain} filetype:bak',
-    'site:{domain} filetype:conf OR filetype:cfg',
-    'site:{domain} filetype:xml',
-    'site:{domain} filetype:json',
-    'site:{domain} filetype:csv',
-    'site:{domain} filetype:key OR filetype:pem',
-    'site:{domain} filetype:git',
-    'site:{domain} filetype:yml OR filetype:yaml',
-    'site:{domain} filetype:swp',
-  ],
-  "Exposed Directories": [
-    'intitle:"index of" site:{domain}',
-    'intitle:"index of" "parent directory" site:{domain}',
-    'intitle:"index of" inurl:"/backup" site:{domain}',
-    'intitle:"index of" inurl:"/upload" site:{domain}',
-    'intitle:"index of" inurl:"/config" site:{domain}',
-    'intitle:"index of" inurl:"/admin" site:{domain}',
-    'intitle:"index of" inurl:"/private" site:{domain}',
-    'intitle:"index of" inurl:"/tmp" site:{domain}',
-    'intitle:"index of" inurl:"/log" site:{domain}',
-    'intitle:"index of" inurl:"/db" site:{domain}',
-  ],
-  "Error Messages": [
-    'site:{domain} "sql syntax" OR "mysql error"',
-    'site:{domain} "warning: " "on line"',
-    'site:{domain} "fatal error"',
-    'site:{domain} "stack trace" OR "traceback"',
-    'site:{domain} "server error" OR "500 internal"',
-    'site:{domain} "access denied" OR "403 forbidden"',
-    'site:{domain} "debug" OR "debugging"',
-    'site:{domain} intext:"exception" filetype:log',
-  ],
-  "Credentials & Secrets": [
-    'site:{domain} intext:"password" filetype:log',
-    'site:{domain} intext:"username" "password" filetype:txt',
-    'site:{domain} "api_key" OR "apikey" OR "api-key"',
-    'site:{domain} "secret_key" OR "secret" OR "token"',
-    'site:{domain} "AWS_ACCESS_KEY" OR "AKIA"',
-    'site:{domain} inurl:".env" intext:"DB_PASSWORD"',
-    'site:{domain} inurl:"config" intext:"password"',
-    'site:{domain} filetype:sql intext:"INSERT INTO" "password"',
-    'site:{domain} "BEGIN RSA PRIVATE KEY"',
-    'site:{domain} "BEGIN OPENSSH PRIVATE KEY"',
-    '"password" site:pastebin.com "{domain}"',
-    '"password" site:github.com "{domain}"',
-  ],
-  "Subdomains & Infrastructure": [
-    'site:*.{domain}',
-    'site:*.*.{domain}',
-    'site:{domain} -www',
-    'inurl:"{domain}" -site:{domain}',
-    '"*.{domain}" -site:{domain}',
-    'site:*.{domain} intitle:"index of"',
-    'site:*.{domain} inurl:api',
-    'site:*.{domain} inurl:staging OR inurl:dev OR inurl:test',
-  ],
-  "Vulnerable Applications": [
-    'site:{domain} inurl:"wp-content" OR inurl:"wp-includes"',
-    'site:{domain} inurl:"xmlrpc.php"',
-    'site:{domain} "powered by" "wordpress" OR "joomla" OR "drupal"',
-    'site:{domain} inurl:"/phpmyadmin"',
-    'site:{domain} inurl:"/phpinfo.php"',
-    'site:{domain} inurl:"/server-status"',
-    'site:{domain} inurl:"/server-info"',
-    'site:{domain} intitle:"Apache Tomcat" "manager"',
-    'site:{domain} inurl:".git" OR inurl:".svn"',
-    'site:{domain} inurl:"/.well-known"',
-  ],
-  "Cloud & Storage": [
-    'site:s3.amazonaws.com "{domain}"',
-    'site:blob.core.windows.net "{domain}"',
-    'site:storage.googleapis.com "{domain}"',
-    'site:digitaloceanspaces.com "{domain}"',
-    'site:firebasestorage.googleapis.com "{domain}"',
-    'inurl:"s3.amazonaws.com" "{domain}"',
-    'site:trello.com "{domain}"',
-    'site:notion.so "{domain}"',
-  ],
-  "Social & People": [
-    'site:linkedin.com/in "{name}" "{company}"',
-    'site:twitter.com "{name}" "{company}"',
-    'site:github.com "{name}" "{company}"',
-    '"{email}" site:linkedin.com',
-    '"{email}" site:facebook.com',
-    '"{name}" resume filetype:pdf',
-    '"{name}" "{company}" email',
-  ],
-  "IoT & Devices": [
-    'intitle:"webcam" OR intitle:"camera" site:{domain}',
-    'inurl:"/view/index.shtml"',
-    'intitle:"Network Camera" inurl:"/view"',
-    'inurl:"/cgi-bin/guestimage.html"',
-    'intitle:"Router" inurl:"/status" site:{domain}',
-    'intitle:"printer" inurl:"/hp/device" site:{domain}',
-  ],
-};
-
 // ── Subdomain Wordlist (500+) ──
 const SUBDOMAIN_WORDLIST = [
   "www", "mail", "remote", "blog", "webmail", "server", "ns1", "ns2", "smtp", "secure", "vpn", "m", "shop", "ftp", "mail2",
@@ -275,7 +157,7 @@ const SUBDOMAIN_WORDLIST = [
 // ── OSINT Tools Directory (150+) ──
 const OSINT_TOOLS = {
   "Search Engines": [
-    { name: "Google", url: "https://google.com", desc: "Advanced search with dorks" },
+    { name: "Google", url: "https://google.com", desc: "Web search" },
     { name: "Bing", url: "https://bing.com", desc: "Alternative search, sometimes indexes different content" },
     { name: "DuckDuckGo", url: "https://duckduckgo.com", desc: "Privacy-focused search" },
     { name: "Yandex", url: "https://yandex.com", desc: "Russian search engine, good for reverse image search" },
@@ -398,7 +280,6 @@ export function renderOSINTDashboard(main, more) {
   var tabs = [
     { id: "profile", label: "Target profile" },
     { id: "username", label: "Username links" },
-    { id: "dorks", label: "Google dorks" },
     { id: "email", label: "Email OSINT" },
     { id: "domain", label: "Domain intel" },
     { id: "social", label: "Social media" },
@@ -414,7 +295,7 @@ export function renderOSINTDashboard(main, more) {
 
   main.innerHTML =
     '<div class="pg-head"><div><h1 class="pg-h1">OSINT Dashboard</h1>' +
-    '<p class="muted pg-sub">Open-source intelligence research organizer — target profiling, username profile links, Google dorks, tool directory, and investigation timeline. All lookups are passive; data stored locally.</p></div></div>' +
+    '<p class="muted pg-sub">Open-source intelligence research organizer — target profiling, username profile links, tool directory, and investigation timeline. All lookups are passive; data stored locally.</p></div></div>' +
     '<div class="cs-filter" id="osint-tabs">' + tabBtns + '</div>' +
     '<div id="osint-content" style="margin-top:16px"></div>';
 
@@ -424,7 +305,6 @@ export function renderOSINTDashboard(main, more) {
     main.querySelectorAll("#osint-tabs .chip").forEach(function(b) { b.classList.toggle("on", b.dataset.tab === id); });
     if (id === "profile") renderProfile(content);
     else if (id === "username") renderUsername(content);
-    else if (id === "dorks") renderDorks(content);
     else if (id === "email") renderEmail(content);
     else if (id === "domain") renderDomain(content);
     else if (id === "social") renderSocial(content);
@@ -549,47 +429,6 @@ function renderUsername(el) {
   el.querySelector("#uc-input").onkeydown = function(e) { if (e.key === "Enter") doCheck(); };
 }
 
-// ── Google Dorks Tab ──
-function renderDorks(el) {
-  var cats = Object.keys(GOOGLE_DORKS);
-  var totalDorks = cats.reduce(function(a, c) { return a + GOOGLE_DORKS[c].length; }, 0);
-
-  el.innerHTML =
-    '<h2 class="pg-h2">Google dork builder</h2>' +
-    '<p class="muted" style="margin-bottom:16px">' + totalDorks + ' pre-built Google dorks. Enter a target domain to generate search queries.</p>' +
-    '<div style="display:flex;gap:8px;margin-bottom:16px">' +
-      '<input id="gd-domain" placeholder="Target domain (e.g., example.com)" style="flex:1;padding:8px 12px;background:var(--bg);border:1px solid var(--line);color:var(--txt);border-radius:2px">' +
-      '<input id="gd-name" placeholder="Name (optional)" style="width:200px;padding:8px 12px;background:var(--bg);border:1px solid var(--line);color:var(--txt);border-radius:2px">' +
-      '<input id="gd-email" placeholder="Email (optional)" style="width:200px;padding:8px 12px;background:var(--bg);border:1px solid var(--line);color:var(--txt);border-radius:2px">' +
-      '<button class="btn" id="gd-gen" style="padding:8px 16px">Generate</button>' +
-    '</div>' +
-    '<div id="gd-results"></div>';
-
-  function generate() {
-    var domain = el.querySelector("#gd-domain").value.trim();
-    var name = el.querySelector("#gd-name").value.trim();
-    var email = el.querySelector("#gd-email").value.trim();
-    if (!domain && !name && !email) return;
-    var html = cats.map(function(cat) {
-      var dorks = GOOGLE_DORKS[cat].map(function(d) {
-        var q = d.replace(/\{domain\}/g, domain || "example.com").replace(/\{name\}/g, name || "John Doe").replace(/\{email\}/g, email || "test@darknode.ai").replace(/\{company\}/g, domain ? domain.split(".")[0] : "company");
-        var searchUrl = "https://www.google.com/search?q=" + encodeURIComponent(q);
-        return '<div style="display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)">' +
-          '<code style="flex:1;font-size:.78rem;color:var(--txt);word-break:break-all">' + esc(q) + '</code>' +
-          '<a href="' + esc(searchUrl) + '" target="_blank" rel="noopener" class="btn" style="padding:2px 10px;font-size:.75rem;text-decoration:none;flex-shrink:0">Search</a>' +
-        '</div>';
-      }).join("");
-      return '<div class="arse-card" style="cursor:default;margin-bottom:12px">' +
-        '<div class="an">' + esc(cat) + ' <span style="color:var(--mut);font-size:.75rem">(' + GOOGLE_DORKS[cat].length + ' dorks)</span></div>' +
-        '<div style="margin-top:8px">' + dorks + '</div>' +
-      '</div>';
-    }).join("");
-    el.querySelector("#gd-results").innerHTML = html;
-  }
-
-  el.querySelector("#gd-gen").onclick = generate;
-}
-
 // ── Email OSINT Tab ──
 // MX host patterns -> mail provider (suffix match on the MX exchange name).
 const MX_PROVIDERS = [
@@ -656,7 +495,6 @@ function renderEmail(el) {
     '<div class="arse-card" style="cursor:default;margin-bottom:12px"><div class="an">MX Lookup</div><div class="ad" style="font-size:.82rem;margin-top:6px">Query the MX records of the email domain to identify the mail provider. <code>dig MX domain.com</code> or <code>nslookup -type=mx domain.com</code>. Common providers: Google Workspace (aspmx.l.google.com), Microsoft 365 (*.mail.protection.outlook.com), Proton Mail, Zoho, custom mail servers.</div></div>' +
     '<div class="arse-card" style="cursor:default;margin-bottom:12px"><div class="an">SMTP Verification</div><div class="ad" style="font-size:.82rem;margin-top:6px">Connect to the mail server and use VRFY or RCPT TO to check if an address exists (many servers block this). <code>telnet mail.domain.com 25</code> then <code>VRFY user@domain.com</code>. Note: This may trigger alerts.</div></div>' +
     '<div class="arse-card" style="cursor:default;margin-bottom:12px"><div class="an">Breach Database Check</div><div class="ad" style="font-size:.82rem;margin-top:6px">Check if the email appears in known data breaches using <a href="https://haveibeenpwned.com" target="_blank" rel="noopener" style="color:var(--acc)">Have I Been Pwned</a>, <a href="https://dehashed.com" target="_blank" rel="noopener" style="color:var(--acc)">Dehashed</a>, or <a href="https://intelx.io" target="_blank" rel="noopener" style="color:var(--acc)">Intelligence X</a>.</div></div>' +
-    '<div class="arse-card" style="cursor:default;margin-bottom:12px"><div class="an">Google Dork Patterns</div><div class="ad" style="font-size:.82rem;margin-top:6px"><code>"user@domain.com"</code> — find all indexed pages mentioning the email.<br><code>"user@domain.com" site:pastebin.com</code> — check paste sites.<br><code>"user@domain.com" filetype:pdf</code> — find documents.<br><code>intext:"user@domain.com"</code> — broader search.</div></div>' +
     '<div class="arse-card" style="cursor:default;margin-bottom:12px"><div class="an">Email Header Analysis</div><div class="ad" style="font-size:.82rem;margin-top:6px">Analyze received email headers to trace the sending path. Key headers: Received (each hop), X-Originating-IP, Return-Path, Message-ID, DKIM-Signature, Authentication-Results (SPF/DKIM/DMARC). Tools: MXToolbox Header Analyzer, Google Admin Toolbox.</div></div>' +
     '<div class="arse-card" style="cursor:default;margin-bottom:12px"><div class="an">Account Enumeration</div><div class="ad" style="font-size:.82rem;margin-top:6px">Use <a href="https://github.com/megadose/holehe" target="_blank" rel="noopener" style="color:var(--acc)">Holehe</a> to check which websites the email is registered on. This uses password reset and login flows to detect accounts without notifying the target.</div></div>';
 

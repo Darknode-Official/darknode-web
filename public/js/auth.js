@@ -96,7 +96,6 @@ function _claimWorkspacePointer(uid) {
 const SIDE_DESC = {
   home: "Your home base — activity, stats and quick links. Start here.",
   // Mission Control
-  aegis: "Command center for planning and coordinating your security work.",
   phantom: "Network traffic analysis — read packet captures and spot anomalies.",
   citadel: "SOC operations — correlate logs, write detection rules, triage alerts.",
   oracle: "Threat-intel platform — manage indicators (IOCs) and track attacker campaigns.",
@@ -1261,7 +1260,7 @@ function renderHome(main, user, isOwner, show) {
   const sStats = _dashSessionStats();
   const catCounts = CATEGORIES.map((c) => ({ c, n: CATALOG.filter((t) => t.cat === c).length })).sort((a, b) => b.n - a.n);
   const maxCat = catCounts.length ? catCounts[0].n : 1;
-  const flagships = [["PHANTOM", "phantom"], ["CITADEL", "citadel"], ["ORACLE", "oracle"], ["SPECTRE", "spectre"], ["CRUCIBLE", "crucible"], ["NAVARCH", "navarch"], ["AEGIS", "aegis"], ["Investigation", "investigation"]];
+  const flagships = [["PHANTOM", "phantom"], ["CITADEL", "citadel"], ["ORACLE", "oracle"], ["SPECTRE", "spectre"], ["CRUCIBLE", "crucible"], ["NAVARCH", "navarch"], ["Investigation", "investigation"]];
 
   const timeAgo = (ts) => {
     const diff = Date.now() - ts;
@@ -2131,7 +2130,6 @@ function renderApp(user) {
     else if (sec === "mobilesec") { import("/js/mobile-security-lab.js").then(m => live() && m.renderMobileSecurityLab(main)); }
     else if (sec === "cyberrange") { import("/js/cyber-range.js").then(m => live() && m.renderCyberRange(main)); }
     else if (sec === "secdash") { import("/js/security-dashboard.js?v=20261028c").then(m => live() && m.renderSecurityDashboard(main)); }
-    else if (sec === "aegis") { main.innerHTML = "<p class=\"muted\" style=\"text-align:center;padding:40px\">Loading…</p>"; import("/js/aegis-web.js?v=20261029c").then(m => live() && m.renderAegis(main)); }
     else if (sec === "phantom") { main.innerHTML = "<p class=\"muted\" style=\"text-align:center;padding:40px\">Loading…</p>"; const _s=sec; import("/js/phantom.js?v=20261017d").then(m => { if(curSec!==_s)return; m.renderPhantom(main); _prevCleanup = m.cleanupPhantom; }); }
     else if (sec === "citadel") { main.innerHTML = "<p class=\"muted\" style=\"text-align:center;padding:40px\">Loading…</p>"; const _s=sec; import("/js/citadel.js?v=20261017d").then(m => { if(curSec!==_s)return; m.renderCitadel(main); _prevCleanup = m.cleanupCitadel; }); }
     else if (sec === "oracle") { main.innerHTML = "<p class=\"muted\" style=\"text-align:center;padding:40px\">Loading…</p>"; const _s=sec; import("/js/oracle.js?v=20261030c").then(m => { if(curSec!==_s)return; m.renderOracle(main); _prevCleanup = m.cleanupOracle; }); }
@@ -2729,7 +2727,7 @@ function renderApp(user) {
   let frame = null; try { frame = JSON.parse(localStorage.getItem(FRAME)); } catch (_) {}
   let lastSec; try { lastSec = localStorage.getItem("sw_last_sec"); } catch (_) {}
   const pathSec = location.pathname !== "/" && location.pathname !== CONSOLE_BASE ? pathToSec(location.pathname) : null;
-  const HEAVY = new Set(["aegis","phantom","citadel","oracle","spectre","crucible","navarch","beta"]);
+  const HEAVY = new Set(["phantom","citadel","oracle","spectre","crucible","navarch","beta"]);
   const startSec = pathSec || (frame && frame.sec) || lastSec || "home";
   // A restored/deep-linked `tool-<id>` sec must still exist in the manifest; mini-tools
   // get removed (e.g. the 2026-10 off-theme cull), and a stale sw_last_sec / bookmark
@@ -2785,7 +2783,7 @@ function highlightMatch(text, query) {
 }
 function openPalette() {
   if (document.getElementById("cmdk")) return;
-  const sections = [["home", "Dashboard"], ["investigation", "Investigation Workspace"], ["secgraph", "Security Graph"], ["ai", "AI Chat"], ["math", "Quelvra Math"], ["tools", "Scanner Suite"], ["saved", "Saved"], ["exploitdb", "Exploit Search Launcher"], ["targets", "Practice Targets"], ["cheats", "Cheat Sheets"], ["snippets", "Snippet Vault"], ["refs", "Reference Library"], ["privatecloud", "Private Cloud"], ["report", "Report Generator"], ["learn", "Learn Hub"], ["setup", "Local Setup"], ["coder", "Nexus Agent"], ["downloads", "Darknode OS"], ["dlguide", "Download Guide"], ["api", "API"], ["docs", "Docs"], ["education", "Education"], ["settings", "Settings"], ["admin", "Admin"], ["aegis", "AEGIS Ops Center"], ["phantom", "PHANTOM"], ["citadel", "CITADEL"], ["oracle", "ORACLE"], ["spectre", "SPECTRE"], ["crucible", "CRUCIBLE"], ["navarch", "NAVARCH"], ["beta", "Beta Lab"], ["secdash", "Security Dashboard"], ["cspevaluator", "CSP Evaluator"], ["wayback", "Wayback Machine"], ["urldissect", "URL Dissector"], ["favicon", "Favicon Hasher"], ["cyberrange", "Cyber Range"], ["netmap", "Network Mapper"], ["osint", "OSINT Dashboard"], ["crosswalk", "GenAI Crosswalk"], ["cyberbriefing", "Cyber Briefing"], ["incidentcost", "Incident Cost Calculator"], ["fedcompliance", "Federal Compliance"], ["adversaryplaybook", "Adversary Playbook"], ["emailheader", "Email Header Analyzer"], ["reconplanner", "Recon Planner"], ["apifuzzer", "API Fuzzer"], ["cvetimeline", "CVE Timeline"], ["dataviz", "Data Visualization"], ["forensicstoolkit", "Forensics Toolkit"], ["hashsuite", "Hash Suite"], ["networktools", "Network Tools"], ["packetanalyzer", "Packet Analyzer"], ["vulndb", "Vulnerability DB"], ["asnexplorer", "ASN Explorer"], ["breachlookup", "Breach Lookup"], ["corstester", "CORS Tester"], ["cvesearch", "CVE Search"], ["darknetradar", "Darknet Radar"], ["headeranalyzer", "Header Analyzer"], ["identitymatrix", "Identity Matrix"], ["networkscanner", "Network Scanner"], ["sslinspector", "SSL Inspector"], ["techfingerprint", "Tech Fingerprint"], ["websockettester", "WebSocket Tester"]].filter(([sec]) => !RETIRED.has(sec));
+  const sections = [["home", "Dashboard"], ["investigation", "Investigation Workspace"], ["secgraph", "Security Graph"], ["ai", "AI Chat"], ["math", "Quelvra Math"], ["tools", "Scanner Suite"], ["saved", "Saved"], ["exploitdb", "Exploit Search Launcher"], ["targets", "Practice Targets"], ["cheats", "Cheat Sheets"], ["snippets", "Snippet Vault"], ["refs", "Reference Library"], ["privatecloud", "Private Cloud"], ["report", "Report Generator"], ["learn", "Learn Hub"], ["setup", "Local Setup"], ["coder", "Nexus Agent"], ["downloads", "Darknode OS"], ["dlguide", "Download Guide"], ["api", "API"], ["docs", "Docs"], ["education", "Education"], ["settings", "Settings"], ["admin", "Admin"], ["phantom", "PHANTOM"], ["citadel", "CITADEL"], ["oracle", "ORACLE"], ["spectre", "SPECTRE"], ["crucible", "CRUCIBLE"], ["navarch", "NAVARCH"], ["beta", "Beta Lab"], ["secdash", "Security Dashboard"], ["cspevaluator", "CSP Evaluator"], ["wayback", "Wayback Machine"], ["urldissect", "URL Dissector"], ["favicon", "Favicon Hasher"], ["cyberrange", "Cyber Range"], ["netmap", "Network Mapper"], ["osint", "OSINT Dashboard"], ["crosswalk", "GenAI Crosswalk"], ["cyberbriefing", "Cyber Briefing"], ["incidentcost", "Incident Cost Calculator"], ["fedcompliance", "Federal Compliance"], ["adversaryplaybook", "Adversary Playbook"], ["emailheader", "Email Header Analyzer"], ["reconplanner", "Recon Planner"], ["apifuzzer", "API Fuzzer"], ["cvetimeline", "CVE Timeline"], ["dataviz", "Data Visualization"], ["forensicstoolkit", "Forensics Toolkit"], ["hashsuite", "Hash Suite"], ["networktools", "Network Tools"], ["packetanalyzer", "Packet Analyzer"], ["vulndb", "Vulnerability DB"], ["asnexplorer", "ASN Explorer"], ["breachlookup", "Breach Lookup"], ["corstester", "CORS Tester"], ["cvesearch", "CVE Search"], ["darknetradar", "Darknet Radar"], ["headeranalyzer", "Header Analyzer"], ["identitymatrix", "Identity Matrix"], ["networkscanner", "Network Scanner"], ["sslinspector", "SSL Inspector"], ["techfingerprint", "Tech Fingerprint"], ["websockettester", "WebSocket Tester"]].filter(([sec]) => !RETIRED.has(sec));
   const actions = [
     { type: "action", id: "cycle-style", name: "Toggle light / dark", desc: "Switch the console between light and dark", action: cycleStyle },
     { type: "action", id: "toggle-dark", name: "Toggle light / dark", desc: "Switch light and dark mode", action: () => { const cur = document.documentElement.getAttribute("data-theme") || "dark"; applyTheme(cur === "dark" ? "light" : "dark"); } },
@@ -3006,7 +3004,7 @@ onAuthStateChanged(auth, async (user) => {
   const udoc = await getDoc(doc(db, "users", user.uid)).catch(() => null);
   // Terms are versioned: bumping TOS_VERSION asks every account to accept the new text,
   // including accounts that accepted an earlier version (they also see what changed).
-  const TOS_VERSION = "2026-12-04";
+  const TOS_VERSION = "2026-12-05";
   const ud = udoc && udoc.exists() ? udoc.data() : {};
   const tosAccepted = !!ud.tosAccepted && ud.tosVersion === TOS_VERSION;
   const tosReturning = !!ud.tosAccepted && !tosAccepted;
@@ -3017,10 +3015,10 @@ onAuthStateChanged(auth, async (user) => {
         <h1>${tosReturning ? "We updated our Terms of Service" : "Terms of Service"}</h1>
         <p class="tos-sub">${tosReturning ? "Please review the changes and accept to keep using Darknode." : "Please read and accept before continuing."}</p>
         ${tosReturning ? `<div class="tos-update">
-          <strong>What changed (December 4, 2026)</strong>
+          <strong>What changed (December 5, 2026)</strong>
           <ul>
-            <li>Tools that send many requests to a target (API Fuzzer runs, the Subdomain Enum wordlist) now run only on your own computer or on a domain you have proven you control with a DNS TXT record or a file on the site, and so do the website monitor's /.git and /.env checks. IP addresses cannot be proven. We store the verified domains and when they were proven; remove them under Settings, Data (Sections 1 and 14).</li>
-            <li>The AI assistant is now set up for defence: it helps secure, detect and respond, and declines to write exploits, malware or intrusion steps (Section 8).</li>
+            <li>Darknode is for defending systems you own or are authorized to protect. Sections 1, 7, 10 and 13 and the Acceptable Use Policy now say so, without the earlier testing wording.</li>
+            <li>Section 1 now says plainly what the ownership check covers: Darknode refuses to point its own scanning tools at targets you have not proven and keeps a record of the scans they run. It cannot stop other programs, scripts or AI agents you run on your own computer. Single header requests and certificate checks are not gated.</li>
           </ul></div>` : ""}
         <div class="tos-box" id="tosBox" tabindex="0">
           ${TOS_HTML}

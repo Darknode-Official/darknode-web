@@ -4528,7 +4528,7 @@ html[data-style=dark].crt body::after {
    --------------------------------------------------------------------------- */
 [data-style=pro] [class$="-header"] { padding-left: 24px !important; padding-right: 24px !important; }
 
-/* --- AEGIS (.ag-*) --- */
+/* --- CITADEL library panels (.ag-*, moved from AEGIS) --- */
 [data-style=pro] .ag-wrap { background: #f8fafc !important; color: #0f172a !important; }
 [data-style=pro] .ag-header { background: #fff !important; border-bottom: 1px solid #e2e8f0 !important; }
 [data-style=pro] .ag-tabs { border-bottom: 1px solid #e2e8f0 !important; }

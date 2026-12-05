@@ -277,7 +277,7 @@ const CLI_DOCS = [
     what: "Install the CLI globally via npm. Works on Linux, Windows, macOS — anywhere Node runs. Adds both <code>darknode</code> and <code>nexus</code> to your PATH automatically.",
     best: "you already have Node 18+ and want a one-command install that's easy to update.",
     req: "Node.js 18 or newer, npm.",
-    steps: [ { t: "Install globally:", cmd: `npm install -g darknode-cli` }, { t: "Run the AI coder:", cmd: `nexus` }, { t: "Run HYDRA pentest engine:", cmd: `darknode /pentest <target>` } ],
+    steps: [ { t: "Install globally:", cmd: `npm install -g darknode-cli` }, { t: "Run the AI coder:", cmd: `nexus` } ],
     note: "Update anytime with <code>npm update -g darknode-cli</code>." },
   { title: "Nexus / CLI — from source (git clone)", os: "Any", fmt: "~300 KB + Node",
     what: "Run the CLI straight from source with Node. Tiny footprint, and <code>git pull</code> keeps it current.",

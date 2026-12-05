@@ -73,7 +73,7 @@ function renderSection(id) {
 git clone https://github.com/Darknode-Official/darknode-cli
 cd darknode-cli &amp;&amp; node darknode.js nexus   # launch the AI coding agent
 node darknode.js nexus init                 # optional: scaffold .nexus/ project context</code></pre>
-      <p style="color:var(--mut,#94a3b8);margin-top:16px">The desktop app and CLI use only systems you own or are authorized to test.</p>`;
+      <p style="color:var(--mut,#94a3b8);margin-top:16px">The desktop app and CLI are for defending systems you own or are authorized to protect.</p>`;
 
     case 'nexus': return `
       <p style="color:var(--mut,#94a3b8);margin-bottom:16px">Nexus is a terminal coding agent that drives six engines (Claude Code, Gemini, Codex, OpenCode, Aider and local Ollama) behind one set of commands, with the same cost tracking, checkpoints and safety checks on each. These are the commands most worth knowing:</p>
@@ -134,7 +134,7 @@ node darknode.js nexus init                 # optional: scaffold .nexus/ project
       <p style="color:var(--mut,#94a3b8);margin-bottom:16px;font-size:.9rem">These terms govern your use of the Darknode suite (the "Software" and "Services"). By using them you agree to them.</p>
       <ol class="dc-ol" style="font-size:.9rem">
         <li><strong>License to use.</strong> The Software is provided as-is; all rights are reserved by the author.</li>
-        <li><strong>Authorized use only.</strong> You will use the security tooling exclusively against systems you own or are explicitly authorized in writing to test. You are solely responsible for compliance with all applicable laws.</li>
+        <li><strong>Defensive use only.</strong> You will use the security tooling exclusively on systems you own or are explicitly authorized in writing to protect. You are solely responsible for compliance with all applicable laws.</li>
         <li><strong>No guarantee of detection or compliance.</strong> The analysis tools identify some potential issues; they do not and cannot find every vulnerability, misconfiguration, or error, and may produce false positives and false negatives. A clean or passing result is not a certification, warranty, or representation that your code, systems, or data are secure, correct, or compliant. The tools aid — they never replace — qualified human review, professional penetration testing, and independent audit.</li>
         <li><strong>No professional advice.</strong> Nothing we provide — findings, scores, mappings, analyses, or recommendations — is legal, accounting, tax, financial, audit, or other professional advice, or a certification of compliance. Obtain independent professional advice before relying on any output. You are solely responsible for the security and correctness of your own systems and data and for any decision made in reliance on a result.</li>
         <li><strong>No warranty.</strong> The Software and Services are provided "as is" and "as available", without warranty of any kind, express or implied, including merchantability, fitness for a particular purpose, accuracy, completeness, and non-infringement. Automated agents can make mistakes; review their output.</li>
@@ -170,11 +170,12 @@ node darknode.js nexus init                 # optional: scaffold .nexus/ project
     case 'aup': return `
       <p style="color:var(--mut,#94a3b8);margin-bottom:16px;font-size:.9rem">You agree <strong>not</strong> to use Darknode to:</p>
       <ul class="dc-ul" style="font-size:.9rem">
-        <li>Access, scan, exploit or disrupt systems you do not own or lack written authorization to test. This includes the web-security toolkit (API and WebSocket testers, fuzzers, header and CORS checks). Tools that send many requests (API Fuzzer runs, the Subdomain Enum wordlist) also need a proof of ownership: a DNS TXT record or a file on the site.</li>
+        <li>Access, scan, exploit or disrupt systems you do not own or are not authorized to protect. This includes the web-security toolkit (API and WebSocket testers, fuzzers, header and CORS checks). Tools that send many requests (API Fuzzer runs, the Subdomain Enum wordlist) also need a proof of ownership: a DNS TXT record or a file on the site.</li>
         <li>Develop or distribute malware for malicious use, conduct denial-of-service attacks, or target individuals.</li>
         <li>Exfiltrate data, evade detection for unlawful purposes, or violate any law or third-party rights.</li>
       </ul>
-      <p style="color:var(--mut,#94a3b8);margin-top:16px;font-size:.9rem">Darknode is intended for defending systems you own or are responsible for: hardening, detection, monitoring, incident response and authorized security review. Misuse is your responsibility. The full list of prohibited activities is in Section 11 of the Terms of Service, which governs if the two differ.</p>
+      <p style="color:var(--mut,#94a3b8);margin-top:16px;font-size:.9rem">Darknode is for defending systems you own or are authorized to protect: hardening, detection, monitoring and incident response. Misuse is your responsibility.</p>
+      <p style="color:var(--mut,#94a3b8);margin-top:12px;font-size:.9rem"><strong>What the gate covers.</strong> Darknode refuses to point its own scanning tools at targets you have not proven, and keeps a record of the scans they run (a scan log on your computer for the CLI and desktop app; monitor run history on the website). It cannot stop other programs, scripts, aliases or AI agents you run on your own computer. A single header request or certificate check is ordinary web traffic and is not gated. The full list of prohibited activities is in Section 11 of the Terms of Service, which governs if the two differ.</p>
       <h4 id="report-security" style="margin:20px 0 6px;font-size:1rem">Reporting a security issue in Darknode</h4>
       <p style="color:var(--mut,#94a3b8);font-size:.9rem">Email <strong>security@darknode.ai</strong> with the details and the steps to reproduce. Please do not open a public issue or share the details until it is fixed.</p>`;
 
@@ -185,7 +186,7 @@ node darknode.js nexus init                 # optional: scaffold .nexus/ project
       <div style="display:flex;flex-direction:column;gap:14px">
         ${CHANGELOG.map(([v, d]) => '<div class="dc-card" style="padding:16px"><span style="display:inline-block;background:var(--acc,#00aaff);color:#fff;padding:2px 10px;border-radius:4px;font-size:.8rem;font-weight:700;margin-bottom:8px">' + esc(v) + '</span><p style="color:var(--mut,#94a3b8);margin:0;font-size:.9rem;line-height:1.6">' + esc(d) + '</p></div>').join("")}
       </div>
-      <p style="color:var(--mut,#64748b);font-size:.8rem;margin-top:16px">Use only on systems you are authorized to test.</p>`;
+      <p style="color:var(--mut,#64748b);font-size:.8rem;margin-top:16px">For defending systems you own or are authorized to protect.</p>`;
 
     default: return '<p style="color:var(--mut,#94a3b8)">Section not found.</p>';
   }
