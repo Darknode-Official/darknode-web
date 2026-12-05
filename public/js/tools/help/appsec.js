@@ -87,11 +87,6 @@ export const HELP = {
     when: "You are testing or building signed requests (such as a webhook signature) and need to compute the expected value.",
     example: { algo: "SHA-256", key: "example-secret", msg: "payload to sign" },
   },
-  "sx-default-creds": {
-    what: "Searches a built-in list of well-known factory default usernames and passwords for devices and software.",
-    when: "You are auditing your own or an authorised client's devices to check whether default logins were left unchanged. Authorised use only.",
-    example: { q: "router" },
-  },
   "sx-headers-checklist": {
     what: "You paste a server's raw HTTP response headers and it lists which recommended security headers are missing.",
     when: "You want to quickly see what security headers a site is not sending.",

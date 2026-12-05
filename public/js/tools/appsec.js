@@ -420,29 +420,6 @@ export const TOOLS = [
       return await H.hmac(v.algo, v.key, v.msg);
     } },
 
-  // 25
-  { id: "sx-default-creds", name: "Default Credentials Lookup", cat: "appsec", desc: "Search a built-in list of well-known vendor/device default credentials (for authorized audits).", tags: ["default", "credentials", "vendor", "audit"],
-    inputs: [{ k: "q", label: "Search vendor/device", type: "text", placeholder: "cisco, tomcat, router..." }],
-    run(v) {
-      const list = [
-        ["Cisco (IOS)", "cisco", "cisco"], ["Cisco (enable)", "-", "cisco"], ["D-Link router", "admin", "(blank)"],
-        ["Netgear router", "admin", "password"], ["Linksys router", "admin", "admin"], ["TP-Link router", "admin", "admin"],
-        ["Ubiquiti UniFi", "ubnt", "ubnt"], ["MikroTik RouterOS", "admin", "(blank)"], ["pfSense", "admin", "pfsense"],
-        ["Apache Tomcat manager", "tomcat", "tomcat"], ["Apache Tomcat", "admin", "admin"], ["Jenkins", "admin", "admin"],
-        ["MySQL", "root", "(blank)"], ["PostgreSQL", "postgres", "postgres"], ["MongoDB", "(none)", "(none - open)"],
-        ["Redis", "(none)", "(none - open)"], ["Oracle DB", "system", "manager"], ["MSSQL", "sa", "(blank)"],
-        ["Grafana", "admin", "admin"], ["Kibana/Elastic", "elastic", "changeme"], ["RabbitMQ", "guest", "guest"],
-        ["phpMyAdmin", "root", "(blank)"], ["Webmin", "admin", "admin"], ["Zabbix", "Admin", "zabbix"],
-        ["Nagios", "nagiosadmin", "nagios"], ["Tomcat host-manager", "admin", "changethis"], ["Splunk", "admin", "changeme"],
-        ["VMware ESXi", "root", "(set at install)"], ["Raspberry Pi (old)", "pi", "raspberry"], ["Zyxel router", "admin", "1234"],
-        ["Axis IP camera", "root", "pass"], ["Hikvision camera", "admin", "12345"],
-      ];
-      const q = S(v.q).trim().toLowerCase();
-      const rows = q ? list.filter((r) => r[0].toLowerCase().includes(q)) : list;
-      if (!rows.length) return `No match for "${v.q}". Showing all is possible by clearing the search.`;
-      return rows.map((r) => `${r[0].padEnd(26)}  user=${r[1]}  pass=${r[2]}`).join("\n") + "\n\n(For authorized audits only — change all defaults.)";
-    } },
-
   // 26
   { id: "sx-headers-checklist", name: "Security Headers Checklist", cat: "appsec", desc: "Paste raw response headers to see which recommended security headers are missing.", tags: ["headers", "http", "hardening", "csp"],
     inputs: [{ k: "hdr", label: "Raw response headers", type: "textarea", rows: 8, placeholder: "content-type: text/html\nx-frame-options: DENY\n..." }],

@@ -16,20 +16,20 @@ const G = (id, name, color, items) => ({ id, name, color, items: items.map(([sec
 // routing, favorites, recents and global search keep working unchanged.
 export const NAV = [
   // Flagship dashboards and command centers — the marquee tools, reachable at the top.
-  G("flagships", "Command Centers", "blue", [["vanguard","Attack Surface Scanner"],["hydra","Attack Path Simulator"],["aegis","Operations Center"],["phantom","Network Traffic Analyzer","live"],["citadel","SOC Console","live"],["oracle","Threat Intel Workbench","live"],["spectre","Cloud Posture Manager","live"],["crucible","Cyber Exercise Range","live"],["navarch","Maritime Cyber Defense","live"],["threatforest","Attack Tree Builder","live"],["secdash","Security Dashboard"]]),
+  G("flagships", "Command Centers", "blue", [["aegis","Operations Center"],["phantom","Network Traffic Analyzer","live"],["citadel","SOC Console","live"],["oracle","Threat Intel Workbench","live"],["spectre","Cloud Posture Manager","live"],["crucible","Cyber Exercise Range","live"],["navarch","Maritime Cyber Defense","live"],["threatforest","Attack Tree Builder","live"],["secdash","Security Dashboard"]]),
   // Protect the money: cyber-financial fusion — ledger-integrity screens + intrusion correlation.
   // Find things: reconnaissance + OSINT (formerly Reconnaissance and OSINT).
-  G("reconosint", "Recon & OSINT", "cyan", [["addressintel","Address Intel"],["asnexplorer","ASN Explorer"],["dns","DNS Toolkit"],["ghdb","Google Dorking"],["netmap","Network Mapper"],["reconplanner","Recon Planner"],["subdomains","Subdomain Enum"],["tools","Scanner Suite"],["wayback","Wayback Machine"],["corstester","CORS Tester"],["favicon","Favicon Hasher"],["headeranalyzer","Header Analyzer"],["osint","OSINT Dashboard"],["techfingerprint","Tech Fingerprint"],["dossier","Target Dossier","new"],["emailauth","Email Auth Analyzer","new"],["cookieinspect","Cookie Security Analyzer","new"],["posture","Posture Scorecard","new"]]),
+  G("reconosint", "Recon & OSINT", "cyan", [["addressintel","Address Intel"],["asnexplorer","ASN Explorer"],["dns","DNS Toolkit"],["netmap","Network Mapper"],["reconplanner","Recon Planner"],["subdomains","Subdomain Enum"],["tools","Scanner Suite"],["wayback","Wayback Machine"],["corstester","CORS Tester"],["favicon","Favicon Hasher"],["headeranalyzer","Header Analyzer"],["osint","OSINT Dashboard"],["techfingerprint","Tech Fingerprint"],["dossier","Target Dossier","new"],["emailauth","Email Auth Analyzer","new"],["cookieinspect","Cookie Security Analyzer","new"],["posture","Posture Scorecard","new"]]),
   // Know the threats: threat intelligence + vulnerability management.
   G("threatintel", "Threat Intel & Vulns", "orange", [["codescan","Code Scanner","new"],["iacscan","IaC Scanner"],["breachlookup","Breach Lookup"],["cvesearch","CVE Search"],["vulnimport","Vulnerability Import"],["cvetimeline","CVE Timeline"],["darknetradar","Darknet Radar"],["vulndb","Vulnerability DB"],["supplychain","Supply Chain"],["cvsscalc","CVSS Scoring","new"]]),
-  // Attack side: offensive tooling, hands-on labs, and the crypto/encoding toolkit.
-  G("offensive", "Security Testing", "red", [["attacksim","Threat Simulator"],["cracklab","Password Security Lab"],["exploitdb","Exploit Search Launcher"],["exploitdev","Security Research Lab"],["packetcraft","Packet Crafter"],["payloads","Test Script Forge"],["payloadgen","Test Script Generator"],["pentestconsole","Security Assessment"],["privesc","Privilege Analysis"],["reverseshell","Remote Access Testing"],["firewall","Firewall Rules"],["wirelesslab","Wireless Lab"],["xsslab","Web Security Lab"],["socialeng","Social Engineering"],["credaudit","Credential Auditor"],["cryptotools","Crypto Toolkit"],["cspevaluator","CSP Evaluator"],["encoding","Encoding Suite"],["hashsuite","Hash Suite"],["regexlab","Regex Lab"],["urldissect","URL Dissector"],["payloadstudio","Payload Studio","new"]]),
+  // Testing side: exploit search, credential and firewall checks, and the crypto/encoding toolkit.
+  G("offensive", "Security Testing", "red", [["exploitdb","Exploit Search Launcher"],["firewall","Firewall Rules"],["credaudit","Credential Auditor"],["cryptotools","Crypto Toolkit"],["cspevaluator","CSP Evaluator"],["encoding","Encoding Suite"],["hashsuite","Hash Suite"],["regexlab","Regex Lab"],["urldissect","URL Dissector"]]),
   // Defend side: blue team, SOC/security operations, and network analysis.
   G("defense", "Defense & Network Ops", "green", [["adversary","AI Defense Planner"],["deception","Deception Architect"],["huntlab","Threat Hunt Lab"],["identitymatrix","Identity Matrix"],["incidents","Incident Tracker"],["mobilesec","Mobile Security"],["threatmodel","Threat Modeler"],["adversaryplaybook","Adversary Playbook"],["apifuzzer","API Fuzzer"],["apitester","API Tester"],["incidentcost","Incident Cost Calc"],["networkscanner","Network Scanner"],["networktools","Network Tools"],["packetanalyzer","Packet Analyzer"],["sslinspector","SSL Inspector"],["websockettester","WebSocket Tester"],["sigma","Sigma Rule Builder","new"],["iocenrich","IOC Enrichment","new"],["dlp","Data Protection Scanner","new"],["tlsfleet","Certificate Monitor","new"]]),
   // After the fact: forensics, malware analysis, and investigation workspaces.
   G("forensics", "Forensics & Malware", "purple", [["binanalyze","Binary Analyzer"],["forensicstoolkit","Forensics Toolkit"],["ftimeline","Forensic Timeline"],["loganalyze","Log Analyzer"],["loghunt","Log Threat Hunter"],["memforensics","Memory Forensics"],["stego","Steganography"],["malclass","Threat Classifier"],["investigation","Investigation Workspace"],["secgraph","Security Graph"],["yarabuilder","YARA Rule Builder","new"],["phishtriage","Phishing & URL Triage","new"]]),
   // AI and automation.
-  G("ai", "Darknode AI", "violet", [["ai","AI Chat"],["math","Math Solver"],["coder","Nexus Agent","ai"],["dataviz","Data Visualization"],["engines","Security Engines"],["report","Report Generator"]]),
+  G("ai", "Darknode AI", "violet", [["ai","AI Chat"],["math","Math Solver"],["coder","Nexus Agent","ai"],["dataviz","Data Visualization"],["report","Report Generator"]]),
   // Learn & practice: training hub, ranges, references, and practice VMs.
   G("learn", "Learn & Practice", "emerald", [["beta","Beta Lab","beta"],["engine","Deterministic Intelligence","new"],["learndo","Learn & Do Hub"],["learn","Learn Hub"],["cyberrange","Cyber Range"],["secquiz","Skill Assessments"],["targets","Practice Targets"],["cheats","Cheat Sheets"],["refs","Reference Library"],["snippets","Snippet Vault"],["toolbox","Toolbox"],["vmlab","VM Lab"]]),
   // Labs: experimental, opt-in builds that run real cryptography in your browser.
@@ -46,13 +46,12 @@ for (const [cat, meta] of Object.entries(TOOL_CATS)) {
   if (items.length) NAV.push(G(`tg-${cat}`, meta.name, meta.color, items));
 }
 
-// Retired from the catalog: offensive novelty tools with no defensive value for a
-// company (search-dork launchers, shell/payload generators, pretext templates, and
-// duplicate cheat sheets). The modules stay on disk so old links still route, but
-// nothing in the menus, directory or search points at them any more.
-export const RETIRED = new Set(["prometheus", "sentineleye", "ghdb", "reverseshell", "socialeng", "payloads", "payloadgen", "payloadstudio", "vulndb",
-  ...["w-revshell", "w-bindshell", "w-msfvenom", "w-google-dork", "w-xss-payload-gen", "w-wordlist-mangler",
-    "sx-xss-mutator", "sx-unicode-bypass", "leetspeak", "sx-xss-cheatsheet", "sx-ua-list", "sx-path-wordlist"].map((id) => "tool-" + id)]);
+// Retired from the catalog: tools with no defensive value for a company and duplicate
+// cheat sheets. The modules stay on disk so old links still route, but nothing in the
+// menus, directory or search points at them any more. (The offensive pages and
+// generators were deleted outright, so they are no longer listed here.)
+export const RETIRED = new Set(["prometheus", "sentineleye", "vulndb",
+  ...["sx-xss-mutator", "sx-unicode-bypass", "leetspeak", "sx-xss-cheatsheet", "sx-ua-list", "sx-path-wordlist"].map((id) => "tool-" + id)]);
 for (const g of NAV) g.items = g.items.filter((i) => !RETIRED.has(i.sec));
 
 // Section directory for the Darknode Assistant (darknode-chat.js), so "open citadel"
