@@ -9,6 +9,7 @@
 import { verifyIdToken } from "./vault-auth.js";
 import { isSuspended } from "./gate.js";
 import { takeQuota } from "./quota.js";
+import { scanLogOp } from "./scan-log.js";
 
 // auth: "none" (anyone, the token is not even read), "user" (Firebase ID token),
 // "key" (a dk_ workspace API key; the IngestDO verifies the hash and its scopes).
@@ -164,7 +165,7 @@ export const ipCeiling = (ip, limiter = local) => limiter.take("ceil:" + ip, LIM
 // One instance per principal. State lives in memory only: a sliding window does not
 // need to survive eviction, and skipping storage keeps each check a single cheap call.
 // The /quota path is the exception: daily message counts (quota.js) are kept in this
-// object's storage, since they must outlast an eviction.
+// object's storage, since they must outlast an eviction. So is /scanlog (scan-log.js).
 export class RateLimiterDO {
   constructor(state) { this.limiter = new WindowLimiter(1); this.storage = state && state.storage; }
   async fetch(request) {
@@ -174,6 +175,14 @@ export class RateLimiterDO {
       const lim = Math.max(1, Math.min(100000, parseInt(u.searchParams.get("limit"), 10) || 1));
       const out = await takeQuota(this.storage, day, lim, u.searchParams.get("refund") === "1");
       return new Response(JSON.stringify(out), { headers: { "Content-Type": "application/json" } });
+    }
+    // The scan log (scan-log.js) also keeps its rows here, in one object per account.
+    // Only the Worker builds this URL, with a fixed op.
+    if (u.pathname === "/scanlog") {
+      let entry = {};
+      if (request.method === "POST") { try { entry = JSON.parse((await request.text()).slice(0, 4096)) || {}; } catch (_) {} }
+      const out = await scanLogOp(this.storage, u.searchParams.get("op"), entry);
+      return new Response(JSON.stringify(out), { status: out.error ? 400 : 200, headers: { "Content-Type": "application/json" } });
     }
     const limit = Math.max(1, Math.min(10000, parseInt(u.searchParams.get("limit"), 10) || LIMITS.user));
     const wait = this.limiter.take("p", limit);

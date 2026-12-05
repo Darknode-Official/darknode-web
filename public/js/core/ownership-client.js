@@ -39,6 +39,8 @@ export async function checkTarget(target) {
 export const verifyDomain = (domain) => call("verify", { domain });
 export const listVerified = () => call("list");
 export const removeVerified = (domain) => call("remove", { domain });
+// The account's scan log: checks made through the fetch proxy, newest first (worker/scan-log.js).
+export const scanLog = () => call("scanlog");
 
 // Render the refusal with both ways to prove ownership and a "Check again" button.
 // onVerified() runs once the proof is found.
