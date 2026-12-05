@@ -1,8 +1,8 @@
 // Darknode is for defending systems you own or are authorized to protect. Attack tools, attack
 // pages and the old Darknode OS pages were removed from the product; this keeps them from coming
 // back. It checks the toolkit catalog, the provisioning script, the product pages that list
-// tools or downloads, the Learn Hub paths and the CITADEL tab labels, and that the removed
-// attack modules stay deleted.
+// tools or downloads, the Learn Hub paths and reworked topics, the CITADEL tab labels, and that
+// the removed attack modules and data files stay deleted.
 import { test, group, assert } from "../harness.mjs";
 import { readFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -105,6 +105,63 @@ group("defensive-only: removed attack content stays removed", () => {
     ]) assert.notOk(existsSync(join(ROOT, f)), f + " is back");
     const fb = read("firebase.json");
     assert.notOk(/darknode-os|"\^\/\(\?:[^"]*\bvmlab\b/.test(fb), "firebase.json still routes a removed page");
+  });
+
+  test("the attack data files in public/data stay deleted and unloaded", () => {
+    const files = [
+      "binary-exploitation.js", "cheatsheets.js", "cheatsheets-mega.js", "cloud-pentesting-db.js",
+      "default-creds-full.js", "exploit-payloads.js", "exploit-techniques.js", "payload-encyclopedia.js",
+      "payloads.js", "pentest-cheatsheets-db.js", "pentest-methodology.js", "web-app-pentesting.js",
+      "web-payloads-db.js",
+    ];
+    for (const f of files) assert.notOk(existsSync(join(ROOT, "public/data", f)), "public/data/" + f + " is back");
+    const fb = read("firebase.json"), idx = read("public/index.html");
+    for (const f of files) assert.notOk(fb.includes(f) || idx.includes(f), f + " is referenced again");
+  });
+
+  test("the cheat sheets have no reverse-shell or TTY-upgrade entries", () => {
+    const src = read("public/js/cyber.js");
+    assert.notOk(/id:"revshell"|id:"tty"|revshells\.com|Upgrade shell \(TTY\)/.test(src), "reverse-shell cheat sheet is back in cyber.js");
+  });
+
+  test("Learn Hub paths use the defensive names", () => {
+    const src = read("public/js/learn-hub.js");
+    const paths = src.slice(src.indexOf("const PATHS=["), src.indexOf("];", src.indexOf("const PATHS=[")));
+    for (const name of ["Web App Defender", "Network Defender", "Privilege Hardening", "Cloud Security", "Applied Cryptography"])
+      assert.ok(paths.includes("name:'" + name + "'"), name + " path present");
+    assert.notOk(/Web Hacker|Network Ninja|Privilege Escalation Pro|Cloud Hunter|Crypto Breaker|'web-hacker'|'network-ninja'|'privesc-pro'|'cloud-hunter'|'crypto-breaker'/.test(paths), "an old offensive path name is back");
+  });
+
+  // Exploitation and Post-Exploitation topics already reworked to how it works / how to detect it /
+  // how to prevent it. Each batch adds its ids here.
+  const REWORKED = [
+    "bof-intro", "stack-bof", "heap-bof", "rop", "fmt-str", "shellcode", "msf-basics", "msf-payloads",
+    "rev-shell", "bind-shell", "web-shell", "payload-craft", "av-evasion", "exploit-dev", "fuzz-basics",
+    "persist-lin", "persist-win", "lat-move", "mimikatz", "pth", "ptt", "kerb-roast", "golden-tkt",
+    "silver-tkt", "dcsync",
+  ];
+  // Attack commands and payload fragments that must not appear in a reworked topic.
+  const ATTACK_CODE = /msfconsole|msfvenom|use exploit\/|set payload|set lhost|\bnc(at)?\s+(-\w+\s+)*-e\b|bash -i\s*>&|\/dev\/tcp\/|pty\.spawn|sekurlsa|lsadump::|kerberos::|Invoke-Mimikatz|GetUserSPNs|secretsdump|psexec\.py|hashcat\s+-m|john\s+--|rubeus|\\x[0-9a-f]{2}\\x[0-9a-f]{2}|%n%n|AAAA+|\bp64\(|pattern_(create|offset)|backdoor\.exe|\/tmp\/shell\.sh|reg add .{0,60}Run\b|schtasks \/create/i;
+
+  test("reworked Learn Hub topics teach detection and prevention, with no attack steps", () => {
+    const topics = JSON.parse(read("public/data/topics.json"));
+    const byId = new Map(topics.map((t) => [t.id, t]));
+    const bad = [];
+    for (const id of REWORKED) {
+      const t = byId.get(id);
+      if (!t) { bad.push(id + ": missing"); continue; }
+      const labels = t.sections.filter((s) => s.type === "text").map((s) => s.label);
+      for (const want of ["How it works", "How to detect it", "How to prevent it"])
+        if (!labels.includes(want)) bad.push(id + ": no '" + want + "' section");
+      if (t.sections.filter((s) => s.type === "quiz").length < 5) bad.push(id + ": fewer than 5 quiz items");
+      const body = [t.title, t.intro, ...t.sections.flatMap((s) => [s.label, s.content, s.q, ...(s.opts || [])])].filter(Boolean).join("\n");
+      const m = body.match(ATTACK_CODE);
+      if (m) bad.push(id + ": attack content " + JSON.stringify(m[0]));
+    }
+    assert.deepEqual(bad, [], "reworked topics:\n  " + bad.join("\n  "));
+    const oldTitles = ["Metasploit Basics", "MSF Payloads", "Reverse Shell Techniques", "Web Shell Deployment", "Payload Crafting", "AV Evasion", "Mimikatz Credentials", "DCSync Attack", "Kerberoasting Detail", "Exploit Development", "ROP Chains", "Heap Exploitation"];
+    const back = topics.filter((t) => REWORKED.includes(t.id) && oldTitles.includes(t.title)).map((t) => t.id + " " + t.title);
+    assert.deepEqual(back, [], "an old attack topic title is back");
   });
 
   test("the Deck nav and the console sections list no removed page", () => {
