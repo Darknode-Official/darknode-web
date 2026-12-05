@@ -3018,6 +3018,7 @@ onAuthStateChanged(auth, async (user) => {
             <li>Section 1 now says plainly what the ownership check covers: Darknode refuses to point its own scanning tools at targets you have not proven and keeps a record of the scans they run. It cannot stop other programs, scripts or AI agents you run on your own computer. Single header requests and certificate checks are not gated.</li>
             <li>Darknode OS is no longer part of the Platform, so the Terms no longer list it. It is a separate project with its own license.</li>
             <li>Deck tools that read web pages through our edge proxy now need you to be signed in, except for a site's home page, security.txt, robots.txt and public data sources. Paths that look for exposed files, and reading more than a daily limit of pages from one site, need a verified domain. We keep a daily count of pages per site for that limit (Sections 1 and 14).</li>
+            <li>Those proxy requests now go in a scan log on your account, kept 30 days: the site, the path, the kind of check and whether it was allowed. See it under Settings, Data, Scan log (Section 14).</li>
           </ul></div>` : ""}
         <div class="tos-box" id="tosBox" tabindex="0">
           ${TOS_HTML}

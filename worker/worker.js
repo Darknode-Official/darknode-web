@@ -28,6 +28,7 @@ import { handleIntel } from "./intel.js";
 import { matchRoute, authenticate, authorize, attachPrincipal, rateCheck, ipCeiling, requestId, withHeaders } from "./auth.js";
 import { GEMINI_MODELS, CLAUDE_PLAN, userTier, planDenied } from "./plan.js";
 import { chargeQuota, refundQuota, quotaMessage, takeDaily } from "./quota.js";
+import { logScan } from "./scan-log.js";
 import { handleDigest, handleUnsubscribe, runDigest } from "./digest.js";
 import { handleAdminUsers } from "./admin-users.js";
 import { runJob } from "./cron-log.js";
@@ -292,6 +293,8 @@ async function handleFetch(request, env = {}) {
     const d = await decideFetch({ url: u0t, method, signedIn: !!user,
       owned: (host) => ownedBy(env, user.uid)(host),
       spend: async (site) => { const q = await takeDaily(env, "fetch:" + user.uid + ":" + site, PAGE_BUDGET); return !q || q.ok !== false; } });
+    // Every signed-in request that is not a passive read goes in the account's scan log.
+    if (user && d.kind) await logScan(env, user.uid, { host: u0t.hostname, kind: d.kind, decision: d.allow ? "allowed" : "refused", method, path: u0t.pathname });
     if (!d.allow) return json({ error: d.error, code: d.code, ...(d.host ? { host: d.host } : {}) }, d.status);
   }
   ua = ua ? ua.slice(0, 256).replace(/[\r\n]/g, "") : "";
