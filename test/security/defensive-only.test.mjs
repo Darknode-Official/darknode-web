@@ -156,8 +156,8 @@ group("defensive-only: removed attack content stays removed", () => {
     assert.notOk(/Web Hacker|Network Ninja|Privilege Escalation Pro|Cloud Hunter|Crypto Breaker|'web-hacker'|'network-ninja'|'privesc-pro'|'cloud-hunter'|'crypto-breaker'/.test(paths), "an old offensive path name is back");
   });
 
-  // The Attack Techniques & Detection and Post-Compromise Detection categories (formerly
-  // Exploitation and Post-Exploitation), reworked to how it works / how to detect it /
+  // The Attack Techniques & Detection, Post-Compromise Detection and Privilege Hardening & Detection
+  // categories (formerly Exploitation, Post-Exploitation and Privilege Escalation), reworked to how it works / how to detect it /
   // how to prevent it, one topic per subject (duplicates folded in and deleted). Every topic in those
   // categories must be listed here, so a re-added attack topic or duplicate fails.
   const REWORKED = [
@@ -178,7 +178,17 @@ group("defensive-only: removed attack content stays removed", () => {
     "postexploit-domain-dominance", "post-dpapi-abuse", "post-kerberos-delegation-chain",
     "px-situational-awareness", "px-token-priv", "px-credential-hunting", "px-ad-attacks",
     "px-wmi-exec", "wmi-persistence", "com-hijacking",
+    // Privilege Hardening & Detection (formerly Privilege Escalation)
+    "lin-overview", "lin-suid", "lin-sudo", "lin-cron", "lin-wildcard", "lin-kernel", "lin-path",
+    "lin-cap", "lin-nfs", "lin-docker", "pe-container-escape", "lin-lxd", "lin-writable",
+    "lin-ldpreload", "pe-shared-lib", "pe-systemd", "pe-snap-privesc", "pe-linux-mysql-udf",
+    "pe-network-services", "pe-ssh-keys-found", "pe-pam-backdoor", "pe-logrotate-exploit",
+    "win-overview", "win-token", "win-potato", "win-uac", "win-svc", "unquoted-service-path",
+    "win-dll", "win-reg", "always-install-elevated", "win-schtask", "win-autologon",
+    "privesc-ad-gpo-abuse", "privesc-ad-acl-abuse",
   ];
+  // Categories where every topic must be one of the reworked ones above.
+  const REWORKED_CATS = ["Attack Techniques & Detection", "Post-Compromise Detection", "Privilege Hardening & Detection"];
   // Topics that teach a defender skill rather than an attack, so their section names differ.
   const OWN_SECTIONS = new Set(["methodology-report-writing"]);
   // Attack commands and payload fragments that must not appear in a reworked topic.
@@ -201,8 +211,8 @@ group("defensive-only: removed attack content stays removed", () => {
       if (m) bad.push(id + ": attack content " + JSON.stringify(m[0]));
     }
     assert.deepEqual(bad, [], "reworked topics:\n  " + bad.join("\n  "));
-    const unreviewed = topics.filter((t) => (t.cat === "Attack Techniques & Detection" || t.cat === "Post-Compromise Detection") && !REWORKED.includes(t.id)).map((t) => t.id);
-    assert.deepEqual(unreviewed, [], "a topic in Attack Techniques & Detection or Post-Compromise Detection is not a reworked one (re-added duplicate or new attack topic)");
+    const unreviewed = topics.filter((t) => REWORKED_CATS.includes(t.cat) && !REWORKED.includes(t.id)).map((t) => t.id);
+    assert.deepEqual(unreviewed, [], "a topic in a reworked category is not a reworked one (re-added duplicate or new attack topic)");
     const oldTitles = ["Metasploit Basics", "MSF Payloads", "Reverse Shell Techniques", "Web Shell Deployment", "Payload Crafting", "AV Evasion", "Mimikatz Credentials", "DCSync Attack", "Kerberoasting Detail", "Exploit Development", "ROP Chains", "Heap Exploitation"];
     const back = topics.filter((t) => REWORKED.includes(t.id) && (oldTitles.includes(t.title) || /Exploits\b|Exploitation(?! Frameworks: Detection)|Exploit Development|Playbook|Cheat Sheet|\bRCE\b|Setup$|Hash Capture|Extraction/i.test(t.title))).map((t) => t.id + " " + t.title);
     assert.deepEqual(back, [], "an old attack topic title is back");
