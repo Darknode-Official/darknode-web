@@ -1,52 +1,11 @@
-// Regression tests for the Deck network-tool audit (2026-10-30): packet
-// crafter wire bytes, network mapper CIDR/VLSM/nmap/iptables parsing,
+// Regression tests for the Deck network-tool audit (2026-10-30): network
+// mapper CIDR/VLSM/nmap/iptables parsing,
 // vulnerability DB severity labels, threat-hunt lab helpers.
 
 import { test, assert, group } from "../harness.mjs";
-import * as pc from "../../public/js/packet-crafter.js";
 import * as nm from "../../public/js/network-mapper.js";
 import { VULNS } from "../../public/js/vulnerability-db.js";
 import { isRfc1918, decodeB64 } from "../../public/js/threat-hunt-lab.js";
-
-// Independent RFC 1071 check: folding data that already contains its
-// checksum must give 0xFFFF.
-function fold(bytes) {
-  let s = 0;
-  for (let i = 0; i < bytes.length; i += 2) s += (bytes[i] << 8) | (bytes[i + 1] || 0);
-  while (s > 0xffff) s = (s & 0xffff) + (s >>> 16);
-  return s;
-}
-const quad = (a) => a.split(".").map(Number);
-const ETH = { dst: "ff:ff:ff:ff:ff:ff", src: "00:11:22:33:44:55", type: "0800" };
-const ip4 = (o) => ({ version: 4, ihl: 5, ttl: 64, protocol: 6, src: "192.0.2.1", dst: "192.0.2.2", id: 1, flags: 2, frag_offset: 0, ...o });
-function l4Valid(pkt) {
-  const b = pc.buildPacketBytes(pkt), l4 = b.slice(34);
-  const pseudo = [...quad(pkt.ipv4.src), ...quad(pkt.ipv4.dst), 0, pkt.ipv4.protocol, l4.length >> 8, l4.length & 255];
-  return { b, ipOk: fold(b.slice(14, 34)) === 0xffff, l4Ok: fold(pseudo.concat(l4)) === 0xffff };
-}
-
-group("packet-crafter", () => {
-  test("TCP with odd-length payload: IP + pseudo-header checksums verify", () => {
-    const r = l4Valid({ ethernet: ETH, ipv4: ip4({}), tcp: { src_port: 1, dst_port: 80, seq: 0, ack: 0, offset: 5, flags: 2, window: 512, urg: 0 }, payload: "odd" });
-    assert.ok(r.ipOk && r.l4Ok);
-  });
-  test("UDP with odd-length payload verifies and length field is set", () => {
-    const r = l4Valid({ ethernet: ETH, ipv4: ip4({ protocol: 17 }), udp: { src_port: 5, dst_port: 9 }, payload: "x" });
-    assert.ok(r.ipOk && r.l4Ok);
-    assert.equal((r.b[38] << 8) | r.b[39], 9);
-  });
-  test("TTL 0 and TCP window 0 are emitted, not replaced by defaults", () => {
-    const b = pc.buildPacketBytes({ ethernet: ETH, ipv4: ip4({ ttl: 0 }), tcp: { src_port: 1, dst_port: 2, seq: 0, ack: 0, offset: 5, flags: 0x10, window: 0, urg: 0 } });
-    assert.equal(b[14 + 8], 0);
-    assert.equal((b[34 + 14] << 8) | b[34 + 15], 0);
-  });
-  test("DNS qname with trailing dot has a single root label", () => {
-    assert.deepEqual(pc.domainToBytes("example.com."), pc.domainToBytes("example.com"));
-  });
-  test("payload bytes are UTF-8", () => {
-    assert.deepEqual(pc.stringToBytes("€"), [0xe2, 0x82, 0xac]);
-  });
-});
 
 group("network-mapper", () => {
   test("/0 is honoured, not coerced to /24", () => {

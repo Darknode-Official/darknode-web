@@ -41,7 +41,6 @@ export const ACTIVITIES = [
   { id: "d-education", title: "Read the field guide", desc: "The big picture: how the disciplines fit together.", sec: "education", cat: "start", level: "intro", mins: 6 },
 
   // --- Web & App Security ---
-  { id: "d-xss", title: "Exploit and fix a reflected XSS", desc: "In the Web Security Lab, land a payload then patch it.", sec: "xsslab", cat: "web", level: "core", mins: 20 },
   { id: "d-headers", title: "Grade a site's security headers", desc: "Analyze HSTS, CSP, X-Frame-Options and more.", sec: "headeranalyzer", cat: "web", level: "core", mins: 8 },
   { id: "d-csp", title: "Evaluate a Content-Security-Policy", desc: "Spot the bypasses in a real CSP string.", sec: "cspevaluator", cat: "web", level: "core", mins: 10 },
   { id: "d-jwt", title: "Decode and probe a JWT", desc: "Inspect claims, alg, and common signature mistakes.", sec: "tool-w-jwt-analyzer", cat: "web", level: "core", mins: 8 },
@@ -62,12 +61,7 @@ export const ACTIVITIES = [
   { id: "d-attacksurf", title: "Score a domain's external security posture", desc: "Headers, TLS, email auth and exposure in one scorecard.", sec: "posture", cat: "recon", level: "advanced", mins: 20 },
 
   // --- Offense & Exploitation ---
-  { id: "d-attacksim", title: "Run a threat simulation", desc: "Play out an attack chain step by step.", sec: "attacksim", cat: "offense", level: "core", mins: 20 },
-  { id: "d-pentest", title: "Work a security assessment console", desc: "Structure an engagement from scoping to findings.", sec: "pentestconsole", cat: "offense", level: "advanced", mins: 25 },
-  { id: "d-crack", title: "Test password strength in the lab", desc: "See how fast weak credentials fall.", sec: "cracklab", cat: "offense", level: "core", mins: 12 },
-  { id: "d-privesc", title: "Analyze a privilege-escalation path", desc: "Spot the misconfig that hands over root.", sec: "privesc", cat: "offense", level: "advanced", mins: 15 },
   { id: "d-exploitdb", title: "Search the vulnerability database", desc: "Find known exploits for a product and version.", sec: "exploitdb", cat: "offense", level: "core", mins: 8 },
-  { id: "d-packet", title: "Craft a custom packet", desc: "Hand-build traffic and understand every field.", sec: "packetcraft", cat: "offense", level: "advanced", mins: 15 },
 
   // --- Blue Team & Detection ---
   { id: "d-hunt", title: "Run a threat hunt", desc: "Form a hypothesis and chase it through the data.", sec: "huntlab", cat: "blue", level: "advanced", mins: 25 },

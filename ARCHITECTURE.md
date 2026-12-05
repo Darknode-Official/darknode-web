@@ -3,8 +3,8 @@
 **Darknode Web** is the marketing site **and** the full web console for
 [darknode.ai](https://darknode.ai). Signed-out visitors get a landing page with
 app/CLI/OS downloads; signed-in users get a single-page console: a browser tool
-arsenal (192 tool platforms + 792 Toolbox mini-tools), payload / dork /
-exploit-DB libraries, threat intel and cheat sheets, a built-in AI assistant
+arsenal (192 tool platforms + 792 Toolbox mini-tools), an exploit-DB
+search launcher, threat intel and cheat sheets, a built-in AI assistant
 (hosted free tier or local Ollama), a report generator, a Private-Cloud
 compose generator, the Nexus showcase, docs, and download pages. Aimed at
 authorized pentesters and security learners.
