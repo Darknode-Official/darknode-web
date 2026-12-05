@@ -1,6 +1,7 @@
 // Unit tests for public/js/core/sigma.js — the Sigma-subset detection evaluator.
 import { test, group, assert } from "../harness.mjs";
 import { compileRule, evaluateRule } from "../../public/js/core/sigma.js";
+import { buildYaml, examples } from "../../public/js/sigma-builder.js";
 
 const RULE = (detection, extra = "") => `title: Test rule\nlevel: high\ndetection:\n${detection}\n${extra}`;
 
@@ -150,5 +151,26 @@ group("sigma/wildcards, escapes, exists, unsupported modifiers", () => {
   test("an unimplemented modifier is refused, not evaluated as plain equality", () => {
     const c = compileRule(R("    SrcIp|cidr: 10.0.0.0/8"));
     assert.equal(c.ok, false); assert.ok(/Unsupported field modifier: cidr/.test(c.error));
+  });
+});
+
+// The builder's starter rules, run through the real evaluator: each must catch its event and
+// leave the ordinary one alone.
+group("sigma/starter rules", () => {
+  const CASES = {
+    "Domain Password Data Copied (DCSync)": [{ EventID: 4662, SubjectUserName: "ann", Properties: "{1131f6ad-9c07-11d1-f79f-00c04fc2dcd2}" }, { EventID: 4662, SubjectUserName: "DC01$", Properties: "{1131f6ad-9c07-11d1-f79f-00c04fc2dcd2}" }],
+    "Process Memory Dump with comsvcs.dll": [{ CommandLine: "rundll32 comsvcs.dll, MiniDump 612 out.dmp full" }, { CommandLine: "regsvr32 comsvcs.dll" }],
+    "Microsoft Defender Turned Off": [{ CommandLine: "powershell Set-MpPreference -DisableRealtimeMonitoring $true" }, { CommandLine: "powershell Set-MpPreference -DisableRealtimeMonitoring $false" }],
+    "PowerShell Script Scanning Tampered With": [{ CommandLine: "powershell -c [Ref].Assembly.GetType('x.AmsiUtils')" }, { CommandLine: "powershell Get-Service" }],
+    "WMI Event Subscription Created": [{ EventID: 20 }, { EventID: 1 }],
+  };
+  const list = examples();
+  for (const [name, [bad, fine]] of Object.entries(CASES)) test(name, () => {
+    const ex = list.find((e) => e.name === name);
+    assert.ok(ex, "missing starter rule");
+    const yaml = buildYaml(ex.state);
+    assert.equal(compileRule(yaml).ok, true);
+    assert.equal(evaluateRule(yaml, [bad]).matches.length, 1);
+    assert.equal(evaluateRule(yaml, [fine]).matches.length, 0);
   });
 });
