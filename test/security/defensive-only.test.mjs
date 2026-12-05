@@ -112,7 +112,8 @@ group("defensive-only: removed attack content stays removed", () => {
       "binary-exploitation.js", "cheatsheets.js", "cheatsheets-mega.js", "cloud-pentesting-db.js",
       "default-creds-full.js", "exploit-payloads.js", "exploit-techniques.js", "payload-encyclopedia.js",
       "payloads.js", "pentest-cheatsheets-db.js", "pentest-methodology.js", "web-app-pentesting.js",
-      "web-payloads-db.js",
+      "web-payloads-db.js", "attack-commands.js", "attack-commands-db.js", "red-team-playbooks.js",
+      "attack-surface-db.js", "google-dorks-full.js",
     ];
     for (const f of files) assert.notOk(existsSync(join(ROOT, "public/data", f)), "public/data/" + f + " is back");
     const fb = read("firebase.json"), idx = read("public/index.html");
@@ -155,7 +156,8 @@ group("defensive-only: removed attack content stays removed", () => {
     assert.notOk(/Web Hacker|Network Ninja|Privilege Escalation Pro|Cloud Hunter|Crypto Breaker|'web-hacker'|'network-ninja'|'privesc-pro'|'cloud-hunter'|'crypto-breaker'/.test(paths), "an old offensive path name is back");
   });
 
-  // The Exploitation and Post-Exploitation categories, reworked to how it works / how to detect it /
+  // The Attack Techniques & Detection and Post-Compromise Detection categories (formerly
+  // Exploitation and Post-Exploitation), reworked to how it works / how to detect it /
   // how to prevent it, one topic per subject (duplicates folded in and deleted). Every topic in those
   // categories must be listed here, so a re-added attack topic or duplicate fails.
   const REWORKED = [
@@ -199,11 +201,23 @@ group("defensive-only: removed attack content stays removed", () => {
       if (m) bad.push(id + ": attack content " + JSON.stringify(m[0]));
     }
     assert.deepEqual(bad, [], "reworked topics:\n  " + bad.join("\n  "));
-    const unreviewed = topics.filter((t) => (t.cat === "Exploitation" || t.cat === "Post-Exploitation") && !REWORKED.includes(t.id)).map((t) => t.id);
-    assert.deepEqual(unreviewed, [], "a topic in Exploitation or Post-Exploitation is not a reworked one (re-added duplicate or new attack topic)");
+    const unreviewed = topics.filter((t) => (t.cat === "Attack Techniques & Detection" || t.cat === "Post-Compromise Detection") && !REWORKED.includes(t.id)).map((t) => t.id);
+    assert.deepEqual(unreviewed, [], "a topic in Attack Techniques & Detection or Post-Compromise Detection is not a reworked one (re-added duplicate or new attack topic)");
     const oldTitles = ["Metasploit Basics", "MSF Payloads", "Reverse Shell Techniques", "Web Shell Deployment", "Payload Crafting", "AV Evasion", "Mimikatz Credentials", "DCSync Attack", "Kerberoasting Detail", "Exploit Development", "ROP Chains", "Heap Exploitation"];
     const back = topics.filter((t) => REWORKED.includes(t.id) && (oldTitles.includes(t.title) || /Exploits\b|Exploitation(?! Frameworks: Detection)|Exploit Development|Playbook|Cheat Sheet|\bRCE\b|Setup$|Hash Capture|Extraction/i.test(t.title))).map((t) => t.id + " " + t.title);
     assert.deepEqual(back, [], "an old attack topic title is back");
+  });
+
+  test("Learn Hub categories use detection names, not attack names", () => {
+    const hub = read("public/js/learn-hub.js"), topics = JSON.parse(read("public/data/topics.json"));
+    const cats = hub.match(/const CATS=\[([^\]]*)\]/)[1];
+    for (const old of ["Exploitation", "Post-Exploitation", "Privilege Escalation", "Network Attacks"]) {
+      assert.notOk(cats.includes("'" + old + "'"), "learn-hub.js CATS has " + old);
+      assert.notOk(hub.includes("cats:['" + old + "'"), "a learning path uses " + old);
+      assert.equal(topics.filter((t) => t.cat === old).length, 0, "a topic is still in " + old);
+    }
+    const known = new Set(cats.split(",").map((c) => c.trim().replace(/^'|'$/g, "")));
+    assert.deepEqual([...new Set(topics.map((t) => t.cat))].filter((c) => !known.has(c)), [], "a topic category is not in CATS");
   });
 
   test("the Deck nav and the console sections list no removed page", () => {

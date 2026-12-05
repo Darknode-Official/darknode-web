@@ -1413,7 +1413,7 @@ code,pre,.mono,.tw-body,.ed-cmd,.term-window .tw-body,.dlapp-cmd code{font-famil
 .lh-xp{font-size:.72rem;color:var(--mut)}
 .lh-ck{position:absolute;top:10px;right:10px;font-size:1.1rem}
 .lh-cb{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:.78rem}
-.lh-cb .nm{width:140px;color:var(--mut)}
+.lh-cb .nm{width:240px;flex:none;color:var(--mut)}
 .lh-cb .br{flex:1;height:4px;background:var(--line);border-radius:2px;overflow:hidden}
 .lh-cb .br div{height:100%;background:var(--acc);border-radius:2px}
 .lh-cb .pc{width:40px;text-align:right;color:var(--mut);font-size:.72rem}
