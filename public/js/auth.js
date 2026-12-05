@@ -1812,7 +1812,7 @@ function renderApp(user) {
   // included) it would be the console, so drop it: the same /<sec> path then opens that tool in the Deck.
   try {
     const q = new URLSearchParams(location.search);
-    if (q.get("embed") === "1" && window.parent === window) { q.delete("embed"); q.delete("ink"); const qs = q.toString(); location.replace(location.pathname + (qs ? "?" + qs : "") + location.hash); return; }
+    if (q.get("embed") === "1" && window.parent === window) { q.delete("embed"); q.delete("ink"); const qs = q.toString(); location.replace(location.origin + location.pathname + (qs ? "?" + qs : "") + location.hash); return; }
   } catch (_) {}
   if (deckIsHome()) { renderDeckHome(user); return; }
   dismissBoot();
