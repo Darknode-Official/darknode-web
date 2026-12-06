@@ -24,6 +24,7 @@ import {
   detectServices, mergeServices, parseFirebaseConfig, classifyKey,
 } from "/js/dataprotect/leakprobe-engine.js?v=20261029e";
 import { dnFetch } from "/js/net.js";
+import { checkTarget, ownershipPanel } from "/js/core/ownership-client.js?v=20261204a";
 
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -143,20 +144,21 @@ export function renderLeakprobe(main) {
       </div>
       <div class="lp-bar">
         <button class="lp-btn" id="lpRun" disabled>Run exposure scan</button>
-        <button class="lp-btn lp-ghost" id="lpRoutes" disabled title="Also probe a small safe wordlist of debug/config routes on the target and backend origins">Include debug-route probe</button>
+        <button class="lp-btn lp-ghost" id="lpRoutes" disabled title="Also probe a small wordlist of debug and config routes. Needs a domain you have verified.">Include debug-route probe</button>
         <button class="lp-btn lp-ghost" id="lpCapture" disabled data-explain="lp.capture" title="Load this site in a sandboxed frame, exercise it (send a message to the AI, open tools) and capture every real backend request + response to inspect for leaked secrets">Capture live backend traffic</button>
       </div>
       <p class="lp-help">Live capture drives the site in a frame — it sends a benign message to the assistant so the real /api/chat request fires, and opens tools to trigger their backend calls — then scans every captured request and response. Runs only against this origin (${esc(locOrigin())}); destructive controls (delete, logout, pay, transfer) are never clicked.</p>
       <div class="lp-prog" id="lpProg" hidden></div>
     </div>
 
+    <div id="lpOwn"></div>
     <div id="lpOut"></div>
     <p class="lp-note">A "server-side only" result means no copy of the tracked secret was observed in anything the scanner could reach from the client or in any backend response it saw — not a proof of absolute safety. LEAKPROBE never calls a provider API and never spends a key to confirm it is live.</p>
   </div>`;
 
   const $ = (id) => main.querySelector(id);
   const consent = $("#lpConsent"), runBtn = $("#lpRun"), routeBtn = $("#lpRoutes"), captureBtn = $("#lpCapture");
-  const prog = $("#lpProg"), out = $("#lpOut");
+  const prog = $("#lpProg"), out = $("#lpOut"), ownEl = $("#lpOwn");
   consent.onchange = () => { runBtn.disabled = routeBtn.disabled = captureBtn.disabled = !consent.checked; };
 
   let busy = false;
@@ -173,6 +175,15 @@ export function renderLeakprobe(main) {
     const sameSite = (() => { try { return new URL(target).origin === locOrigin(); } catch (_) { return false; } })();
     if (!endpoints.length && sameSite && defaultEndpoints) endpoints = defaultEndpoints.split(/\n+/).map((s) => s.trim()).filter((s) => /^https?:\/\//i.test(s));
     const needles = ($("#lpSecrets").value || "").split(/\n+/).map((s) => s.trim()).filter((s) => s.length >= 8);
+    // The debug-route probe asks for paths that only matter when looking for exposed files, so
+    // it runs only on a domain you have proven you own (the proxy enforces this too).
+    ownEl.innerHTML = "";
+    if (withRoutes) {
+      busy = true; routeBtn.disabled = true;
+      const own = await checkTarget(target);
+      busy = false; routeBtn.disabled = !consent.checked;
+      if (!own.allow) { ownershipPanel(ownEl, own, () => run(true)); return; }
+    }
 
     busy = true; runBtn.disabled = routeBtn.disabled = captureBtn.disabled = true; prog.textContent = ""; out.innerHTML = "";
     runBtn.textContent = "Scanning…";

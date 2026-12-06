@@ -27,14 +27,16 @@ import { readCapped } from "./body-cap.js";
 import { handleIntel } from "./intel.js";
 import { matchRoute, authenticate, authorize, attachPrincipal, rateCheck, ipCeiling, requestId, withHeaders } from "./auth.js";
 import { GEMINI_MODELS, CLAUDE_PLAN, userTier, planDenied } from "./plan.js";
-import { chargeQuota, refundQuota, quotaMessage } from "./quota.js";
+import { chargeQuota, refundQuota, quotaMessage, takeDaily } from "./quota.js";
+import { logScan } from "./scan-log.js";
 import { handleDigest, handleUnsubscribe, runDigest } from "./digest.js";
 import { handleAdminUsers } from "./admin-users.js";
 import { runJob } from "./cron-log.js";
 import { runWinBack, handleAdminWinBack, handleWinBackStop, STOP_PATH as WINBACK_STOP_PATH } from "./winback.js";
 import { handleAccountDelete, handleAccountExport, handleAdminDeletions } from "./account-delete.js";
 import { handleUsage } from "./usage.js";
-import { handleOwnership } from "./ownership.js";
+import { handleOwnership, ownedBy } from "./ownership.js";
+import { decideFetch, decideRedirect, redirectMethod, isProbePath, PAGE_BUDGET } from "./fetch-guard.js";
 export { VaultDO } from "./vault.js";
 export { GraphDO } from "./graph.js";
 export { MonitorDO } from "./monitor.js";
@@ -174,6 +176,8 @@ async function safeFetchUrl(rawUrl) {
   for (let hop = 0; hop < 4; hop++) {
     let u; try { u = new URL(current); } catch (_) { return { url: rawUrl, error: "invalid URL" }; }
     if (!hostAllowed(u)) return { url: rawUrl, error: "blocked (non-public host)" };
+    // the assistant reads pages, never paths that look for exposed files (fetch-guard.js)
+    if (isProbePath(u.pathname)) return { url: rawUrl, error: "not fetched: that path looks for files left exposed, which Darknode requests only on verified domains" };
     const ctrl = new AbortController();
     const to = setTimeout(() => ctrl.abort(), 8000);
     let res;
@@ -233,7 +237,7 @@ async function hostOnCloudflare(host) {
 // the REAL response status + headers so tools like header-analyzer, http-probe
 // and tech-fingerprint can inspect them. Everything reaching here has already
 // cleared the origin allow-list and per-IP rate limit in the router.
-async function handleFetch(request) {
+async function handleFetch(request, env = {}) {
   const u0 = new URL(request.url);
   let target = u0.searchParams.get("url");
   let raw = u0.searchParams.get("raw") === "1";
@@ -278,6 +282,26 @@ async function handleFetch(request) {
   const waitMs = Math.min(Math.max(Number.isFinite(waitS) ? waitS : 10, 1), 28) * 1000;
   if (!target) return json({ error: "Missing url parameter" }, 400);
   if (!["GET", "HEAD", "POST"].includes(method)) method = "GET";
+  // Who may send what (fetch-guard.js): signed out, passive reads only; signed in, pages up to
+  // a daily budget per site; sensitive paths, POST and going over the budget need proof. The
+  // same check runs again on every redirect hop (gate() below).
+  let u0t; try { u0t = new URL(target); } catch (_) { return json({ error: "invalid URL" }, 400); }
+  if (!/^https?:$/.test(u0t.protocol)) return json({ error: "Only http and https URLs can be fetched." }, 400);
+  const who = await authenticate(request, env);
+  if (who.status === 403) return json({ error: who.error }, 403);
+  const user = who.principal && who.principal.kind === "user" ? who.principal : null;
+  const rules = { signedIn: !!user,
+    owned: (host) => ownedBy(env, user.uid)(host),
+    spend: async (site) => { const q = await takeDaily(env, "fetch:" + user.uid + ":" + site, PAGE_BUDGET); return !q || q.ok !== false; } };
+  // -> null when the request may go, else the refusal response. Every signed-in request that is
+  // not a passive read goes in the account's scan log, redirect hops included.
+  const gate = async (url, m, from, chain) => {
+    const d = from ? await decideRedirect({ from, url, method: m, ...rules }) : await decideFetch({ url, method: m, ...rules });
+    if (user && d.kind) await logScan(env, user.uid, { host: url.hostname, kind: d.kind, decision: d.allow ? "allowed" : "refused", method: m, path: url.pathname });
+    if (d.allow) return null;
+    return json({ error: (from ? "Redirect to " + url.href + " not followed. " : "") + d.error, code: d.code, ...(d.host ? { host: d.host } : {}), ...(from ? { redirectChain: chain } : {}) }, d.status);
+  };
+  { const refused = await gate(u0t, method, null, null); if (refused) return refused; }
   ua = ua ? ua.slice(0, 256).replace(/[\r\n]/g, "") : "";
   const reqHeaders = ua
     ? { "User-Agent": ua, "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", "Accept-Language": "en-US,en;q=0.9" }
@@ -301,7 +325,15 @@ async function handleFetch(request) {
     const headers = {}; for (const [k, v] of res.headers) headers[k] = v;
     if (res.status >= 300 && res.status < 400 && follow) {
       const loc = res.headers.get("location");
-      if (loc) { chain.push({ url: u.href, status: res.status, location: loc }); try { current = new URL(loc, u.href).href; continue; } catch (_) {} }
+      let next = null; try { next = new URL(loc, u.href); } catch (_) {}
+      if (loc && next) {
+        chain.push({ url: u.href, status: res.status, location: loc });
+        if (!/^https?:$/.test(next.protocol)) return json({ error: "Redirect to a non-http URL not followed.", redirectChain: chain }, 400);
+        method = redirectMethod(res.status, method);
+        const refused = await gate(next, method, u, chain);
+        if (refused) return refused;
+        current = next.href; continue;
+      }
     }
     const ct = (res.headers.get("content-type") || "").toLowerCase();
     let body = "", bytes = 0, truncated = false;
@@ -826,7 +858,7 @@ async function route(request, env, rid) {
     switch (r.id) {
       case "health": return handleHealth(env);
       case "client-errors": return handleClientError(request, rid);
-      case "fetch": return handleFetch(request);
+      case "fetch": return handleFetch(request, env);
       case "smart": return handleSmart(request, env, ip);
       case "intel": return handleIntel(request, json);
       case "vault": return handleVault(request, env, rest, json);

@@ -4589,6 +4589,10 @@ export function renderDeck(host, opts) {
           ${noAccount ? "" : `<div class="dk-setrow">
             <div class="m"><div class="t">Verified domains</div><div class="s">Domains you proved you own (DNS record or file). API Fuzzer, the Subdomain Enum wordlist and the website monitor's /.git and /.env checks run only on these. Removing one deletes its proof.</div><div id="dkSetOwnList" class="s" style="margin-top:6px">Loading...</div>
               <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><input id="dkSetOwnIn" class="dk-setin" type="text" placeholder="example.com" autocomplete="off" spellcheck="false" aria-label="Domain to verify" style="flex:1;min-width:160px;max-width:280px"><button class="dk-settog" id="dkSetOwnAdd">Verify</button></div><div id="dkSetOwnPanel"></div></div>
+          </div>
+          <div class="dk-setrow">
+            <div class="m"><div class="t">Scan log</div><div class="s">Checks Darknode made for you through its proxy in the last 30 days: the site, what kind of check, whether it was allowed, and how many times.</div><div id="dkSetScanList" class="s" style="margin-top:6px"></div></div>
+            <button class="dk-settog" id="dkSetScanShow">Show</button>
           </div>`}
           <div class="dk-setrow">
             <div class="m"><div class="t">Deck state</div><div class="s">Connections, pinned tools and notes (no API keys), as a JSON file you can re-import.</div></div>
@@ -4657,6 +4661,15 @@ export function renderDeck(host, opts) {
       ownAdd.onclick = addOwn;
       ownIn.addEventListener("keydown", (e) => { if (e.key === "Enter") addOwn(); });
     }
+    const scanShow = el.querySelector("#dkSetScanShow"), scanList = el.querySelector("#dkSetScanList");
+    if (scanShow && scanList) scanShow.onclick = () => {
+      scanShow.disabled = true; scanList.textContent = "Loading...";
+      const KIND = { page: "page read", probe: "sensitive path", method: "POST request", budget: "over daily limit" };
+      import("/js/core/ownership-client.js?v=20261205a").then((m) => m.scanLog()).then((r) => {
+        const rows = (r && r.entries) || [];
+        scanList.innerHTML = rows.length ? '<div style="max-height:240px;overflow:auto">' + rows.slice(0, 100).map((e) => '<div style="padding:2px 0">' + esc(e.day) + " <code>" + esc(e.host) + esc(e.path || "") + "</code> " + esc(KIND[e.kind] || e.kind) + ", " + (e.decision === "refused" ? "refused" : "allowed") + (e.count > 1 ? ", " + esc(String(e.count)) + " times" : "") + "</div>").join("") + "</div>" : "Nothing in the last 30 days.";
+      }).catch((e) => { scanList.textContent = e.message || "Could not load your scan log."; }).finally(() => { scanShow.disabled = false; });
+    };
     el.querySelector("#dkSetDense").onclick = (e) => { const d = root.classList.toggle("dense"); try { localStorage.setItem("dn_deck_density", d ? "compact" : "comfortable"); } catch (_) {} e.target.classList.toggle("on", d); e.target.textContent = d ? "Compact" : "Comfortable"; };
     el.querySelector("#dkSetExplain").onclick = (e) => { const on = !explainEnabled(); setExplainEnabled(on); e.target.classList.toggle("on", on); e.target.textContent = on ? "On" : "Off"; toast("Hover explanations " + (on ? "on" : "off")); };
     const prevSel = el.querySelector("#dkSetPreview");

@@ -3001,7 +3001,7 @@ onAuthStateChanged(auth, async (user) => {
   const udoc = await getDoc(doc(db, "users", user.uid)).catch(() => null);
   // Terms are versioned: bumping TOS_VERSION asks every account to accept the new text,
   // including accounts that accepted an earlier version (they also see what changed).
-  const TOS_VERSION = "2026-12-05";
+  const TOS_VERSION = "2026-12-06";
   const ud = udoc && udoc.exists() ? udoc.data() : {};
   const tosAccepted = !!ud.tosAccepted && ud.tosVersion === TOS_VERSION;
   const tosReturning = !!ud.tosAccepted && !tosAccepted;
@@ -3012,7 +3012,12 @@ onAuthStateChanged(auth, async (user) => {
         <h1>${tosReturning ? "We updated our Terms of Service" : "Terms of Service"}</h1>
         <p class="tos-sub">${tosReturning ? "Please review the changes and accept to keep using Darknode." : "Please read and accept before continuing."}</p>
         ${tosReturning ? `<div class="tos-update">
-          <strong>What changed (December 5, 2026)</strong>
+          <strong>What changed (December 6, 2026)</strong>
+          <ul>
+            <li>Deck tools that read web pages through our edge proxy now need you to be signed in, except for a site's home page, security.txt, robots.txt and public data sources. Paths that look for exposed files, and reading more than a daily limit of pages from one site, need a verified domain. A redirect is followed only when the new address passes the same rules. We keep a daily count of pages per site for that limit (Sections 1 and 14).</li>
+            <li>Those proxy requests now go in a scan log on your account, kept 30 days: the site, the path, the kind of check and whether it was allowed. See it under Settings, Data, Scan log (Section 14).</li>
+          </ul>
+          <strong>Also changed on December 5, 2026</strong>
           <ul>
             <li>Darknode is for defending systems you own or are authorized to protect. Sections 1, 7, 10 and 13 and the Acceptable Use Policy now say so, without the earlier testing wording.</li>
             <li>Section 1 now says plainly what the ownership check covers: Darknode refuses to point its own scanning tools at targets you have not proven and keeps a record of the scans they run. It cannot stop other programs, scripts or AI agents you run on your own computer. Single header requests and certificate checks are not gated.</li>
