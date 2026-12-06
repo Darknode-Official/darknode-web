@@ -4,7 +4,7 @@
 // whenever this text changes, so every account is asked to accept the new version.
 export const TOS_HTML = `
 <h3>Darknode Terms of Service</h3>
-<p><strong>Last updated:</strong> December 7, 2026</p>
+<p><strong>Last updated:</strong> December 6, 2026</p>
 <p>By using Darknode ("the Platform"), including darknode.ai, the Darknode command center, the Darknode Deck and its Personal and Organization spaces, the code, cloud, dependency and web-exposure analysis engines, the Darknode CLI, the Nexus agent, the API and MCP server, and all associated tools, you (and, where you act for an organization, that organization) agree to these terms. If you do not agree, do not use the Platform.</p>
 
 <h4>1. Defensive Use Only</h4>
