@@ -163,70 +163,70 @@ group("defensive-only: removed attack content stays removed", () => {
   // categories must be listed here, so a re-added attack topic or duplicate fails. Web Application,
   // Cloud & Container and Reconnaissance were reworked the same way.
   const REWORKED = [
-    "bof-intro", "stack-bof", "heap-bof", "rop", "fmt-str", "shellcode", "msf-basics", "msf-payloads",
-    "rev-shell", "bind-shell", "web-shell", "payload-craft", "av-evasion", "exploit-dev", "fuzz-basics",
-    "persist-lin", "persist-win", "lat-move", "mimikatz", "pth", "ptt", "kerb-roast", "golden-tkt",
+    "bof-intro", "stack-bof", "heap-bof", "rop", "fmt-str", "shellcode", "exploit-framework-detection", "staged-payload-detection",
+    "rev-shell", "bind-shell", "web-shell", "malicious-file-detection", "defense-evasion-detection", "exploit-mitigations", "fuzz-basics",
+    "persist-lin", "persist-win", "lat-move", "lsass-credential-theft", "pth", "ptt", "kerb-roast", "golden-tkt",
     "silver-tkt", "dcsync", "eternalblue", "log4shell", "shellshock", "heartbleed", "dirty-pipe",
-    "ex-pwnkit2", "ex-printnightmare2", "ex-sudo-cve-2019", "gdb-debug", "aslr-bypass",
-    "use-after-free", "ex-tcache-poison", "race-conditions", "ex2-race-web", "integer-overflow",
-    "exploit-type-confusion", "seh-overwrites", "exploit-kernel-exploit-dev", "exploit-windows-kernel",
-    "exploit-browser-exploitation", "ex-phishing-infra", "ex-social-eng", "ex-password-spray",
-    "g-ex-gobuster-bruteforce", "ex-wordlist-gen", "g-ex-certipy", "g-ex-responder", "g-ex-ntlmrelayx",
+    "ex-pwnkit2", "ex-printnightmare2", "ex-sudo-cve-2019", "gdb-debug", "aslr-info-leaks",
+    "use-after-free", "heap-allocator-hardening", "race-conditions", "ex2-race-web", "integer-overflow",
+    "type-confusion", "seh-overwrites", "linux-kernel-hardening", "windows-kernel-protections",
+    "browser-sandboxing", "ex-phishing-infra", "ex-social-eng", "ex-password-spray",
+    "online-password-guessing", "password-cracking-resistance", "adcs-security", "llmnr-nbtns-poisoning", "ntlm-relay",
     "ex-php-filter-chain", "ex-template-rce", "ex2-deserialization-overview", "ex-pickle-rce",
-    "ex-dns-rebind", "ex2-websocket-inject", "c2-basics", "data-exfil", "px-px-exfil-dns", "lolbins",
-    "ad-enum-post", "postexploit-bloodhound", "asreproast", "pivot-tools", "ssh-tunneling-postex",
+    "ex-dns-rebind", "websocket-security", "c2-detection", "data-exfil", "px-px-exfil-dns", "lolbins",
+    "ad-recon-detection", "ad-attack-path-reduction", "asreproast", "pivoting-detection", "ssh-tunnelling-detection",
     "ntds-dump", "sam-dump", "file-xfer", "cleanup", "process-injection", "process-hollow",
-    "rootkits-overview", "methodology-report-writing", "postexploit-ad-persistence", "post-dcshadow",
-    "postexploit-domain-dominance", "post-dpapi-abuse", "post-kerberos-delegation-chain",
-    "px-situational-awareness", "px-token-priv", "px-credential-hunting", "px-ad-attacks",
+    "rootkits-overview", "methodology-report-writing", "ad-persistence-detection", "post-dcshadow",
+    "domain-compromise-recovery", "dpapi-secret-theft", "kerberos-delegation-risks",
+    "px-situational-awareness", "px-token-priv", "px-exposed-credentials", "ad-hardening-checklist",
     "px-wmi-exec", "wmi-persistence", "com-hijacking",
     // Privilege Hardening & Detection (formerly Privilege Escalation)
     "lin-overview", "lin-suid", "lin-sudo", "lin-cron", "lin-wildcard", "lin-kernel", "lin-path",
     "lin-cap", "lin-nfs", "lin-docker", "pe-container-escape", "lin-lxd", "lin-writable",
-    "lin-ldpreload", "pe-shared-lib", "pe-systemd", "pe-snap-privesc", "pe-linux-mysql-udf",
-    "pe-network-services", "pe-ssh-keys-found", "pe-pam-backdoor", "pe-logrotate-exploit",
+    "lin-ldpreload", "pe-shared-lib", "pe-systemd", "pe-snap-vulnerabilities", "pe-linux-mysql-udf",
+    "pe-network-services", "pe-ssh-keys-and-agents", "pe-pam-tampering", "pe-root-file-races",
     "win-overview", "win-token", "win-potato", "win-uac", "win-svc", "unquoted-service-path",
     "win-dll", "win-reg", "always-install-elevated", "win-schtask", "win-autologon",
-    "privesc-ad-gpo-abuse", "ad-acl-hardening",
+    "gpo-permissions", "ad-acl-hardening",
     // Network Defense & Detection (formerly Network Attacks)
-    "mitm-atk", "arp-spoof", "dns-poison", "vlan-hop", "wpa-crack", "wps-pin", "evil-twin",
-    "wifi-deauth", "net-wifi-wpa3-attacks", "bt-hack", "pkt-sniff", "g-n-wireshark-filter",
-    "fw-evasion", "n-kerberos-basics", "dhcp-starve", "mac-flood", "ssl-strip", "icmp-tun",
-    "smb-enum", "rdp-atk", "ssh-atk", "coerce-auth", "ipv6-atk", "net-8021x-nac",
-    "network-ad-trusts-abuse", "n-ethernet", "n-snmp-enum", "n-ntp-amplification",
-    "n-port-knocking", "n-shadow-credentials", "n-zerologon", "n-routing-protocol-attack",
+    "mitm-overview", "arp-spoof", "dns-poison", "vlan-hop", "wpa2-passphrase-security", "wps-pin", "evil-twin",
+    "wifi-deauth", "net-wifi-wpa3", "bluetooth-security", "pkt-sniff", "g-n-wireshark-filter",
+    "ids-evasion-tuning", "n-kerberos-basics", "dhcp-starve", "mac-flood", "ssl-strip", "icmp-tun",
+    "smb-enum", "rdp-hardening", "ssh-hardening", "coerce-auth", "ipv6-on-ipv4-networks", "net-8021x-nac",
+    "network-ad-trusts", "n-ethernet", "n-snmp-enum", "n-ntp-amplification",
+    "n-port-knocking", "n-shadow-credentials", "n-zerologon", "n-routing-protocol-security",
     // Web Application
     "sqli-union", "sqli-blind", "sqli-second", "xss-reflect", "xss-stored", "xss-dom",
-    "g-w-xss-prevention", "csrf-atk", "ssrf-atk", "idor-atk", "file-upload", "lfi-atk",
-    "path-trav", "cmd-inj", "jwt-atk", "xxe-atk", "ssti-atk", "cors-vuln", "clickjk",
-    "smuggle", "cache-poison", "graphql", "oauth-vuln", "api-bypass", "nosql-inj",
+    "g-w-xss-prevention", "csrf", "ssrf", "idor", "file-upload", "file-inclusion",
+    "path-trav", "cmd-inj", "jwt-weaknesses", "xxe", "ssti", "cors-vuln", "clickjk",
+    "smuggle", "cache-poison", "graphql", "oauth-vuln", "api-auth", "nosql-inj",
     "proto-poll", "type-juggle", "header-inj", "host-header", "waf-limits", "open-redir",
-    "csp-bypass", "passwd-reset", "biz-logic", "mass-assign", "insecure-cookie",
-    "w-broken-auth", "web-rate-limit-bypass", "wa-http-methods", "subdom-take",
+    "csp-design", "passwd-reset", "biz-logic", "mass-assign", "insecure-cookie",
+    "w-broken-auth", "web-rate-limiting", "wa-http-methods", "subdom-take",
     "g-w-burp-basics", "g-w-http-headers-sec", "g-w-error-handling", "g-w-input-validation",
     "w-request-param-pollution", "w2-service-worker", "w-electron-rce",
     // Cloud & Container
-    "aws-iam-basics", "iam-privesc", "aws-enum", "cloud-imds-v2", "s3-misconfig", "cloud-keys",
+    "aws-iam-basics", "iam-escalation-detection", "cloud-recon-detection", "cloud-imds-v2", "s3-misconfig", "cloud-keys",
     "cl-secrets", "serverless-security", "g-cl-aws-ssm", "cl-aws-rds", "cloud-lateral-cloud",
-    "cloud-multi-account", "cl-cost-attack", "cloudtrail-analysis", "cloud-guardduty",
+    "cloud-multi-account", "cl-denial-of-wallet", "cloudtrail-analysis", "cloud-guardduty",
     "g-cl-aws-config", "cloud-incident-response", "cl-cl-shared-resp", "cl-cl-sg",
-    "azure-ad-intro", "cloud-azure-ad-abuse", "azure-blob-storage", "gcp-iam",
+    "azure-ad-intro", "entra-id-attack-detection", "azure-blob-storage", "gcp-iam",
     "gcp-bucket-misconfig", "container-basics", "docker-security", "dockerfile-hardening",
     "cl-container-scanning", "cloud-container-registry", "cloud-supply-chain-container",
-    "cicd-atk", "terraform-security", "k8s-intro", "k8s-rbac", "cl-k8s-sa", "k8s-secrets",
+    "cicd-security", "terraform-security", "k8s-intro", "k8s-rbac", "cl-k8s-sa", "k8s-secrets",
     "k8s-network-policies", "etcd-security", "pod-sec", "cl-k8s-ingress",
     "g-cl-k8s-dashboard", "cl2-cis-k8s", "helm-chart-security", "service-mesh-security",
     "cl2-falco", "managed-k8s-security",
     // Reconnaissance
     "passive-recon", "active-recon", "osint-fw", "methodology-recon-workflow",
     "methodology-scope-rules", "nmap-basics", "host-disc", "net-map", "nmap-advanced", "svc-enum",
-    "nmap-scripts", "r-nmap-firewall-evasion", "r-nmap-ipv6", "g-nmap-udp", "masscan",
+    "nmap-scripts", "r-scan-evasion-detection", "r-nmap-ipv6", "g-nmap-udp", "masscan",
     "recon-dns-records", "dns-enum", "dns-zone-transfer", "subdomain-disc", "passive-dns", "cert-trans",
-    "whois-intel", "asn-recon", "r-bgp-hijack-detect", "google-dork", "shodan-recon", "wayback",
+    "whois-intel", "asn-recon", "r-bgp-hijack-detect", "search-engine-exposure", "shodan-recon", "wayback",
     "github-recon", "meta-analysis", "email-harv", "r-leaked-creds", "r-dark-web", "se-recon",
     "r-phone-vishing", "r-physical-recon", "r-watering-hole-recon", "tech-fp", "recon-robots-sitemap",
     "r-security-txt", "content-disc", "web-crawl", "js-analysis", "param-disc", "vhost-enum",
-    "api-disc", "screenshot-rc", "g-recon-httpx", "r2-403-bypass", "r-cdn-origin", "r-ntlm-info",
+    "api-disc", "screenshot-rc", "g-recon-httpx", "r2-403-access-gaps", "r-cdn-origin", "r-ntlm-info",
     "r2-enum-users", "r-sso-recon", "vuln-scan", "email-sec", "smtp-enum", "r-enum-ldap",
     "r-ssl-analysis", "cloud-recon", "wireless-recon", "iot-recon", "r-threat-intel-gathering",
     "r-threat-actor-tracking", "r-attack-surface-mgmt", "recon-supply-chain-mapping",
@@ -272,6 +272,20 @@ group("defensive-only: removed attack content stays removed", () => {
     }
     const known = new Set(cats.split(",").map((c) => c.trim().replace(/^'|'$/g, "")));
     assert.deepEqual([...new Set(topics.map((t) => t.cat))].filter((c) => !known.has(c)), [], "a topic category is not in CATS");
+  });
+
+  test("reworked topic ids match their defensive titles, and renamed ids keep saved progress", () => {
+    const hub = read("public/js/learn-hub.js"), topics = JSON.parse(read("public/data/topics.json"));
+    const ids = new Set(topics.map((t) => t.id));
+    // An id that names an attacker's tool, action or goal. Technique and CVE names the title uses (dcsync, log4shell) are fine.
+    const ATTACK_ID = /(^|-)atk(-|$)|abuse|bypass|privesc|pentest|postexploit|postex(-|$)|exploitation|exploit-dev|(^|-)crack(-|$)|(^|-)hack(-|$)|dork|brute|(^|-)msf-|gobuster|ntlmrelayx|certipy|responder|bloodhound|mimikatz|payload-craft|wordlist-gen|credential-hunting|keys-found|pivot-tools|(^|-)attacks?$|backdoor|(^|-)exploit$/;
+    assert.deepEqual(topics.filter((t) => REWORKED_CATS.includes(t.cat) && ATTACK_ID.test(t.id)).map((t) => t.id), [], "a reworked topic id still names an attack");
+    const renamed = [...hub.match(/const RENAMED=\{([^}]*)\}/)[1].matchAll(/'([^']+)':'([^']+)'/g)];
+    assert.ok(renamed.length >= 67, "RENAMED lost entries");
+    for (const [, from, to] of renamed) {
+      assert.notOk(ids.has(from), "renamed id " + from + " is still a topic");
+      assert.ok(ids.has(to), "renamed id " + from + " points at a missing topic " + to);
+    }
   });
 
   test("the Deck nav and the console sections list no removed page", () => {
