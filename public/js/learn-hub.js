@@ -2,12 +2,14 @@
 const esc=(s)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CATS=['Reconnaissance','Web Application','Network Defense & Detection','Privilege Hardening & Detection','Attack Techniques & Detection','Post-Compromise Detection','Cryptography','Forensics & IR','Cloud & Container','Defense & Blue Team'];
 const CAT_EMOJI={'Reconnaissance':'[R]','Web Application':'[W]','Network Defense & Detection':'[N]','Privilege Hardening & Detection':'[PH]','Attack Techniques & Detection':'[AT]','Post-Compromise Detection':'[PC]','Cryptography':'[CR]','Forensics & IR':'[FR]','Cloud & Container':'[CL]','Defense & Blue Team':'[DF]'};
-const RANKS=[[0,'Noob'],[500,'Script Kiddie'],[2000,'Hacker'],[5000,'Elite'],[10000,'L33t'],[20000,'Shadow'],[40000,'Ghost']];
+const RANKS=[[0,'Analyst'],[2000,'Responder'],[10000,'Threat Hunter'],[40000,'Lead']];
 const DIFF_LABEL={1:'Beginner',2:'Intermediate',3:'Advanced',4:'Expert',5:'Master'};
 const DIFF_COLOR={1:'#3fb950',2:'#d29922',3:'#f85149',4:'#bc4dff',5:'#ff4d4d'};
 const SK='sw_learn_progress';
+// Topic ids renamed when their content was reworked for defence; saved progress moves with them.
+const RENAMED={'waf-bypass':'waf-limits','etcd-exploitation':'etcd-security','cloud-eks-pentesting':'managed-k8s-security','privesc-ad-acl-abuse':'ad-acl-hardening','net-802.1x-bypass':'net-8021x-nac'};
 const BADGES=[
-{id:'first-blood',title:'First Blood',desc:'Complete your first topic',icon:'*',check:p=>p.completedTopics.length>=1},
+{id:'first-blood',title:'First Topic',desc:'Complete your first topic',icon:'*',check:p=>p.completedTopics.length>=1},
 {id:'ten-down',title:'Ten Down',desc:'Complete 10 topics',icon:'x10',check:p=>p.completedTopics.length>=10},
 {id:'fifty',title:'Half Century',desc:'Complete 50 topics',icon:'50',check:p=>p.completedTopics.length>=50},
 {id:'century',title:'Century',desc:'Complete 100 topics',icon:'100',check:p=>p.completedTopics.length>=100},
@@ -25,7 +27,7 @@ const PATHS=[
 function loadP(){
   try{
     const d=JSON.parse(localStorage.getItem(SK))||{};
-    return {completedTopics:d.completedTopics||[],xp:d.xp||0,streak:d.streak||0,lastActive:d.lastActive||'',totalQuizCorrect:d.totalQuizCorrect||0,totalQuizAttempted:d.totalQuizAttempted||0};
+    return {completedTopics:[...new Set((d.completedTopics||[]).map(id=>RENAMED[id]||id))],xp:d.xp||0,streak:d.streak||0,lastActive:d.lastActive||'',totalQuizCorrect:d.totalQuizCorrect||0,totalQuizAttempted:d.totalQuizAttempted||0};
   }catch(_){return {completedTopics:[],xp:0,streak:0,lastActive:'',totalQuizCorrect:0,totalQuizAttempted:0};}
 }
 function saveP(p){try{localStorage.setItem(SK,JSON.stringify(p));}catch(_){}}
@@ -69,7 +71,7 @@ TOPICS.forEach(t=>{if(!cc[t.cat])cc[t.cat]={total:0,done:0};cc[t.cat].total++;if
 const rank=getRank(prog.xp),nr=RANKS.find(r=>r[0]>prog.xp);
 main.innerHTML=`<div class="lh">
 <h1 class="pg-h1">Learn Hub</h1>
-<p class="muted pg-sub">Master hacking through ${TOPICS.length} hands-on challenges. Learn real techniques, practice with code, and prove your knowledge.</p>
+<p class="muted pg-sub">Build defensive skills through ${TOPICS.length} hands-on challenges. Learn how each attack works, how to detect it and how to prevent it.</p>
 <div class="lh-stats">
 <div class="lh-st"><h3>Rank</h3><div class="v" style="color:var(--accent)">${esc(rank)}</div>${nr?`<div class="lh-bar"><div style="width:${Math.round((prog.xp/nr[0])*100)}%"></div></div><div style="font-size:.68rem;color:var(--mut)">${prog.xp}/${nr[0]} XP to ${nr[1]}</div>`:'<div style="font-size:.72rem;color:#3fb950">Max rank!</div>'}</div>
 <div class="lh-st"><h3>XP</h3><div class="v" style="color:#3fb950">${prog.xp.toLocaleString()}</div><div style="font-size:.68rem;color:var(--mut)">${Math.round((prog.xp/TOTAL_XP)*100)}% of ${TOTAL_XP.toLocaleString()}</div></div>
@@ -131,7 +133,7 @@ main.innerHTML=`<div class="lh-tp">
 </div>
 <div style="background:var(--card,#161b22);border:1px solid var(--line,#30363d);border-radius:8px;padding:16px;margin:16px 0">
 <div style="font-size:.68rem;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Overview</div>
-<p style="margin:0;font-size:.92rem;line-height:1.8;color:var(--fg,#e6edf3)">${esc(t.intro)}</p>
+<p style="margin:0;font-size:.92rem;line-height:1.8;color:var(--txt)">${esc(t.intro)}</p>
 ${t.wild?`<div class="lh-wild" style="margin-top:12px">${esc(t.wild)}</div>`:''}
 <div style="display:flex;gap:16px;margin-top:12px;font-size:.78rem;color:var(--mut)">
 <span>${t.sections.filter(s=>s.type==='text').length} concept${t.sections.filter(s=>s.type==='text').length!==1?'s':''}</span>
