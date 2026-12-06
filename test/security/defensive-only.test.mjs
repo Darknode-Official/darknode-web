@@ -288,6 +288,17 @@ group("defensive-only: removed attack content stays removed", () => {
     assert.deepEqual([...new Set(topics.map((t) => t.cat))].filter((c) => !known.has(c)), [], "a topic category is not in CATS");
   });
 
+  test("no Learn Hub quiz asks the old attacker-side privilege-escalation questions", () => {
+    // The old privilege-escalation quiz template ("The first command after getting a Linux shell
+    // should be...") had been copied into Defense & Blue Team topics. The reworked categories
+    // cover the same techniques from the defender's side.
+    const OLD_Q = /^(LinPEAS is a tool for|WinPEAS and LinPEAS are|What tool checks for Windows privesc vectors|The first command after getting a Linux shell|GTFOBins lists|NFS no_root_squash allows|PATH hijacking works when a script uses|SeImpersonatePrivilege on Windows allows|What does 'find \/ -writable' find|cron jobs run as which user|SUID bit means the binary runs as|What is persistence in post-exploitation)/;
+    const PHRASE = /after getting a (Linux |Windows )?shell|\bpost-exploitation\b/i;
+    const topics = JSON.parse(read("public/data/topics.json"));
+    const back = topics.flatMap((t) => t.sections.filter((s) => s.type === "quiz" && (OLD_Q.test(s.q) || PHRASE.test([s.q, ...s.opts].join(" ")))).map((s) => t.id + ": " + s.q));
+    assert.deepEqual(back, [], "old attacker-side quiz items:\n  " + back.join("\n  "));
+  });
+
   test("reworked topic ids match their defensive titles, and renamed ids keep saved progress", () => {
     const hub = read("public/js/learn-hub.js"), topics = JSON.parse(read("public/data/topics.json"));
     const ids = new Set(topics.map((t) => t.id));
