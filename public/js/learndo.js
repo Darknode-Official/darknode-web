@@ -26,7 +26,7 @@ function loadLearn() {
   try { const d = JSON.parse(localStorage.getItem(LEARN_KEY)) || {}; return { xp: d.xp || 0, streak: d.streak || 0, topics: (d.completedTopics || []).length }; }
   catch (_) { return { xp: 0, streak: 0, topics: 0 }; }
 }
-const RANKS = [[0, "Noob"], [500, "Script Kiddie"], [2000, "Hacker"], [5000, "Elite"], [10000, "L33t"], [20000, "Shadow"], [40000, "Ghost"]];
+const RANKS = [[0, "Analyst"], [2000, "Responder"], [10000, "Threat Hunter"], [40000, "Lead"]];
 function rankOf(xp) { let r = RANKS[0][1]; for (const [t, n] of RANKS) if (xp >= t) r = n; return r; }
 
 function navTo(sec) {

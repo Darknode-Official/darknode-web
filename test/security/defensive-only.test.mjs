@@ -160,7 +160,8 @@ group("defensive-only: removed attack content stays removed", () => {
   // Network Defense & Detection categories (formerly Exploitation, Post-Exploitation, Privilege
   // Escalation and Network Attacks), reworked to how it works / how to detect it /
   // how to prevent it, one topic per subject (duplicates folded in and deleted). Every topic in those
-  // categories must be listed here, so a re-added attack topic or duplicate fails.
+  // categories must be listed here, so a re-added attack topic or duplicate fails. Web Application,
+  // Cloud & Container and Reconnaissance were reworked the same way.
   const REWORKED = [
     "bof-intro", "stack-bof", "heap-bof", "rop", "fmt-str", "shellcode", "msf-basics", "msf-payloads",
     "rev-shell", "bind-shell", "web-shell", "payload-craft", "av-evasion", "exploit-dev", "fuzz-basics",
@@ -186,12 +187,12 @@ group("defensive-only: removed attack content stays removed", () => {
     "pe-network-services", "pe-ssh-keys-found", "pe-pam-backdoor", "pe-logrotate-exploit",
     "win-overview", "win-token", "win-potato", "win-uac", "win-svc", "unquoted-service-path",
     "win-dll", "win-reg", "always-install-elevated", "win-schtask", "win-autologon",
-    "privesc-ad-gpo-abuse", "privesc-ad-acl-abuse",
+    "privesc-ad-gpo-abuse", "ad-acl-hardening",
     // Network Defense & Detection (formerly Network Attacks)
     "mitm-atk", "arp-spoof", "dns-poison", "vlan-hop", "wpa-crack", "wps-pin", "evil-twin",
     "wifi-deauth", "net-wifi-wpa3-attacks", "bt-hack", "pkt-sniff", "g-n-wireshark-filter",
     "fw-evasion", "n-kerberos-basics", "dhcp-starve", "mac-flood", "ssl-strip", "icmp-tun",
-    "smb-enum", "rdp-atk", "ssh-atk", "coerce-auth", "ipv6-atk", "net-802.1x-bypass",
+    "smb-enum", "rdp-atk", "ssh-atk", "coerce-auth", "ipv6-atk", "net-8021x-nac",
     "network-ad-trusts-abuse", "n-ethernet", "n-snmp-enum", "n-ntp-amplification",
     "n-port-knocking", "n-shadow-credentials", "n-zerologon", "n-routing-protocol-attack",
     // Web Application
@@ -199,7 +200,7 @@ group("defensive-only: removed attack content stays removed", () => {
     "g-w-xss-prevention", "csrf-atk", "ssrf-atk", "idor-atk", "file-upload", "lfi-atk",
     "path-trav", "cmd-inj", "jwt-atk", "xxe-atk", "ssti-atk", "cors-vuln", "clickjk",
     "smuggle", "cache-poison", "graphql", "oauth-vuln", "api-bypass", "nosql-inj",
-    "proto-poll", "type-juggle", "header-inj", "host-header", "waf-bypass", "open-redir",
+    "proto-poll", "type-juggle", "header-inj", "host-header", "waf-limits", "open-redir",
     "csp-bypass", "passwd-reset", "biz-logic", "mass-assign", "insecure-cookie",
     "w-broken-auth", "web-rate-limit-bypass", "wa-http-methods", "subdom-take",
     "g-w-burp-basics", "g-w-http-headers-sec", "g-w-error-handling", "g-w-input-validation",
@@ -213,12 +214,25 @@ group("defensive-only: removed attack content stays removed", () => {
     "gcp-bucket-misconfig", "container-basics", "docker-security", "dockerfile-hardening",
     "cl-container-scanning", "cloud-container-registry", "cloud-supply-chain-container",
     "cicd-atk", "terraform-security", "k8s-intro", "k8s-rbac", "cl-k8s-sa", "k8s-secrets",
-    "k8s-network-policies", "etcd-exploitation", "pod-sec", "cl-k8s-ingress",
+    "k8s-network-policies", "etcd-security", "pod-sec", "cl-k8s-ingress",
     "g-cl-k8s-dashboard", "cl2-cis-k8s", "helm-chart-security", "service-mesh-security",
-    "cl2-falco", "cloud-eks-pentesting",
+    "cl2-falco", "managed-k8s-security",
+    // Reconnaissance
+    "passive-recon", "active-recon", "osint-fw", "methodology-recon-workflow",
+    "methodology-scope-rules", "nmap-basics", "host-disc", "net-map", "nmap-advanced", "svc-enum",
+    "nmap-scripts", "r-nmap-firewall-evasion", "r-nmap-ipv6", "g-nmap-udp", "masscan",
+    "recon-dns-records", "dns-enum", "dns-zone-transfer", "subdomain-disc", "passive-dns", "cert-trans",
+    "whois-intel", "asn-recon", "r-bgp-hijack-detect", "google-dork", "shodan-recon", "wayback",
+    "github-recon", "meta-analysis", "email-harv", "r-leaked-creds", "r-dark-web", "se-recon",
+    "r-phone-vishing", "r-physical-recon", "r-watering-hole-recon", "tech-fp", "recon-robots-sitemap",
+    "r-security-txt", "content-disc", "web-crawl", "js-analysis", "param-disc", "vhost-enum",
+    "api-disc", "screenshot-rc", "g-recon-httpx", "r2-403-bypass", "r-cdn-origin", "r-ntlm-info",
+    "r2-enum-users", "r-sso-recon", "vuln-scan", "email-sec", "smtp-enum", "r-enum-ldap",
+    "r-ssl-analysis", "cloud-recon", "wireless-recon", "iot-recon", "r-threat-intel-gathering",
+    "r-threat-actor-tracking", "r-attack-surface-mgmt", "recon-supply-chain-mapping",
   ];
   // Categories where every topic must be one of the reworked ones above.
-  const REWORKED_CATS = ["Attack Techniques & Detection", "Post-Compromise Detection", "Privilege Hardening & Detection", "Network Defense & Detection", "Web Application", "Cloud & Container"];
+  const REWORKED_CATS = ["Attack Techniques & Detection", "Post-Compromise Detection", "Privilege Hardening & Detection", "Network Defense & Detection", "Web Application", "Cloud & Container", "Reconnaissance"];
   // Topics that teach a defender skill rather than an attack, so their section names differ.
   const OWN_SECTIONS = new Set(["methodology-report-writing", "g-n-wireshark-filter", "g-w-burp-basics", "cl-cl-shared-resp"]);
   // Attack commands and payload fragments that must not appear in a reworked topic.

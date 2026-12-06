@@ -1509,13 +1509,10 @@ code,pre,.mono,.tw-body,.ed-cmd,.term-window .tw-body,.dlapp-cmd code{font-famil
   letter-spacing: .5px;
   text-transform: uppercase;
 }
-.lh-rank-noob { background: var(--line); color: var(--mut); }
-.lh-rank-scriptkiddie { background: color-mix(in srgb,var(--ok) 12%,transparent); color: var(--ok); border: 1px solid color-mix(in srgb,var(--ok) 25%,transparent); }
-.lh-rank-hacker { background: color-mix(in srgb,var(--acc) 12%,transparent); color: var(--acc); border: 1px solid color-mix(in srgb,var(--acc) 25%,transparent); }
-.lh-rank-elite { background: color-mix(in srgb,var(--warn) 12%,transparent); color: var(--warn); border: 1px solid color-mix(in srgb,var(--warn) 25%,transparent); }
-.lh-rank-l33t { background: color-mix(in srgb,var(--bad) 12%,transparent); color: var(--bad); border: 1px solid color-mix(in srgb,var(--bad) 25%,transparent); }
-.lh-rank-shadow { background: color-mix(in srgb,var(--acc-2) 12%,transparent); color: var(--acc-2); border: 1px solid color-mix(in srgb,var(--acc-2) 25%,transparent); }
-.lh-rank-ghost { background: color-mix(in srgb,var(--bad) 12%,transparent); color: var(--bad); border: 1px solid color-mix(in srgb,var(--bad) 25%,transparent); text-shadow: 0 0 8px color-mix(in srgb,var(--bad) 38%,transparent); }
+.lh-rank-analyst { background: var(--line); color: var(--mut); }
+.lh-rank-responder { background: color-mix(in srgb,var(--ok) 12%,transparent); color: var(--ok); border: 1px solid color-mix(in srgb,var(--ok) 25%,transparent); }
+.lh-rank-threathunter { background: color-mix(in srgb,var(--acc) 12%,transparent); color: var(--acc); border: 1px solid color-mix(in srgb,var(--acc) 25%,transparent); }
+.lh-rank-lead { background: color-mix(in srgb,var(--warn) 12%,transparent); color: var(--warn); border: 1px solid color-mix(in srgb,var(--warn) 25%,transparent); }
 
 /* Progress ring */
 .lh-ring {
