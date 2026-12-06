@@ -11,8 +11,9 @@
 // difference: "this machine" is the user's own computer, reached from their browser, so only
 // loopback names and addresses need no proof. Other private addresses cannot be proven, so
 // they are refused, and so is every other IP address: a domain pointing at an address does not
-// prove you own the address. A proof is looked at again after 30 days, so a domain that changes
-// hands drops out.
+// prove you own the address. The stored record says only which domains the user verified; it is
+// not proof. Before every scan the DNS record or the file is looked up again, so a domain whose
+// record was removed, or that changed hands, drops out within LIVE_MS.
 //
 // Storage: Firestore ownership/{uid} = { verified: { domain: { method, at } } }, written only by
 // this Worker with the service account (no rules match it, so clients can neither read nor write
@@ -32,7 +33,9 @@ import { listScans } from "./scan-log.js";
 
 export const PREFIX = "darknode-verify=";
 export const WELL_KNOWN = "/.well-known/darknode-verify.txt";
-export const VALID_DAYS = 30;
+export const VALID_DAYS = 30; // list() shows a proof as current when it was last seen live within this
+// The proof is looked up live before every scan; one live answer is reused this long.
+export const LIVE_MS = 10 * 60000;
 export const MAX_DOMAINS = 50;
 const DAY = 86400000;
 
@@ -84,10 +87,25 @@ export function txtStrings(answer) {
 
 const empty = () => ({ verified: {} });
 
+// Live answers per user and domain, shared by the requests one Worker instance serves, so a tool
+// that sends many requests to one host does not repeat the lookup. The uid is part of the key
+// because every user publishes a different token. Bounded: when full, the oldest answer goes.
+const LIVE = new Map(); // uid + "\n" + domain -> { at, method }
+export const LIVE_MAX = 2000;
+export function liveCache(uid) {
+  const k = (dom) => uid + "\n" + dom;
+  return {
+    get: (dom) => LIVE.get(k(dom)),
+    set: (dom, v) => { LIVE.delete(k(dom)); if (LIVE.size >= LIVE_MAX) LIVE.delete(LIVE.keys().next().value); LIVE.set(k(dom), v); },
+    delete: (dom) => LIVE.delete(k(dom)),
+  };
+}
+
 // The checker. I/O is injected: store { load, save } (async), tokenOf(domain) -> string (derived,
-// never stored), resolveTxt(name) -> [string], fetchText(url) -> { status, body }.
+// never stored), resolveTxt(name) -> [string], fetchText(url) -> { status, body }, live: the
+// cache of live answers ({ get, set, delete } by domain; liveCache(uid) in the Worker).
 // Only proven domains are stored, so looking up a token costs nothing and fills nothing.
-export function createOwnership({ store, tokenOf, resolveTxt, fetchText, now = () => Date.now() }) {
+export function createOwnership({ store, tokenOf, resolveTxt, fetchText, now = () => Date.now(), live = new Map() }) {
   const fresh = (rec) => rec && now() - rec.at < VALID_DAYS * DAY;
 
   async function tokenFor(domainRaw) {
@@ -120,21 +138,21 @@ export function createOwnership({ store, tokenOf, resolveTxt, fetchText, now = (
     const d = await store.load();
     if (!d.verified[t.domain] && Object.keys(d.verified).length >= MAX_DOMAINS)
       return { ok: false, domain: t.domain, reason: "You can keep up to " + MAX_DOMAINS + " verified domains. Remove one you no longer use under Settings, Data, then check again." };
-    d.verified[t.domain] = { method, at: now() };
-    await store.save(d);
+    // A live check passes often, so an unchanged record is written again at most once a day.
+    const rec = d.verified[t.domain];
+    if (!rec || rec.method !== method || now() - rec.at >= DAY) { d.verified[t.domain] = { method, at: now() }; await store.save(d); }
     return { ok: true, domain: t.domain, method };
   }
 
-  // Every proof that covers the host, closest first: DNS proof on the host or any parent, file
-  // proof on the host exactly. All are considered, so an expired proof on the host does not hide
-  // a current one on its parent domain.
-  function covering(host, d) {
-    const labels = host.split("."), out = [];
-    for (let i = 0; i < labels.length - 1; i++) {
-      const dom = labels.slice(i).join("."), rec = d.verified[dom];
-      if (rec && (rec.method === "dns" || i === 0)) out.push({ domain: dom, rec });
-    }
-    return out;
+  // The stored record is not trusted as proof: before a scan the DNS record or the file is
+  // looked up again, so a domain whose record was removed, or that changed hands, drops out. A
+  // live answer is reused for LIVE_MS. A file proof covers only its own host; a parent needs DNS.
+  async function liveProof(dom, exactHost) {
+    const hit = live.get(dom);
+    if (hit && now() - hit.at < LIVE_MS) return exactHost || hit.method === "dns";
+    const r = await verify(dom);
+    if (r.ok) live.set(dom, { at: now(), method: r.method }); else live.delete(dom);
+    return !!r.ok && (exactHost || r.method === "dns");
   }
 
   async function check(target) {
@@ -147,11 +165,13 @@ export function createOwnership({ store, tokenOf, resolveTxt, fetchText, now = (
     // prove you own the address (shared hosting, CDNs, a record anyone can point anywhere).
     if (isIp(host) || dottedDigits(host)) return { allow: false, reason: host + " is an IP address. Ownership is proven for domain names only, so use the verified domain name instead." };
     if (!isDomain(host)) return { allow: false, reason: "\"" + host + "\" is not a public domain name, so its ownership cannot be proven." };
-    const d = await store.load();
-    const cov = covering(host, d);
-    const cur = cov.find((c) => fresh(c.rec));
-    if (cur) return { allow: true, scope: "verified", domain: cur.domain };
-    for (const c of cov) { const again = await verify(c.domain); if (again.ok) return { allow: true, scope: "verified", domain: c.domain }; }
+    // The host itself, then each parent the user verified, nearest first; each is checked live,
+    // so a proof that is gone from the host does not hide a current one on its parent.
+    const d = await store.load(), labels = host.split(".");
+    for (let i = 0; i < labels.length - 1; i++) {
+      const dom = labels.slice(i).join(".");
+      if (d.verified[dom] && await liveProof(dom, i === 0)) return { allow: true, scope: "verified", domain: dom };
+    }
     const howTo = await tokenFor(host);
     return { allow: false, reason: "You have not proven that you own " + host + ".", howTo: howTo.ok ? howTo : undefined };
   }
@@ -175,7 +195,7 @@ export function createOwnership({ store, tokenOf, resolveTxt, fetchText, now = (
 export function ownedBy(env, uid, doFetch = fetch) {
   const secret = env && (env.OWNERSHIP_SECRET || unsubSecret(env));
   if (!env || !env.FIREBASE_SA || !secret || !uid || typeof uid !== "string") return async () => false;
-  const own = createOwnership({ store: firestoreStore(env, uid, doFetch), tokenOf: hmacTokenOf(uid, secret), resolveTxt: resolveTxtDoh(doFetch), fetchText: fetchProofFile(doFetch) });
+  const own = createOwnership({ store: firestoreStore(env, uid, doFetch), tokenOf: hmacTokenOf(uid, secret), resolveTxt: resolveTxtDoh(doFetch), fetchText: fetchProofFile(doFetch), live: liveCache(uid) });
   return async (host) => { try { const r = await own.check(host); return !!(r.allow && r.scope === "verified"); } catch (_) { return false; } };
 }
 
@@ -250,7 +270,7 @@ export async function handleOwnership(request, env, rest, json, principal) {
   if (request.method === "GET" && rest === "scanlog") return json({ entries: await listScans(env, uid) });
   const secret = env.OWNERSHIP_SECRET || unsubSecret(env);
   if (!env.FIREBASE_SA || !secret) return json({ error: "Domain verification is not configured." }, 503);
-  const own = createOwnership({ store: firestoreStore(env, uid), tokenOf: hmacTokenOf(uid, secret), resolveTxt: resolveTxtDoh(), fetchText: fetchProofFile() });
+  const own = createOwnership({ store: firestoreStore(env, uid), tokenOf: hmacTokenOf(uid, secret), resolveTxt: resolveTxtDoh(), fetchText: fetchProofFile(), live: liveCache(uid) });
   try {
     if (request.method === "GET" && rest === "list") return json({ domains: await own.list() });
     if (request.method !== "POST") return json({ error: "Not found" }, 404);

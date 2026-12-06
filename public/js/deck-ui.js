@@ -4642,7 +4642,7 @@ export function renderDeck(host, opts) {
     if (ownList) {
       const drawOwn = () => import("/js/core/ownership-client.js?v=20261204a").then((m) => m.listVerified().then((r) => {
         const doms = (r && r.domains) || [];
-        ownList.innerHTML = doms.length ? doms.map((d) => '<span style="display:inline-flex;gap:6px;align-items:center;margin:2px 10px 2px 0"><code>' + esc(d.domain) + "</code> " + (d.method === "dns" ? "DNS" : "file") + (d.current ? "" : ", re-checked on next use") +
+        ownList.innerHTML = doms.length ? doms.map((d) => '<span style="display:inline-flex;gap:6px;align-items:center;margin:2px 10px 2px 0"><code>' + esc(d.domain) + "</code> " + (d.method === "dns" ? "DNS" : "file") + (d.current ? "" : ", not confirmed in the last 30 days") +
           ' <button class="dk-settog" data-own-rm="' + esc(d.domain) + '">Remove</button></span>').join("") : "None yet. A tool asks you to verify a domain when it needs to.";
         ownList.querySelectorAll("[data-own-rm]").forEach((b) => { b.onclick = () => m.removeVerified(b.getAttribute("data-own-rm")).then(() => { toast("Domain removed"); drawOwn(); }).catch((e) => toast(e.message)); });
       })).catch((e) => { ownList.textContent = e.message || "Could not load your verified domains."; });

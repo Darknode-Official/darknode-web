@@ -1,7 +1,7 @@
 // Unit tests for worker/ownership.js — proof of domain ownership for the tools that send many
 // requests. No network: DNS, the proof file, the clock and the store are injected.
 import { test, group, assert } from "../harness.mjs";
-import { createOwnership, hostOf, isLoopback, txtStrings, fromFields, toFields, fetchProofFile, hmacTokenOf, MAX_DOMAINS } from "../../worker/ownership.js";
+import { createOwnership, hostOf, isLoopback, txtStrings, fromFields, toFields, fetchProofFile, hmacTokenOf, MAX_DOMAINS, LIVE_MS, LIVE_MAX, liveCache } from "../../worker/ownership.js";
 import { matchRoute } from "../../worker/auth.js";
 import { KEYED_BY_UID } from "../../worker/account-delete.js";
 
@@ -66,29 +66,70 @@ group("ownership/proof", () => {
     for (const t of ["203.0.113.7", "http://203.0.113.7/", "[2001:db8::7]:443", "::ffff:203.0.113.7"]) assert.equal((await own.check(t)).allow, false, t);
     assert.equal((await own.check("example.com")).allow, true);
   });
-  test("a proof older than 30 days is looked at again", async () => {
+  test("a stored record alone is not proof: the token is looked up live before a scan", async () => {
+    const store = mem();
+    await store.save({ verified: { "example.com": { method: "dns", at: clock } } }); // no token published
+    const own = make({}, {}, store);
+    for (const t of ["example.com", "api.example.com"]) assert.equal((await own.check(t)).allow, false, t);
+  });
+  test("a proof that is taken down stops scans once the live answer expires", async () => {
     const dns = { "_darknode-verify.example.com": ["darknode-verify=a1b2c3"] };
     const own = make(dns);
     await own.verify("example.com");
-    clock += 31 * DAY;
     assert.equal((await own.check("example.com")).allow, true);
     delete dns["_darknode-verify.example.com"];
-    clock += 31 * DAY;
+    assert.equal((await own.check("example.com")).allow, true); // the live answer is reused
+    clock += LIVE_MS + 1;
     assert.equal((await own.check("example.com")).allow, false);
+    clock += 31 * DAY;
     assert.equal((await own.list())[0].current, false);
+  });
+  test("one live answer is reused for LIVE_MS, then looked up again", async () => {
+    let lookups = 0;
+    const dns = { "_darknode-verify.example.com": ["darknode-verify=a1b2c3"] };
+    const own = createOwnership({ store: mem(), now: () => clock, tokenOf: async () => "a1b2c3",
+      resolveTxt: async (n) => { lookups++; return dns[n] || []; }, fetchText: async () => ({ status: 404, body: "" }) });
+    await own.verify("example.com");
+    lookups = 0;
+    for (let i = 0; i < 5; i++) assert.equal((await own.check("https://api.example.com/x")).allow, true);
+    assert.equal(lookups, 1);
+    clock += LIVE_MS + 1;
+    assert.equal((await own.check("example.com")).allow, true);
+    assert.equal(lookups, 2);
+  });
+  test("a passing live check rewrites an unchanged record at most once a day", async () => {
+    let saves = 0;
+    const store = mem(), save = store.save; store.save = async (x) => { saves++; return save(x); };
+    const own = make({ "_darknode-verify.example.com": ["darknode-verify=a1b2c3"] }, {}, store);
+    await own.verify("example.com");
+    for (let i = 0; i < 3; i++) { clock += LIVE_MS + 1; assert.equal((await own.check("example.com")).allow, true); }
+    assert.equal(saves, 1);
+    clock += DAY;
+    await own.check("example.com");
+    assert.equal(saves, 2);
+  });
+  test("live answers are kept per user, and the cache is bounded", () => {
+    const a = liveCache("uid-a"), b = liveCache("uid-b");
+    a.set("example.com", { at: clock, method: "dns" });
+    assert.equal(b.get("example.com"), undefined);
+    assert.equal(a.get("example.com").method, "dns");
+    for (let i = 0; i < LIVE_MAX + 10; i++) b.set("d" + i + ".example.com", { at: clock, method: "dns" });
+    assert.equal(a.get("example.com"), undefined); // the oldest answer went first
+    assert.equal(b.get("d0.example.com"), undefined);
+    assert.equal(b.get("d" + (LIVE_MAX + 9) + ".example.com").method, "dns");
   });
   test("leading-zero, hex and short-form addresses are refused", async () => {
     for (const t of ["017.0.0.1", "0127.0.0.1", "0x7f.0.0.1", "127.1", "2130706433"]) assert.equal((await make().check(t)).allow, false, t);
   });
-  test("an expired file proof on a host does not hide a current DNS proof on its parent", async () => {
+  test("a file proof that is gone from a host does not hide a current DNS proof on its parent", async () => {
     const url = "https://shop.example.com/.well-known/darknode-verify.txt";
     const files = { [url]: { status: 200, body: "darknode-verify=a1b2c3" } };
     const dns = {};
     const own = make(dns, files);
     await own.verify("shop.example.com"); // file proof on the host
-    clock += 31 * DAY; delete files[url];  // it expires and the file is gone
+    delete files[url];                      // the file is taken down
     dns["_darknode-verify.example.com"] = ["darknode-verify=a1b2c3"];
-    await own.verify("example.com");       // fresh DNS proof on the parent
+    await own.verify("example.com");       // DNS proof on the parent
     assert.equal((await own.check("shop.example.com")).allow, true);
   });
   test("tokens are derived, not stored: refusals and lookups write nothing", async () => {
