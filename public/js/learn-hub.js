@@ -1,7 +1,7 @@
 // Learn Hub — interactive security topics: how attacks work, how to detect them, how to prevent them
 const esc=(s)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const CATS=['Reconnaissance','Web Application','Network Attacks','Privilege Escalation','Exploitation','Post-Exploitation','Cryptography','Forensics & IR','Cloud & Container','Defense & Blue Team'];
-const CAT_EMOJI={'Reconnaissance':'[R]','Web Application':'[W]','Network Attacks':'[N]','Privilege Escalation':'[PE]','Exploitation':'[EX]','Post-Exploitation':'[PX]','Cryptography':'[CR]','Forensics & IR':'[FR]','Cloud & Container':'[CL]','Defense & Blue Team':'[DF]'};
+const CATS=['Reconnaissance','Web Application','Network Defense & Detection','Privilege Hardening & Detection','Attack Techniques & Detection','Post-Compromise Detection','Cryptography','Forensics & IR','Cloud & Container','Defense & Blue Team'];
+const CAT_EMOJI={'Reconnaissance':'[R]','Web Application':'[W]','Network Defense & Detection':'[N]','Privilege Hardening & Detection':'[PH]','Attack Techniques & Detection':'[AT]','Post-Compromise Detection':'[PC]','Cryptography':'[CR]','Forensics & IR':'[FR]','Cloud & Container':'[CL]','Defense & Blue Team':'[DF]'};
 const RANKS=[[0,'Noob'],[500,'Script Kiddie'],[2000,'Hacker'],[5000,'Elite'],[10000,'L33t'],[20000,'Shadow'],[40000,'Ghost']];
 const DIFF_LABEL={1:'Beginner',2:'Intermediate',3:'Advanced',4:'Expert',5:'Master'};
 const DIFF_COLOR={1:'#3fb950',2:'#d29922',3:'#f85149',4:'#bc4dff',5:'#ff4d4d'};
@@ -15,8 +15,8 @@ const BADGES=[
 {id:'legend',title:'Legend',desc:'Earn 40000 XP',icon:'L',check:p=>p.xp>=40000}];
 const PATHS=[
   {id:'web-app-defender',name:'Web App Defender',desc:'How web attacks from SQLi to SSRF work, and how to find, fix and detect them',cats:['Web Application'],icon:'[W]'},
-  {id:'network-defender',name:'Network Defender',desc:'Map your own network, spot interception and lateral movement, segment it',cats:['Network Attacks','Reconnaissance'],icon:'[N]'},
-  {id:'privilege-hardening',name:'Privilege Hardening',desc:'Close the paths from user to root and admin: SUID, sudo, services, tokens',cats:['Privilege Escalation'],icon:'[PE]'},
+  {id:'network-defender',name:'Network Defender',desc:'Map your own network, spot interception and lateral movement, segment it',cats:['Network Defense & Detection','Reconnaissance'],icon:'[N]'},
+  {id:'privilege-hardening',name:'Privilege Hardening',desc:'Close the paths from user to root and admin: SUID, sudo, services, tokens',cats:['Privilege Hardening & Detection'],icon:'[PH]'},
   {id:'detection-engineer',name:'Detection Engineer',desc:'Write, tune and test detections: Sigma, YARA, IDS rules, SIEM queries',cats:['Defense & Blue Team','Forensics & IR'],match:/detect|sigma|yara|snort|suricata|zeek|siem|splunk|elk|wazuh|ossec|sysmon|osquery|auditd|\bids\b|edr|hunt|att&ck|alert|\blog/i,icon:'[DE]'},
   {id:'blue-defender',name:'Blue Team Defender',desc:'Detect, respond, and harden',cats:['Defense & Blue Team','Forensics & IR'],icon:'[DF]'},
   {id:'cloud-security',name:'Cloud Security',desc:'Secure AWS, Azure, GCP and containers: IAM, exposure, logging',cats:['Cloud & Container'],icon:'[CL]'},

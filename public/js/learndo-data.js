@@ -19,7 +19,6 @@ export const CATEGORIES = [
   { id: "start", name: "Start Here", color: "emerald", blurb: "New? Do these first." },
   { id: "web", name: "Web & App Security", color: "red", blurb: "Break and defend web apps." },
   { id: "recon", name: "Recon & OSINT", color: "cyan", blurb: "Map a target from the outside." },
-  { id: "offense", name: "Offense & Exploitation", color: "red", blurb: "Attacker tradecraft, safely." },
   { id: "blue", name: "Blue Team & Detection", color: "green", blurb: "Hunt, detect, respond." },
   { id: "intel", name: "Threat Intelligence", color: "orange", blurb: "Know the adversary." },
   { id: "forensics", name: "Forensics & Malware", color: "purple", blurb: "Investigate what happened." },
@@ -61,7 +60,6 @@ export const ACTIVITIES = [
   { id: "d-attacksurf", title: "Score a domain's external security posture", desc: "Headers, TLS, email auth and exposure in one scorecard.", sec: "posture", cat: "recon", level: "advanced", mins: 20 },
 
   // --- Offense & Exploitation ---
-  { id: "d-exploitdb", title: "Search the vulnerability database", desc: "Find known exploits for a product and version.", sec: "exploitdb", cat: "offense", level: "core", mins: 8 },
 
   // --- Blue Team & Detection ---
   { id: "d-hunt", title: "Run a threat hunt", desc: "Form a hypothesis and chase it through the data.", sec: "huntlab", cat: "blue", level: "advanced", mins: 25 },

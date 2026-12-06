@@ -27,11 +27,6 @@ export const HELP = {
     when: "You need a random PIN for a device, card or lock and do not want an obvious sequence.",
     example: { len: "6", count: "1" },
   },
-  "sx-jwt-none": {
-    what: "Builds an unsigned JWT (algorithm set to none) from a header and payload, to test whether a server wrongly accepts tokens with no signature.",
-    when: "You are testing a web app you are authorised to test for the alg:none signature-bypass flaw. Authorised testing only.",
-    example: { header: '{"alg":"none","typ":"JWT"}', payload: '{"sub":"admin","role":"admin"}' },
-  },
   "sx-jwt-hs256-sign": {
     what: "Builds a valid JWT from a payload and a secret, signing it with the HS256 method. You get a complete token back.",
     when: "You are testing token handling on a system you control or are authorised to test and need to make your own valid token.",
@@ -107,40 +102,20 @@ export const HELP = {
     when: "You are reviewing a site's HSTS header and want to check the max-age and subdomain settings.",
     example: { h: "max-age=31536000; includeSubDomains; preload" },
   },
-  "sx-xss-cheatsheet": {
-    what: "Shows XSS test payloads for the page context you pick. XSS (cross-site scripting) is getting your script to run in another user's browser through a vulnerable site.",
-    when: "You are testing a site you are authorised to test and want reference payloads for a given injection spot. Authorised testing only.",
-    example: { ctx: "HTML body" },
-  },
   "sx-double-url-encode": {
     what: "URL-encodes text twice, so a % becomes %25 and so on. This is used to slip payloads past filters that decode once.",
     when: "You are testing whether a firewall or filter can be bypassed with double-encoding. Authorised testing only.",
     example: { text: "../etc/passwd" },
-  },
-  "sx-unicode-bypass": {
-    what: "Re-encodes text using Unicode tricks (JS \\u escapes, HTML entities, percent-UTF-8, or full-width look-alike letters) to test filters that miss these forms.",
-    when: "You are testing whether an input filter can be evaded with alternative character encodings. Authorised testing only.",
-    example: { text: "<script>", mode: "ju" },
   },
   "sx-hex-escape": {
     what: "Rewrites each byte of text as a hex escape in the format you pick (\\xNN, \\u00NN, 0xNN or percent form).",
     when: "You need a payload as hex escapes for a script, shellcode string or filter-bypass test.",
     example: { text: "alert(1)", fmt: "x" },
   },
-  "sx-xss-mutator": {
-    what: "Applies a chosen evasion trick (mixed case, inserted comments, null byte, entities or removed spaces) to an XSS payload to test how a filter reacts.",
-    when: "You are testing an XSS filter and want to see whether a mutated version of a payload gets through. Authorised testing only.",
-    example: { text: "<script>alert(1)</script>", trick: "case" },
-  },
   "sx-ua-list": {
     what: "Lists common User-Agent strings (the text a browser or tool sends to identify itself) for browsers, scanners or bots.",
     when: "You need a realistic User-Agent string for testing how a site responds to different clients.",
     example: { kind: "Browsers" },
-  },
-  "sx-path-wordlist": {
-    what: "Lists commonly sensitive or hidden web paths (admin pages, config files, backups, API endpoints) for the group you pick, to use in content discovery.",
-    when: "You are doing authorised content discovery on a target and want a starter list of paths to check. Authorised testing only.",
-    example: { grp: "Config/Secrets" },
   },
   "sx-totp-secret": {
     what: "Generates a random Base32 secret for TOTP, the six-digit codes from apps like Google Authenticator. You pick how many bytes of randomness.",

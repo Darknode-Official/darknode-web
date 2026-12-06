@@ -49,9 +49,6 @@ group("quick tools: edge inputs", () => {
   test("AD interval beyond int64 is an error, not NaN", () => {
     assert.ok(err(tool("fx-ad-interval").run({ val: "99999999999999999999999999" })));
   });
-  test("alg:none forge needs an object header", () => {
-    assert.ok(err(tool("sx-jwt-none").run({ header: "0", payload: "{}" }, H)));
-  });
   test("JWT forge names a new claim as not set", async () => {
     const tok = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.x";
     const out = await tool("w-jwt-analyzer").run({ token: tok, mode: "forge", wordlist: "", patch: '{"role":"admin"}', forgeAlg: "none", forgeSecret: "" }, H);

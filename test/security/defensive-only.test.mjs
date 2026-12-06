@@ -101,7 +101,7 @@ group("defensive-only: removed attack content stays removed", () => {
       "public/js/exploit-framework.js", "public/js/exploit-writer.js", "public/js/payload-gen.js",
       "public/js/payload-studio.js", "public/js/reverse-shell.js", "public/js/pentest-console.js",
       "public/js/password-cracking-lab.js", "public/js/privesc-toolkit.js", "public/js/redteam-engine.js",
-      "public/js/wireless-lab.js", "public/js/vmlab.js",
+      "public/js/wireless-lab.js", "public/js/vmlab.js", "public/js/exploitdb.js",
     ]) assert.notOk(existsSync(join(ROOT, f)), f + " is back");
     const fb = read("firebase.json");
     assert.notOk(/darknode-os|"\^\/\(\?:[^"]*\bvmlab\b/.test(fb), "firebase.json still routes a removed page");
@@ -112,7 +112,8 @@ group("defensive-only: removed attack content stays removed", () => {
       "binary-exploitation.js", "cheatsheets.js", "cheatsheets-mega.js", "cloud-pentesting-db.js",
       "default-creds-full.js", "exploit-payloads.js", "exploit-techniques.js", "payload-encyclopedia.js",
       "payloads.js", "pentest-cheatsheets-db.js", "pentest-methodology.js", "web-app-pentesting.js",
-      "web-payloads-db.js",
+      "web-payloads-db.js", "attack-commands.js", "attack-commands-db.js", "red-team-playbooks.js",
+      "attack-surface-db.js", "google-dorks-full.js",
     ];
     for (const f of files) assert.notOk(existsSync(join(ROOT, "public/data", f)), "public/data/" + f + " is back");
     const fb = read("firebase.json"), idx = read("public/index.html");
@@ -121,7 +122,30 @@ group("defensive-only: removed attack content stays removed", () => {
 
   test("the cheat sheets have no reverse-shell or TTY-upgrade entries", () => {
     const src = read("public/js/cyber.js");
-    assert.notOk(/id:"revshell"|id:"tty"|revshells\.com|Upgrade shell \(TTY\)/.test(src), "reverse-shell cheat sheet is back in cyber.js");
+    assert.notOk(/id:\s*"revshell"|id:\s*"tty"|revshells\.com|Upgrade shell \(TTY\)/.test(src), "reverse-shell cheat sheet is back in cyber.js");
+  });
+
+  test("cyber.js has no privesc, file-transfer or web brute-force cheat sheets and no attack links", () => {
+    const src = read("public/js/cyber.js");
+    for (const id of ["privesc", "transfer", "web"])
+      assert.notOk(new RegExp('id:\\s*"' + id + '"').test(src), "cheat sheet " + id + " is back in cyber.js");
+    assert.notOk(/gobuster|ffuf|sqlmap|linpeas|find \/ -perm -4000/i.test(src), "a brute-force or privesc command is back in cyber.js");
+    assert.notOk(/exploit-db\.com|PayloadsAllTheThings|crackstation\.net|SecLists|hacktricks/i.test(src), "an attack resource link is back in cyber.js");
+    // GTFOBins and LOLBAS are allowed only as labelled detection references.
+    const res = src.slice(src.indexOf("export const RESOURCES"), src.indexOf("export const DETECTION_REFS"));
+    assert.ok(res.length > 0 && !/gtfobins|lolbas/i.test(res), "GTFOBins or LOLBAS is back in the general resources");
+    assert.ok(/export const DETECTION_REFS[\s\S]*LOLBAS[\s\S]*GTFOBins/.test(src), "detection references list LOLBAS and GTFOBins");
+  });
+
+  test("the offensive Toolbox tools and the Exploit Search Launcher stay removed", () => {
+    const removed = ["sx-jwt-none", "sx-xss-cheatsheet", "sx-unicode-bypass", "sx-xss-mutator", "sx-path-wordlist"];
+    const sources = ["public/js/tools/appsec.js", "public/js/tools/help/appsec.js", "public/js/tools-manifest.js", "public/js/console-nav.js", "public/js/mini-tools.js"];
+    for (const f of sources) for (const id of removed) assert.notOk(read(f).includes('"' + id + '"'), id + " is back in " + f);
+    const auth = read("public/js/auth.js"), nav = read("public/js/console-nav.js"), learndo = read("public/js/learndo-data.js");
+    assert.notOk(/sec === "exploitdb"|\["exploitdb", ?"|exploitdb\.js/.test(auth), "auth.js routes the Exploit Search Launcher");
+    assert.notOk(/\["exploitdb",/.test(nav), "console-nav lists the Exploit Search Launcher");
+    assert.notOk(/sec: "exploitdb"|id: "offense"/.test(learndo), "Learn & Do has the exploit search activity or the offense collection");
+    assert.notOk(/Exploit Search Launcher/.test(read("public/js/section-help-a.js")), "hover help describes the Exploit Search Launcher");
   });
 
   test("Learn Hub paths use the defensive names", () => {
@@ -132,7 +156,9 @@ group("defensive-only: removed attack content stays removed", () => {
     assert.notOk(/Web Hacker|Network Ninja|Privilege Escalation Pro|Cloud Hunter|Crypto Breaker|'web-hacker'|'network-ninja'|'privesc-pro'|'cloud-hunter'|'crypto-breaker'/.test(paths), "an old offensive path name is back");
   });
 
-  // The Exploitation and Post-Exploitation categories, reworked to how it works / how to detect it /
+  // The Attack Techniques & Detection, Post-Compromise Detection, Privilege Hardening & Detection and
+  // Network Defense & Detection categories (formerly Exploitation, Post-Exploitation, Privilege
+  // Escalation and Network Attacks), reworked to how it works / how to detect it /
   // how to prevent it, one topic per subject (duplicates folded in and deleted). Every topic in those
   // categories must be listed here, so a re-added attack topic or duplicate fails.
   const REWORKED = [
@@ -153,9 +179,48 @@ group("defensive-only: removed attack content stays removed", () => {
     "postexploit-domain-dominance", "post-dpapi-abuse", "post-kerberos-delegation-chain",
     "px-situational-awareness", "px-token-priv", "px-credential-hunting", "px-ad-attacks",
     "px-wmi-exec", "wmi-persistence", "com-hijacking",
+    // Privilege Hardening & Detection (formerly Privilege Escalation)
+    "lin-overview", "lin-suid", "lin-sudo", "lin-cron", "lin-wildcard", "lin-kernel", "lin-path",
+    "lin-cap", "lin-nfs", "lin-docker", "pe-container-escape", "lin-lxd", "lin-writable",
+    "lin-ldpreload", "pe-shared-lib", "pe-systemd", "pe-snap-privesc", "pe-linux-mysql-udf",
+    "pe-network-services", "pe-ssh-keys-found", "pe-pam-backdoor", "pe-logrotate-exploit",
+    "win-overview", "win-token", "win-potato", "win-uac", "win-svc", "unquoted-service-path",
+    "win-dll", "win-reg", "always-install-elevated", "win-schtask", "win-autologon",
+    "privesc-ad-gpo-abuse", "privesc-ad-acl-abuse",
+    // Network Defense & Detection (formerly Network Attacks)
+    "mitm-atk", "arp-spoof", "dns-poison", "vlan-hop", "wpa-crack", "wps-pin", "evil-twin",
+    "wifi-deauth", "net-wifi-wpa3-attacks", "bt-hack", "pkt-sniff", "g-n-wireshark-filter",
+    "fw-evasion", "n-kerberos-basics", "dhcp-starve", "mac-flood", "ssl-strip", "icmp-tun",
+    "smb-enum", "rdp-atk", "ssh-atk", "coerce-auth", "ipv6-atk", "net-802.1x-bypass",
+    "network-ad-trusts-abuse", "n-ethernet", "n-snmp-enum", "n-ntp-amplification",
+    "n-port-knocking", "n-shadow-credentials", "n-zerologon", "n-routing-protocol-attack",
+    // Web Application
+    "sqli-union", "sqli-blind", "sqli-second", "xss-reflect", "xss-stored", "xss-dom",
+    "g-w-xss-prevention", "csrf-atk", "ssrf-atk", "idor-atk", "file-upload", "lfi-atk",
+    "path-trav", "cmd-inj", "jwt-atk", "xxe-atk", "ssti-atk", "cors-vuln", "clickjk",
+    "smuggle", "cache-poison", "graphql", "oauth-vuln", "api-bypass", "nosql-inj",
+    "proto-poll", "type-juggle", "header-inj", "host-header", "waf-bypass", "open-redir",
+    "csp-bypass", "passwd-reset", "biz-logic", "mass-assign", "insecure-cookie",
+    "w-broken-auth", "web-rate-limit-bypass", "wa-http-methods", "subdom-take",
+    "g-w-burp-basics", "g-w-http-headers-sec", "g-w-error-handling", "g-w-input-validation",
+    "w-request-param-pollution", "w2-service-worker", "w-electron-rce",
+    // Cloud & Container
+    "aws-iam-basics", "iam-privesc", "aws-enum", "cloud-imds-v2", "s3-misconfig", "cloud-keys",
+    "cl-secrets", "serverless-security", "g-cl-aws-ssm", "cl-aws-rds", "cloud-lateral-cloud",
+    "cloud-multi-account", "cl-cost-attack", "cloudtrail-analysis", "cloud-guardduty",
+    "g-cl-aws-config", "cloud-incident-response", "cl-cl-shared-resp", "cl-cl-sg",
+    "azure-ad-intro", "cloud-azure-ad-abuse", "azure-blob-storage", "gcp-iam",
+    "gcp-bucket-misconfig", "container-basics", "docker-security", "dockerfile-hardening",
+    "cl-container-scanning", "cloud-container-registry", "cloud-supply-chain-container",
+    "cicd-atk", "terraform-security", "k8s-intro", "k8s-rbac", "cl-k8s-sa", "k8s-secrets",
+    "k8s-network-policies", "etcd-exploitation", "pod-sec", "cl-k8s-ingress",
+    "g-cl-k8s-dashboard", "cl2-cis-k8s", "helm-chart-security", "service-mesh-security",
+    "cl2-falco", "cloud-eks-pentesting",
   ];
+  // Categories where every topic must be one of the reworked ones above.
+  const REWORKED_CATS = ["Attack Techniques & Detection", "Post-Compromise Detection", "Privilege Hardening & Detection", "Network Defense & Detection", "Web Application", "Cloud & Container"];
   // Topics that teach a defender skill rather than an attack, so their section names differ.
-  const OWN_SECTIONS = new Set(["methodology-report-writing"]);
+  const OWN_SECTIONS = new Set(["methodology-report-writing", "g-n-wireshark-filter", "g-w-burp-basics", "cl-cl-shared-resp"]);
   // Attack commands and payload fragments that must not appear in a reworked topic.
   const ATTACK_CODE = /msfconsole|msfvenom|use exploit\/|set payload|set lhost|\bnc(at)?\s+(-\w+\s+)*-e\b|bash -i\s*>&|\/dev\/tcp\/|pty\.spawn|sekurlsa|lsadump::|kerberos::|dpapi::|Invoke-Mimikatz|GetUserSPNs|secretsdump|psexec\.py|hashcat\s+-m|john\s+--|rubeus|\\x[0-9a-f]{2}\\x[0-9a-f]{2}|%n%n|AAAA+|\bp64\(|pattern_(create|offset)|backdoor\.exe|\/tmp\/shell\.sh|reg add .{0,60}Run\b|schtasks \/create|\(\)\s*\{\s*:;\s*\};|urlcache\s+-split\s+-f|SharpHound\.exe|--CollectionMethods|generate --mtls|sshuttle -r|ligolo-proxy|\bssh -[LDR] \d|history -c|wevtutil\s+cl\s+\w|ln -sf \/etc\/shadow|\x27 OR 1=1|evil\.dll|nslookup \$/i;
 
@@ -176,11 +241,23 @@ group("defensive-only: removed attack content stays removed", () => {
       if (m) bad.push(id + ": attack content " + JSON.stringify(m[0]));
     }
     assert.deepEqual(bad, [], "reworked topics:\n  " + bad.join("\n  "));
-    const unreviewed = topics.filter((t) => (t.cat === "Exploitation" || t.cat === "Post-Exploitation") && !REWORKED.includes(t.id)).map((t) => t.id);
-    assert.deepEqual(unreviewed, [], "a topic in Exploitation or Post-Exploitation is not a reworked one (re-added duplicate or new attack topic)");
+    const unreviewed = topics.filter((t) => REWORKED_CATS.includes(t.cat) && !REWORKED.includes(t.id)).map((t) => t.id);
+    assert.deepEqual(unreviewed, [], "a topic in a reworked category is not a reworked one (re-added duplicate or new attack topic)");
     const oldTitles = ["Metasploit Basics", "MSF Payloads", "Reverse Shell Techniques", "Web Shell Deployment", "Payload Crafting", "AV Evasion", "Mimikatz Credentials", "DCSync Attack", "Kerberoasting Detail", "Exploit Development", "ROP Chains", "Heap Exploitation"];
     const back = topics.filter((t) => REWORKED.includes(t.id) && (oldTitles.includes(t.title) || /Exploits\b|Exploitation(?! Frameworks: Detection)|Exploit Development|Playbook|Cheat Sheet|\bRCE\b|Setup$|Hash Capture|Extraction/i.test(t.title))).map((t) => t.id + " " + t.title);
     assert.deepEqual(back, [], "an old attack topic title is back");
+  });
+
+  test("Learn Hub categories use detection names, not attack names", () => {
+    const hub = read("public/js/learn-hub.js"), topics = JSON.parse(read("public/data/topics.json"));
+    const cats = hub.match(/const CATS=\[([^\]]*)\]/)[1];
+    for (const old of ["Exploitation", "Post-Exploitation", "Privilege Escalation", "Network Attacks"]) {
+      assert.notOk(cats.includes("'" + old + "'"), "learn-hub.js CATS has " + old);
+      assert.notOk(hub.includes("cats:['" + old + "'"), "a learning path uses " + old);
+      assert.equal(topics.filter((t) => t.cat === old).length, 0, "a topic is still in " + old);
+    }
+    const known = new Set(cats.split(",").map((c) => c.trim().replace(/^'|'$/g, "")));
+    assert.deepEqual([...new Set(topics.map((t) => t.cat))].filter((c) => !known.has(c)), [], "a topic category is not in CATS");
   });
 
   test("the Deck nav and the console sections list no removed page", () => {
