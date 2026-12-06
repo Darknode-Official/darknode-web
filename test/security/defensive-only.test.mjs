@@ -161,7 +161,7 @@ group("defensive-only: removed attack content stays removed", () => {
   // Escalation and Network Attacks), reworked to how it works / how to detect it /
   // how to prevent it, one topic per subject (duplicates folded in and deleted). Every topic in those
   // categories must be listed here, so a re-added attack topic or duplicate fails. Web Application,
-  // Cloud & Container and Reconnaissance were reworked the same way.
+  // Cloud & Container, Reconnaissance and Cryptography were reworked the same way.
   const REWORKED = [
     "bof-intro", "stack-bof", "heap-bof", "rop", "fmt-str", "shellcode", "exploit-framework-detection", "staged-payload-detection",
     "rev-shell", "bind-shell", "web-shell", "malicious-file-detection", "defense-evasion-detection", "exploit-mitigations", "fuzz-basics",
@@ -230,13 +230,25 @@ group("defensive-only: removed attack content stays removed", () => {
     "r2-enum-users", "r-sso-recon", "vuln-scan", "email-sec", "smtp-enum", "r-enum-ldap",
     "r-ssl-analysis", "cloud-recon", "wireless-recon", "iot-recon", "r-threat-intel-gathering",
     "r-threat-actor-tracking", "r-attack-surface-mgmt", "recon-supply-chain-mapping",
+    // Cryptography (and stego in Forensics & IR, rewritten when the crypto steganography topic folded into it)
+    "substitution-cipher", "xor-cipher", "cr-encoding-vs-encryption", "cr-entropy", "cr-cryptanalysis-basics",
+    "sym-enc", "cr-cr-aes-detail", "cr-des-triple", "cipher-modes", "cr-aes-xts", "cr-aead",
+    "cr-gcm-nonce-reuse", "cr-stream", "cr-rc4", "padding-oracle", "cr-rng", "cr-key-management",
+    "crypto-ransomware-crypto", "hash-basics", "cr-hash-algorithm-choice", "cr-collision", "birthday-bound",
+    "hash-length-extension", "hmac", "cr-mac-forgery", "rainbow", "cr-password-storage", "kdf",
+    "cr-merkle-tree", "side-channel", "timing-side-channel", "cr-fault-injection", "cr-shamir-secret", "cr-mpc",
+    "homomorphic-encryption", "zero-knowledge-proofs", "asym-enc", "rsa-math", "rsa-weak-keys",
+    "cr-rsa-padding", "bleichenbacher", "digital-sig", "cr-ecdsa", "elliptic-curve-basics",
+    "ecc-implementation-flaws", "dh-exchange", "cr-dh-logjam", "cr-forward-secrecy", "pki",
+    "cr-certificate-analysis", "tls-handshake", "cr-ssl-tls-versions", "tls-protocol-flaws", "cr-cert-pinning",
+    "pgp", "cr-post-quantum", "stego",
   ];
   // Categories where every topic must be one of the reworked ones above.
-  const REWORKED_CATS = ["Attack Techniques & Detection", "Post-Compromise Detection", "Privilege Hardening & Detection", "Network Defense & Detection", "Web Application", "Cloud & Container", "Reconnaissance"];
+  const REWORKED_CATS = ["Attack Techniques & Detection", "Post-Compromise Detection", "Privilege Hardening & Detection", "Network Defense & Detection", "Web Application", "Cloud & Container", "Reconnaissance", "Cryptography"];
   // Topics that teach a defender skill rather than an attack, so their section names differ.
   const OWN_SECTIONS = new Set(["methodology-report-writing", "g-n-wireshark-filter", "g-w-burp-basics", "cl-cl-shared-resp"]);
   // Attack commands and payload fragments that must not appear in a reworked topic.
-  const ATTACK_CODE = /msfconsole|msfvenom|use exploit\/|set payload|set lhost|\bnc(at)?\s+(-\w+\s+)*-e\b|bash -i\s*>&|\/dev\/tcp\/|pty\.spawn|sekurlsa|lsadump::|kerberos::|dpapi::|Invoke-Mimikatz|GetUserSPNs|secretsdump|psexec\.py|hashcat\s+-m|john\s+--|rubeus|\\x[0-9a-f]{2}\\x[0-9a-f]{2}|%n%n|AAAA+|\bp64\(|pattern_(create|offset)|backdoor\.exe|\/tmp\/shell\.sh|reg add .{0,60}Run\b|schtasks \/create|\(\)\s*\{\s*:;\s*\};|urlcache\s+-split\s+-f|SharpHound\.exe|--CollectionMethods|generate --mtls|sshuttle -r|ligolo-proxy|\bssh -[LDR] \d|history -c|wevtutil\s+cl\s+\w|ln -sf \/etc\/shadow|\x27 OR 1=1|evil\.dll|nslookup \$/i;
+  const ATTACK_CODE = /msfconsole|msfvenom|use exploit\/|set payload|set lhost|\bnc(at)?\s+(-\w+\s+)*-e\b|bash -i\s*>&|\/dev\/tcp\/|pty\.spawn|sekurlsa|lsadump::|kerberos::|dpapi::|Invoke-Mimikatz|GetUserSPNs|secretsdump|psexec\.py|hashcat\s+-m|john\s+--|rubeus|\\x[0-9a-f]{2}\\x[0-9a-f]{2}|%n%n|AAAA+|\bp64\(|pattern_(create|offset)|backdoor\.exe|\/tmp\/shell\.sh|reg add .{0,60}Run\b|schtasks \/create|\(\)\s*\{\s*:;\s*\};|urlcache\s+-split\s+-f|SharpHound\.exe|--CollectionMethods|generate --mtls|sshuttle -r|ligolo-proxy|\bssh -[LDR] \d|history -c|wevtutil\s+cl\s+\w|ln -sf \/etc\/shadow|\x27 OR 1=1|evil\.dll|nslookup \$|rockyou\.txt|padbuster\s+https?:|hash_extender\s+-|hashpump\s+-|\brtgen\s+(md5|sha1|ntlm|lm)\b|\brcrack\s+\S+\s+-[hl]\b|sslpinning\s+disable|objection\s+(-g|--gadget|explore)|steghide\s+embed/i;
 
   test("reworked Learn Hub topics teach detection and prevention, with no attack steps", () => {
     const topics = JSON.parse(read("public/data/topics.json"));
@@ -257,7 +269,9 @@ group("defensive-only: removed attack content stays removed", () => {
     assert.deepEqual(bad, [], "reworked topics:\n  " + bad.join("\n  "));
     const unreviewed = topics.filter((t) => REWORKED_CATS.includes(t.cat) && !REWORKED.includes(t.id)).map((t) => t.id);
     assert.deepEqual(unreviewed, [], "a topic in a reworked category is not a reworked one (re-added duplicate or new attack topic)");
-    const oldTitles = ["Metasploit Basics", "MSF Payloads", "Reverse Shell Techniques", "Web Shell Deployment", "Payload Crafting", "AV Evasion", "Mimikatz Credentials", "DCSync Attack", "Kerberoasting Detail", "Exploit Development", "ROP Chains", "Heap Exploitation"];
+    const oldTitles = ["Metasploit Basics", "MSF Payloads", "Reverse Shell Techniques", "Web Shell Deployment", "Payload Crafting", "AV Evasion", "Mimikatz Credentials", "DCSync Attack", "Kerberoasting Detail", "Exploit Development", "ROP Chains", "Heap Exploitation",
+      "Hash Cracking", "John the Ripper", "Cert Pinning Bypass", "Hashcat Rules for Cracking", "Password Cracking Techniques", "Rainbow Table Generation",
+      "RSA Attacks", "SSL/TLS Attacks", "TLS/SSL Attack Catalog", "Elliptic Curve Cryptography Attacks"];
     const back = topics.filter((t) => REWORKED.includes(t.id) && (oldTitles.includes(t.title) || /Exploits\b|Exploitation(?! Frameworks: Detection)|Exploit Development|Playbook|Cheat Sheet|\bRCE\b|Setup$|Hash Capture|Extraction/i.test(t.title))).map((t) => t.id + " " + t.title);
     assert.deepEqual(back, [], "an old attack topic title is back");
   });
@@ -281,7 +295,12 @@ group("defensive-only: removed attack content stays removed", () => {
     const ATTACK_ID = /(^|-)atk(-|$)|abuse|bypass|privesc|pentest|postexploit|postex(-|$)|exploitation|exploit-dev|(^|-)crack(-|$)|(^|-)hack(-|$)|dork|brute|(^|-)msf-|gobuster|ntlmrelayx|certipy|responder|bloodhound|mimikatz|payload-craft|wordlist-gen|credential-hunting|keys-found|pivot-tools|(^|-)attacks?$|backdoor|(^|-)exploit$/;
     assert.deepEqual(topics.filter((t) => REWORKED_CATS.includes(t.cat) && ATTACK_ID.test(t.id)).map((t) => t.id), [], "a reworked topic id still names an attack");
     const renamed = [...hub.match(/const RENAMED=\{([^}]*)\}/)[1].matchAll(/'([^']+)':'([^']+)'/g)];
-    assert.ok(renamed.length >= 67, "RENAMED lost entries");
+    assert.ok(renamed.length >= 146, "RENAMED lost entries");
+    // Named crypto attacks stay findable by their real names, in the id and the title.
+    for (const [id, name] of [["padding-oracle", "Padding Oracle"], ["bleichenbacher", "Bleichenbacher"], ["cr-dh-logjam", "Logjam"], ["hash-length-extension", "Length Extension"], ["cr-gcm-nonce-reuse", "Nonce Reuse"]]) {
+      const t = topics.find((x) => x.id === id);
+      assert.ok(t && t.title.includes(name), id + " should exist with " + name + " in its title");
+    }
     for (const [, from, to] of renamed) {
       assert.notOk(ids.has(from), "renamed id " + from + " is still a topic");
       assert.ok(ids.has(to), "renamed id " + from + " points at a missing topic " + to);
