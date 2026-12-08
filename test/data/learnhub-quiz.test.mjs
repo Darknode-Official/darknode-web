@@ -24,8 +24,8 @@ group("Learn Hub quiz quality", () => {
   });
 
   test("no quiz question repeats across the reworked categories", () => {
-    // Defense & Blue Team and Forensics & IR still use template quizzes and get this check when reworked.
-    const TEMPLATE_CATS = new Set(["Defense & Blue Team", "Forensics & IR"]);
+    // Forensics & IR still uses template quizzes and gets this check when reworked.
+    const TEMPLATE_CATS = new Set(["Forensics & IR"]);
     const seen = new Map(), dup = [];
     for (const q of quizzes) {
       if (TEMPLATE_CATS.has(q.cat)) continue;

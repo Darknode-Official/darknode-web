@@ -19,7 +19,7 @@ const PATHS=[
   {id:'web-app-defender',name:'Web App Defender',desc:'How web attacks from SQLi to SSRF work, and how to find, fix and detect them',cats:['Web Application'],icon:'[W]'},
   {id:'network-defender',name:'Network Defender',desc:'Map your own network, spot interception and lateral movement, segment it',cats:['Network Defense & Detection','Reconnaissance'],icon:'[N]'},
   {id:'privilege-hardening',name:'Privilege Hardening',desc:'Close the paths from user to root and admin: SUID, sudo, services, tokens',cats:['Privilege Hardening & Detection'],icon:'[PH]'},
-  {id:'detection-engineer',name:'Detection Engineer',desc:'Write, tune and test detections: Sigma, YARA, IDS rules, SIEM queries',cats:['Defense & Blue Team','Forensics & IR'],match:/detect|sigma|yara|snort|suricata|zeek|siem|splunk|elk|wazuh|ossec|sysmon|osquery|auditd|\bids\b|edr|hunt|att&ck|alert|\blog/i,icon:'[DE]'},
+  {id:'detection-engineer',name:'Detection Engineer',desc:'Write, tune and test detections: Sigma, YARA, IDS rules, SIEM queries',cats:['Defense & Blue Team','Forensics & IR'],match:/detect|sigma|yara|snort|suricata|zeek|siem|splunk|elk|wazuh|ossec|sysmon|osquery|auditd|\bids\b|edr|hunt|att&ck|alert|\blog|honeypot|canary|netflow|integrity monitoring|clamav|\bsoc\b/i,icon:'[DE]'},
   {id:'blue-defender',name:'Blue Team Defender',desc:'Detect, respond, and harden',cats:['Defense & Blue Team','Forensics & IR'],icon:'[DF]'},
   {id:'cloud-security',name:'Cloud Security',desc:'Secure AWS, Azure, GCP and containers: IAM, exposure, logging',cats:['Cloud & Container'],icon:'[CL]'},
   {id:'applied-cryptography',name:'Applied Cryptography',desc:'Choose and use ciphers, hashes and keys correctly, and spot weak ones',cats:['Cryptography'],icon:'[CR]'},

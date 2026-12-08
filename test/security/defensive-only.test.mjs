@@ -242,13 +242,19 @@ group("defensive-only: removed attack content stays removed", () => {
     "ecc-implementation-flaws", "dh-exchange", "cr-dh-logjam", "cr-forward-secrecy", "pki",
     "cr-certificate-analysis", "tls-handshake", "cr-ssl-tls-versions", "tls-protocol-flaws", "cr-cert-pinning",
     "pgp", "cr-post-quantum", "stego",
-    // Defense & Blue Team, batch A (detection and monitoring). The category joins REWORKED_CATS when all 61 topics are rewritten.
+    // Defense & Blue Team: A detection and monitoring, B hardening and architecture, C operations, threat and governance.
     "siem", "defense-siem-use-cases", "sigma-rules", "splunk", "elk-stack", "df-wazuh", "log-management",
     "defense-audit-logging", "df-sysmon", "df-windows-audit", "df-osquery", "edr", "yara-def", "g-df-clamav",
     "g-df-aide", "ids-vs-ips", "snort-rules", "df-zeek2", "df-net-monitor", "defense-detection-engineering", "threat-hunt",
+    "cis-benchmarks", "linux-hard", "win-hard", "df-endpoint-hardening", "apparmor-selinux", "fail2ban-defense", "patch-mgmt",
+    "firewall-fundamentals", "iptables-nftables", "net-seg", "zero-trust", "df-dns-security", "df-mfa-types", "df-password-policy",
+    "df-security-architecture", "df-df-least-privilege", "df-vuln-mgmt", "df-asset-inventory", "df-change-mgmt", "df-backup-security", "df-dlp",
+    "soc-ops", "df-soc-triage", "defense-soc-automation", "df-incident-classification", "ir-playbook", "df-ir-communication", "df-security-metrics",
+    "mitre", "threat-intel", "purple-teaming", "tabletop-exercises", "deception", "honeypot", "canary-tokens",
+    "threat-modeling-stride", "df-risk-assessment", "nist-framework", "df-compliance", "security-awareness",
   ];
   // Categories where every topic must be one of the reworked ones above.
-  const REWORKED_CATS = ["Attack Techniques & Detection", "Post-Compromise Detection", "Privilege Hardening & Detection", "Network Defense & Detection", "Web Application", "Cloud & Container", "Reconnaissance", "Cryptography"];
+  const REWORKED_CATS = ["Attack Techniques & Detection", "Post-Compromise Detection", "Privilege Hardening & Detection", "Network Defense & Detection", "Web Application", "Cloud & Container", "Reconnaissance", "Cryptography", "Defense & Blue Team"];
   // Topics that teach a defender skill rather than an attack, so their section names differ.
   const OWN_SECTIONS = new Set(["methodology-report-writing", "g-n-wireshark-filter", "g-w-burp-basics", "cl-cl-shared-resp"]);
   // Defense & Blue Team teaches defender skills (running a SIEM, writing rules, hardening hosts), so its reworked
@@ -279,7 +285,7 @@ group("defensive-only: removed attack content stays removed", () => {
     const oldTitles = ["Metasploit Basics", "MSF Payloads", "Reverse Shell Techniques", "Web Shell Deployment", "Payload Crafting", "AV Evasion", "Mimikatz Credentials", "DCSync Attack", "Kerberoasting Detail", "Exploit Development", "ROP Chains", "Heap Exploitation",
       "Hash Cracking", "John the Ripper", "Cert Pinning Bypass", "Hashcat Rules for Cracking", "Password Cracking Techniques", "Rainbow Table Generation",
       "RSA Attacks", "SSL/TLS Attacks", "TLS/SSL Attack Catalog", "Elliptic Curve Cryptography Attacks"];
-    const back = topics.filter((t) => REWORKED.includes(t.id) && (oldTitles.includes(t.title) || /Exploits\b|Exploitation(?! Frameworks: Detection)|Exploit Development|Playbook|Cheat Sheet|\bRCE\b|Setup$|Hash Capture|Extraction/i.test(t.title))).map((t) => t.id + " " + t.title);
+    const back = topics.filter((t) => REWORKED.includes(t.id) && (oldTitles.includes(t.title) || /Exploits\b|Exploitation(?! Frameworks: Detection)|Exploit Development|(?<!^Incident Response )Playbook|Cheat Sheet|\bRCE\b|Setup$|Hash Capture|Extraction/i.test(t.title))).map((t) => t.id + " " + t.title);
     assert.deepEqual(back, [], "an old attack topic title is back");
   });
 
