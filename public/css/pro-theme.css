@@ -9095,6 +9095,8 @@ html[data-style=dark] .boot-sweep {
 [data-style=pro] .lh-wild { color: #d97706 !important; }
 [data-style=pro] .lh-bk { background: #f8fafc !important; border: 1px solid #e2e8f0 !important; border-radius: 8px !important; }
 [data-style=pro] .lh-code { background: #1e293b !important; border-radius: 8px !important; }
+/* The global pro `code` padding (2px 6px !important) put the first line under the TERMINAL header; start the box below it. */
+[data-style=pro] .lh-code code { margin-top: 18px !important; padding: 8px 10px !important; }
 [data-style=pro] .lh-inp { background: #fff !important; border: 1px solid #e2e8f0 !important; color: #0f172a !important; border-radius: 6px !important; }
 [data-style=pro] .lh-inp:focus { border-color: #2563eb !important; box-shadow: 0 0 0 3px rgba(37,99,235,.1) !important; }
 [data-style=pro] .lh-cb { background: #fff !important; border: 1px solid #e2e8f0 !important; border-radius: 10px !important; }

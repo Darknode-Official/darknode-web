@@ -75,7 +75,7 @@ main.innerHTML=`<div class="lh">
 <div class="lh-stats">
 <div class="lh-st"><h3>Rank</h3><div class="v" style="color:var(--accent)">${esc(rank)}</div>${nr?`<div class="lh-bar"><div style="width:${Math.round((prog.xp/nr[0])*100)}%"></div></div><div style="font-size:.68rem;color:var(--mut)">${prog.xp}/${nr[0]} XP to ${nr[1]}</div>`:'<div style="font-size:.72rem;color:#3fb950">Max rank!</div>'}</div>
 <div class="lh-st"><h3>XP</h3><div class="v" style="color:#3fb950">${prog.xp.toLocaleString()}</div><div style="font-size:.68rem;color:var(--mut)">${Math.round((prog.xp/TOTAL_XP)*100)}% of ${TOTAL_XP.toLocaleString()}</div></div>
-<div class="lh-st"><h3>Completed</h3><div class="v">${prog.completedTopics.length}</div><div style="font-size:.68rem;color:var(--mut)">of ${TOPICS.length}</div></div>
+<div class="lh-st"><h3>Completed</h3><div class="v">${TOPICS.filter(t=>prog.completedTopics.includes(t.id)).length}</div><div style="font-size:.68rem;color:var(--mut)">of ${TOPICS.length}</div></div>
 <div class="lh-st"><h3>Streak</h3><div class="v ${prog.streak>=3?'streak-active':''}">${prog.streak||0} day${prog.streak!==1?'s':''}</div><div style="font-size:.68rem;color:var(--mut)">${prog.streak>=7?'On fire!':prog.streak>=3?'Keep going!':'Start learning daily'}</div></div>
 <div class="lh-st"><h3>Accuracy</h3><div class="v">${prog.totalQuizAttempted?Math.round((prog.totalQuizCorrect/prog.totalQuizAttempted)*100):0}%</div><div style="font-size:.68rem;color:var(--mut)">${prog.totalQuizCorrect}/${prog.totalQuizAttempted} correct</div></div>
 </div>
@@ -104,7 +104,7 @@ ${CATS.map(c=>`<button class="lh-ch${fCat===c?' on':''}" data-cat="${esc(c)}">${
 <button class="lh-ch${fDiff===4?' on':''}" data-diff="4" style="border-color:#bc4dff60">Expert</button>
 <button class="lh-ch${fDiff===5?' on':''}" data-diff="5" style="border-color:#ff4d4d60">Master</button>
 </div>
-<div class="lh-cnt">${fl.length>shown?`Showing ${shown} of ${fl.length} topics`:`${fl.length} topics`}</div>
+<div class="lh-cnt">${fl.length>shown?`Showing ${shown} of ${fl.length} topics`:`${fl.length} topic${fl.length===1?'':'s'}`}</div>
 <div class="lh-grid">
 ${fl.slice(0,shown).map(t=>{const d=prog.completedTopics.includes(t.id);return`<div class="lh-c${d?' done':''}" data-tid="${esc(t.id)}">
 ${d?'<span class="lh-ck" style="color:#3fb950">done</span>':''}
