@@ -1778,7 +1778,8 @@ export function renderDeck(host, opts) {
   // offensive toys stay in the codebase/NAV but are never surfaced in the business
   // Deck. This single filter cascades to the spotlight index, secLabel, TOTAL_TOOLS
   // and the Tools gallery, all of which read the filtered `groups` below.
-  // Business focus: education/practice content, consumer extras, generic developer
+  // Business focus: education/practice content (except the Learn Hub,
+  // which NAV_DEF links under Platform as team training), consumer extras, generic developer
   // utilities and simulated dashboards are left out. Near-duplicate tools were merged
   // into one keeper and their routes now redirect (see ALIAS in auth.js), so they no
   // longer need hiding here.
@@ -1824,7 +1825,7 @@ export function renderDeck(host, opts) {
     { id: "finsec", g: "Fraud & Abuse", items: [["tool", "strongroom", "Payment Fraud", IC.coins], ["tool", "payees", "Payee Changes", IC.shield], ["tool", "cloudspend", "Cloud Spend", IC.gauge]] },
     { id: "risk", g: "Risk & Resilience", items: [["tool", "breachclock", "Breach Deadlines", IC.bell], ["tool", "riskreg", "Risk Register", IC.scale], ["tool", "vendorrisk", "Vendors", IC.nodes], ["tool", "backupready", "Backups", IC.folder]] },
     { id: "compliance", g: "Compliance", items: [["scene", "compliance", "Frameworks", IC.check], ["tool", "crosswalk", "AI Risk Mapping", IC.map], ["tool", "dlp", "Sensitive Data", IC.eye], ["tool", "leakprobe", "Exposed Keys", IC.key], ["tool", "evidence", "Audit Evidence", IC.book], ["tool", "dataflow", "Data Inventory", IC.folder], ["tool", "awareness", "Security Training", IC.pulse]] },
-    { g: "Platform", items: [["scene", "con", "Integrations", IC.plug], ["scene", "tools", "Tool Library", IC.grid], ["scene", "toolkit", "Toolkit", IC.wrench], ["tool", "downloads", "Downloads", IC.dl], ["scene", "assistant", "Assistant", IC.spark], ["scene", "team", "Team", IC.nodes], ["scene", "plans", "Plans", IC.star]].concat(opts.isOwner ? [["scene", "owner", "Owner", IC.key]] : []) },
+    { g: "Platform", items: [["scene", "con", "Integrations", IC.plug], ["scene", "tools", "Tool Library", IC.grid], ["scene", "toolkit", "Toolkit", IC.wrench], ["tool", "downloads", "Downloads", IC.dl], ["scene", "assistant", "Assistant", IC.spark], ["tool", "learn", "Learn Hub", IC.book], ["scene", "team", "Team", IC.nodes], ["scene", "plans", "Plans", IC.star]].concat(opts.isOwner ? [["scene", "owner", "Owner", IC.key]] : []) },
   ];
   // Desktop app only: the app's native tools (real shell, sockets, VMs, local files) open
   // in their own window. A browser never shows this group.
@@ -1992,6 +1993,7 @@ export function renderDeck(host, opts) {
     riskreg: "risk register", vendorrisk: "vendor third-party supplier risk", backupready: "backup ransomware recovery",
     compliance: "soc2 iso 27001 nist pci hipaa audit", fedcompliance: "fedramp nist 800-53 cmmc", evidence: "compliance audit evidence soc2",
     dlp: "data loss pii sensitive data", posture: "security score posture", securitytxt: "vulnerability disclosure rfc 9116",
+    learn: "training lessons course quiz skills",
   };
   // flat index for spotlight: tools + integrations
   const index = [];
