@@ -242,11 +242,24 @@ group("defensive-only: removed attack content stays removed", () => {
     "ecc-implementation-flaws", "dh-exchange", "cr-dh-logjam", "cr-forward-secrecy", "pki",
     "cr-certificate-analysis", "tls-handshake", "cr-ssl-tls-versions", "tls-protocol-flaws", "cr-cert-pinning",
     "pgp", "cr-post-quantum", "stego",
+    // Defense & Blue Team: A detection and monitoring, B hardening and architecture, C operations, threat and governance.
+    "siem", "defense-siem-use-cases", "sigma-rules", "splunk", "elk-stack", "df-wazuh", "log-management",
+    "defense-audit-logging", "df-sysmon", "df-windows-audit", "df-osquery", "edr", "yara-def", "g-df-clamav",
+    "g-df-aide", "ids-vs-ips", "snort-rules", "df-zeek2", "df-net-monitor", "defense-detection-engineering", "threat-hunt",
+    "cis-benchmarks", "linux-hard", "win-hard", "df-endpoint-hardening", "apparmor-selinux", "fail2ban-defense", "patch-mgmt",
+    "firewall-fundamentals", "iptables-nftables", "net-seg", "zero-trust", "df-dns-security", "df-mfa-types", "df-password-policy",
+    "df-security-architecture", "df-df-least-privilege", "df-vuln-mgmt", "df-asset-inventory", "df-change-mgmt", "df-backup-security", "df-dlp",
+    "soc-ops", "df-soc-triage", "defense-soc-automation", "df-incident-classification", "ir-playbook", "df-ir-communication", "df-security-metrics",
+    "mitre", "threat-intel", "purple-teaming", "tabletop-exercises", "deception", "honeypot", "canary-tokens",
+    "threat-modeling-stride", "df-risk-assessment", "nist-framework", "df-compliance", "security-awareness",
   ];
   // Categories where every topic must be one of the reworked ones above.
-  const REWORKED_CATS = ["Attack Techniques & Detection", "Post-Compromise Detection", "Privilege Hardening & Detection", "Network Defense & Detection", "Web Application", "Cloud & Container", "Reconnaissance", "Cryptography"];
+  const REWORKED_CATS = ["Attack Techniques & Detection", "Post-Compromise Detection", "Privilege Hardening & Detection", "Network Defense & Detection", "Web Application", "Cloud & Container", "Reconnaissance", "Cryptography", "Defense & Blue Team"];
   // Topics that teach a defender skill rather than an attack, so their section names differ.
   const OWN_SECTIONS = new Set(["methodology-report-writing", "g-n-wireshark-filter", "g-w-burp-basics", "cl-cl-shared-resp"]);
+  // Defense & Blue Team teaches defender skills (running a SIEM, writing rules, hardening hosts), so its reworked
+  // topics name their own sections too. Only this category; every other category keeps the three names below.
+  const OWN_SECTION_CATS = new Set(["Defense & Blue Team"]);
   // Attack commands and payload fragments that must not appear in a reworked topic.
   const ATTACK_CODE = /msfconsole|msfvenom|use exploit\/|set payload|set lhost|\bnc(at)?\s+(-\w+\s+)*-e\b|bash -i\s*>&|\/dev\/tcp\/|pty\.spawn|sekurlsa|lsadump::|kerberos::|dpapi::|Invoke-Mimikatz|GetUserSPNs|secretsdump|psexec\.py|hashcat\s+-m|john\s+--|rubeus|\\x[0-9a-f]{2}\\x[0-9a-f]{2}|%n%n|AAAA+|\bp64\(|pattern_(create|offset)|backdoor\.exe|\/tmp\/shell\.sh|reg add .{0,60}Run\b|schtasks \/create|\(\)\s*\{\s*:;\s*\};|urlcache\s+-split\s+-f|SharpHound\.exe|--CollectionMethods|generate --mtls|sshuttle -r|ligolo-proxy|\bssh -[LDR] \d|history -c|wevtutil\s+cl\s+\w|ln -sf \/etc\/shadow|\x27 OR 1=1|evil\.dll|nslookup \$|rockyou\.txt|padbuster\s+https?:|hash_extender\s+-|hashpump\s+-|\brtgen\s+(md5|sha1|ntlm|lm)\b|\brcrack\s+\S+\s+-[hl]\b|sslpinning\s+disable|objection\s+(-g|--gadget|explore)|steghide\s+embed/i;
 
@@ -258,7 +271,7 @@ group("defensive-only: removed attack content stays removed", () => {
       const t = byId.get(id);
       if (!t) { bad.push(id + ": missing"); continue; }
       const labels = t.sections.filter((s) => s.type === "text").map((s) => s.label);
-      if (OWN_SECTIONS.has(id)) { if (labels.length < 3) bad.push(id + ": fewer than 3 text sections"); }
+      if (OWN_SECTIONS.has(id) || OWN_SECTION_CATS.has(t.cat)) { if (labels.length < 3) bad.push(id + ": fewer than 3 text sections"); }
       else for (const want of ["How it works", "How to detect it", "How to prevent it"])
         if (!labels.includes(want)) bad.push(id + ": no '" + want + "' section");
       if (t.sections.filter((s) => s.type === "quiz").length < 5) bad.push(id + ": fewer than 5 quiz items");
@@ -272,7 +285,7 @@ group("defensive-only: removed attack content stays removed", () => {
     const oldTitles = ["Metasploit Basics", "MSF Payloads", "Reverse Shell Techniques", "Web Shell Deployment", "Payload Crafting", "AV Evasion", "Mimikatz Credentials", "DCSync Attack", "Kerberoasting Detail", "Exploit Development", "ROP Chains", "Heap Exploitation",
       "Hash Cracking", "John the Ripper", "Cert Pinning Bypass", "Hashcat Rules for Cracking", "Password Cracking Techniques", "Rainbow Table Generation",
       "RSA Attacks", "SSL/TLS Attacks", "TLS/SSL Attack Catalog", "Elliptic Curve Cryptography Attacks"];
-    const back = topics.filter((t) => REWORKED.includes(t.id) && (oldTitles.includes(t.title) || /Exploits\b|Exploitation(?! Frameworks: Detection)|Exploit Development|Playbook|Cheat Sheet|\bRCE\b|Setup$|Hash Capture|Extraction/i.test(t.title))).map((t) => t.id + " " + t.title);
+    const back = topics.filter((t) => REWORKED.includes(t.id) && (oldTitles.includes(t.title) || /Exploits\b|Exploitation(?! Frameworks: Detection)|Exploit Development|(?<!^Incident Response )Playbook|Cheat Sheet|\bRCE\b|Setup$|Hash Capture|Extraction/i.test(t.title))).map((t) => t.id + " " + t.title);
     assert.deepEqual(back, [], "an old attack topic title is back");
   });
 
@@ -306,7 +319,7 @@ group("defensive-only: removed attack content stays removed", () => {
     const ATTACK_ID = /(^|-)atk(-|$)|abuse|bypass|privesc|pentest|postexploit|postex(-|$)|exploitation|exploit-dev|(^|-)crack(-|$)|(^|-)hack(-|$)|dork|brute|(^|-)msf-|gobuster|ntlmrelayx|certipy|responder|bloodhound|mimikatz|payload-craft|wordlist-gen|credential-hunting|keys-found|pivot-tools|(^|-)attacks?$|backdoor|(^|-)exploit$/;
     assert.deepEqual(topics.filter((t) => REWORKED_CATS.includes(t.cat) && ATTACK_ID.test(t.id)).map((t) => t.id), [], "a reworked topic id still names an attack");
     const renamed = [...hub.match(/const RENAMED=\{([^}]*)\}/)[1].matchAll(/'([^']+)':'([^']+)'/g)];
-    assert.ok(renamed.length >= 146, "RENAMED lost entries");
+    assert.ok(renamed.length >= 214, "RENAMED lost entries");
     // Named crypto attacks stay findable by their real names, in the id and the title.
     for (const [id, name] of [["padding-oracle", "Padding Oracle"], ["bleichenbacher", "Bleichenbacher"], ["cr-dh-logjam", "Logjam"], ["hash-length-extension", "Length Extension"], ["cr-gcm-nonce-reuse", "Nonce Reuse"]]) {
       const t = topics.find((x) => x.id === id);
