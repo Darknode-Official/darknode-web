@@ -1,10 +1,46 @@
 {
- "updated": "2026-12-08T16:54:38.306Z",
+ "updated": "2026-12-09T19:08:03.137Z",
  "source": "CISA KEV (last 14 days)",
- "catalogVersion": "2026.12.07",
- "since": "2026-11-24",
- "count": 23,
+ "catalogVersion": "2026.12.09",
+ "since": "2026-11-25",
+ "count": 24,
  "data": [
+  {
+   "cve": "CVE-2026-142748",
+   "vendor": "Microsoft",
+   "product": ".NET Framework",
+   "name": "Microsoft .NET Framework Code Injection Vulnerability",
+   "dateAdded": "2026-12-09",
+   "dueDate": "2026-12-12",
+   "ransomware": false
+  },
+  {
+   "cve": "CVE-2026-145717",
+   "vendor": "F5",
+   "product": "BIG-IP APM",
+   "name": "F5 BIG-IP APM Improper Neutralization of Directives in Dynamically Evaluated Code ('Eval Injection') Vulnerability",
+   "dateAdded": "2026-12-09",
+   "dueDate": "2026-12-12",
+   "ransomware": false
+  },
+  {
+   "cve": "CVE-2026-144435",
+   "vendor": "F5",
+   "product": "AI Guardrails and Red Team",
+   "name": "F5 AI Guardrails and Red Team Server-Side Request Forgery Vulnerability",
+   "dateAdded": "2026-12-09",
+   "dueDate": "2026-12-23",
+   "ransomware": false
+  },
+  {
+   "cve": "CVE-2026-131530",
+   "vendor": "Cisco",
+   "product": "Secure Email Gateway",
+   "name": "Cisco Secure Email Gateway Improper Neutralization of Directives in Dynamically Evaluated Code Vulnerability",
+   "dateAdded": "2026-12-09",
+   "dueDate": "2026-12-12",
+   "ransomware": false
+  },
   {
    "cve": "CVE-2026-145693",
    "vendor": "Microsoft",
@@ -183,33 +219,6 @@
    "name": "Mitel MiCollab OS Command Injection Vulnerability",
    "dateAdded": "2026-11-25",
    "dueDate": "2026-11-28",
-   "ransomware": false
-  },
-  {
-   "cve": "CVE-2026-132224",
-   "vendor": "Optimizely",
-   "product": "Web Experimentation",
-   "name": "Optimizely Web Experimentation External Control of Critical State Data Vulnerability",
-   "dateAdded": "2026-11-24",
-   "dueDate": "2026-11-27",
-   "ransomware": false
-  },
-  {
-   "cve": "CVE-2026-131914",
-   "vendor": "Idunno",
-   "product": "AntiCsrf",
-   "name": "Idunno AntiCsrf Deserialization of Untrusted Data Vulnerability",
-   "dateAdded": "2026-11-24",
-   "dueDate": "2026-11-27",
-   "ransomware": false
-  },
-  {
-   "cve": "CVE-2026-132165",
-   "vendor": "Drupal",
-   "product": "Core",
-   "name": "Drupal Core Remote Code Execution Vulnerability",
-   "dateAdded": "2026-11-24",
-   "dueDate": "2026-11-27",
    "ransomware": false
   }
  ]
