@@ -23,12 +23,9 @@ group("Learn Hub quiz quality", () => {
     assert.deepEqual(bad, [], "joke answers:\n  " + bad.join("\n  "));
   });
 
-  test("no quiz question repeats across the reworked categories", () => {
-    // Forensics & IR still uses template quizzes and gets this check when reworked.
-    const TEMPLATE_CATS = new Set(["Forensics & IR"]);
+  test("no quiz question repeats anywhere in the Learn Hub", () => {
     const seen = new Map(), dup = [];
     for (const q of quizzes) {
-      if (TEMPLATE_CATS.has(q.cat)) continue;
       const key = q.q.trim().toLowerCase();
       if (seen.has(key)) dup.push(q.id + " repeats " + seen.get(key) + ": " + q.q);
       else seen.set(key, q.id);
