@@ -1,6 +1,6 @@
 // Unit tests for worker/admin-users.js — the owner-only Firebase Auth account listing.
 import { test, group, assert } from "../harness.mjs";
-import { handleAdminUsers, authUserRow } from "../../worker/admin-users.js";
+import { handleAdminUsers, authUserRow, listAuthAccounts } from "../../worker/admin-users.js";
 import { matchRoute, authorize } from "../../worker/auth.js";
 
 const json = (body, status = 200) => ({ status, body });
@@ -30,5 +30,26 @@ group("admin-users", () => {
   test("an upstream failure is an error, not an empty list", async () => {
     const r = await handleAdminUsers({ FIREBASE_PROJECT_ID: "p" }, json, { fetch: async () => ({ ok: false, status: 403 }), token: async () => "t" });
     assert.equal(r.status, 502);
+  });
+  test("a brief Google 503 is retried once, then the list loads", async () => {
+    let n = 0;
+    const fetch = async () => (++n === 1 ? { ok: false, status: 503 } : { ok: true, status: 200, json: async () => ({ users: [{ localId: "a" }] }) });
+    const r = await listAuthAccounts({ FIREBASE_PROJECT_ID: "p" }, "t", fetch, 0);
+    assert.equal(n, 2);
+    assert.deepEqual(r.users.map((u) => u.uid), ["a"]);
+  });
+  test("a 503 that persists is still an error, after one retry only", async () => {
+    let n = 0;
+    let err = null;
+    try { await listAuthAccounts({ FIREBASE_PROJECT_ID: "p" }, "t", async () => { n++; return { ok: false, status: 503 }; }, 0); } catch (e) { err = e; }
+    assert.ok(err && /HTTP 503/.test(err.message), "expected an HTTP 503 error");
+    assert.equal(n, 2);
+  });
+  test("a 403 is not retried", async () => {
+    let n = 0;
+    let err = null;
+    try { await listAuthAccounts({ FIREBASE_PROJECT_ID: "p" }, "t", async () => { n++; return { ok: false, status: 403 }; }, 0); } catch (e) { err = e; }
+    assert.ok(err && /HTTP 403/.test(err.message), "expected an HTTP 403 error");
+    assert.equal(n, 1);
   });
 });

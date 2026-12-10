@@ -175,6 +175,8 @@ async function loadInbox() {
     api("/api/admin/deletions").then((r) => { out.deletions = (r && r.requests) || []; }, (e) => { out.fail.deletions = e.message; }),
     getDocs(collection(db, "feedback")).then((s) => { out.feedback = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort(byTs); }, (e) => { out.fail.feedback = e.message; }),
     getDocs(collection(db, "errors")).then((s) => { out.errors = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort(byTs); }, (e) => { out.fail.errors = e.message; }),
+    // When the live build was made, so errors logged before it can be marked as from an older release.
+    fetch("/build.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((b) => { out.builtAt = b && Date.parse(b.at) || 0; }, () => {}),
   ]);
   return out;
 }
@@ -288,7 +290,7 @@ function paintInbox() {
     <h2 style="margin-top:14px">Errors people hit ${n(ib.errors)}${ib.errors && ib.errors.length ? '<span class="sp" style="flex:1"></span><button class="own-btn" data-act="errclear">Clear all</button>' : ""}</h2>
     ${itemsHtml(errs, ib.fail.errors, "No errors logged.", (x) => `<div class="own-item" data-err="${E(x.id)}">
       <div class="h"><b style="font-family:var(--font-mono,monospace);font-weight:500;overflow-wrap:anywhere">${E(x.message || "")}</b></div>
-      <div class="h"><span class="m">${E(x.email || "anonymous")} · ${E(ago(tsMs(x.ts)))}${x.url ? " · " + E(x.url) : ""}</span></div>
+      <div class="h"><span class="m">${E(x.email || "anonymous")} · ${E(ago(tsMs(x.ts)))}${x.url ? " · " + E(x.url) : ""}${ib.builtAt && tsMs(x.ts) && tsMs(x.ts) < ib.builtAt ? " · before the current release" : ""}</span></div>
       ${x.stack ? `<details><summary class="m" style="font-size:11.5px;color:#5a6680;cursor:pointer">Stack trace</summary><pre>${E(x.stack)}</pre></details>` : ""}</div>`)}
     ${ib.errors && ib.errors.length > 20 ? `<p class="own-empty">Showing the newest 20 of ${ib.errors.length}.</p>` : ""}`;
 }
