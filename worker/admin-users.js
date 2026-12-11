@@ -18,12 +18,14 @@ export function authUserRow(u) {
 }
 
 // Every Firebase Auth account as authUserRow rows. Throws on a failed page.
-export async function listAuthAccounts(env, token, doFetch = fetch) {
+export async function listAuthAccounts(env, token, doFetch = fetch, retryMs = 800) {
   const users = [];
   let next = "";
   for (let page = 0; page < 20; page++) { // 20 x 1000 accounts
     const url = "https://identitytoolkit.googleapis.com/v1/projects/" + env.FIREBASE_PROJECT_ID + "/accounts:batchGet?maxResults=1000" + (next ? "&nextPageToken=" + encodeURIComponent(next) : "");
-    const r = await doFetch(url, { headers: { Authorization: "Bearer " + token } });
+    let r = await doFetch(url, { headers: { Authorization: "Bearer " + token } });
+    // Google's Identity Toolkit sometimes answers 429 or 5xx for a moment; one retry rides that out.
+    if (r.status === 429 || r.status >= 500) { await new Promise((ok) => setTimeout(ok, retryMs)); r = await doFetch(url, { headers: { Authorization: "Bearer " + token } }); }
     if (!r.ok) throw new Error("Firebase Auth listing failed (HTTP " + r.status + ").");
     const d = await r.json().catch(() => ({}));
     for (const u of d.users || []) users.push(authUserRow(u));
