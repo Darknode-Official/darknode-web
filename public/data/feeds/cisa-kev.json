@@ -1,8 +1,19 @@
 {
- "updated": "2026-12-10T21:01:35.110Z",
+ "updated": "2026-12-11T22:08:35.402Z",
  "source": "CISA KEV",
  "count": 500,
  "data": [
+  {
+   "cve": "CVE-2026-140097",
+   "vendor": "Vite",
+   "product": "Vite",
+   "name": "Vite Improper Encoding or Escaping of Output Vulnerability",
+   "description": "Vite contains an improper encoding or escaping of output vulnerability that allows an unauthenticated remote attacker to inject code through crafted module identifiers. Successful exploitation can result in arbitrary code execution.",
+   "dateAdded": "2026-12-11",
+   "dueDate": "2026-12-14",
+   "action": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
+   "ransomware": "Unknown"
+  },
   {
    "cve": "CVE-2026-136858",
    "vendor": "JetBrains",
@@ -5491,17 +5502,6 @@
    "dueDate": "2025-05-20",
    "action": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
    "ransomware": "Known"
-  },
-  {
-   "cve": "CVE-2025-1976",
-   "vendor": "Broadcom",
-   "product": "Brocade Fabric OS",
-   "name": "Broadcom Brocade Fabric OS Code Injection Vulnerability",
-   "description": "Broadcom Brocade Fabric OS contains a code injection vulnerability that allows a local user with administrative privileges to execute arbitrary code with full root privileges.",
-   "dateAdded": "2025-04-28",
-   "dueDate": "2025-05-19",
-   "action": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
-   "ransomware": "Unknown"
   }
  ]
 }

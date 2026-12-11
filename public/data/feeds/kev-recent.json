@@ -1,10 +1,19 @@
 {
- "updated": "2026-12-10T21:01:35.332Z",
+ "updated": "2026-12-11T22:08:35.531Z",
  "source": "CISA KEV (last 14 days)",
- "catalogVersion": "2026.12.10",
- "since": "2026-11-26",
- "count": 20,
+ "catalogVersion": "2026.12.11",
+ "since": "2026-11-27",
+ "count": 21,
  "data": [
+  {
+   "cve": "CVE-2026-140097",
+   "vendor": "Vite",
+   "product": "Vite",
+   "name": "Vite Improper Encoding or Escaping of Output Vulnerability",
+   "dateAdded": "2026-12-11",
+   "dueDate": "2026-12-14",
+   "ransomware": false
+  },
   {
    "cve": "CVE-2026-136858",
    "vendor": "JetBrains",
