@@ -1,9 +1,11 @@
 # Darknode — Web
 
-**[darknode.ai](https://darknode.ai)** — a browser-based cybersecurity platform:
-192 security tool platforms and 792 in-browser utilities, threat intelligence,
-CTF/lab content, a built-in AI assistant, and install paths for the desktop app,
-CLI, and OS that run deeper work on your own machine.
+**[darknode.ai](https://darknode.ai)** — security checks for businesses. Start with a
+free domain check (email authentication, HTTPS, certificates, security headers,
+DNSSEC), then find the real risks in your code, dependencies and cloud configuration,
+ranked by live exploitation data (CISA KEV and FIRST EPSS), with a concrete fix for
+each. Teams work in the Deck, a shared workspace for findings, monitors and reports.
+Use it only on systems you own or are authorized to assess.
 
 This repository is the **website** — a static single-page app plus a thin
 serverless backend. The desktop app, the CLI/Nexus agent, and the OS live in
