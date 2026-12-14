@@ -1,14 +1,17 @@
 # Darknode — Web
 
-**[darknode.ai](https://darknode.ai)** — security checks for businesses. Start with a
-free domain check (email authentication, HTTPS, certificates, security headers,
+**[darknode.ai](https://darknode.ai)** — defensive cybersecurity. Find and fix weaknesses
+in your code, cloud and accounts, detect attacks, and respond, with explainable,
+repeatable results. Not a pentest or red-team toolkit.
+
+Start with a free domain check (email authentication, HTTPS, certificates, security headers,
 DNSSEC), then find the real risks in your code, dependencies and cloud configuration,
 ranked by live exploitation data (CISA KEV and FIRST EPSS), with a concrete fix for
 each. Teams work in the Deck, a shared workspace for findings, monitors and reports.
 Use it only on systems you own or are authorized to assess.
 
 This repository is the **website** — a static single-page app plus a thin
-serverless backend. The desktop app, the CLI/Nexus agent, and the OS live in
+serverless backend. The desktop app and the CLI/Nexus agent live in
 their own repositories (see [Ecosystem](#ecosystem)).
 
 ## Stack (what actually runs)
@@ -65,8 +68,7 @@ firebase deploy --only hosting      # 3. the static site
 | **darknode-web** (this) | The website + serverless backend |
 | **darknode-app** | Electron desktop workstation (native scanners, terminals, VMs, AI) |
 | **nexus** / **darknode-cli** | The Nexus agent engine (`nexus`, 61 `src/` modules) and the `darknode`/`nexus` CLI shell that ships it (`darknode-cli`, 104 `lib/` modules — 44 of them in `lib/nexus`). Counts measured 2026-10-04 via `find … -name '*.js'`. |
-| **darknode-os** / **darknode-os-distro** | A from-scratch x86 kernel, and a cloud-init-provisioned security workstation image |
-| **darknode-api** | Standalone licensing/telemetry API (not used by the website) |
+| **scan-action** | GitHub Action that runs the Darknode code scanner on pull requests |
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the module tree and data flow.
 
