@@ -1,8 +1,8 @@
 {
- "updated": "2026-12-14T22:57:52.498Z",
+ "updated": "2026-12-16T01:23:21.293Z",
  "source": "CISA KEV (full catalog index)",
- "catalogVersion": "2026.12.11",
- "count": 1826,
+ "catalogVersion": "2026.12.15",
+ "count": 1828,
  "data": [
   {
    "cve": "CVE-2002-0367",
@@ -5567,7 +5567,8 @@
   {
    "cve": "CVE-2023-20867",
    "dateAdded": "2023-06-23",
-   "dueDate": "2023-07-14"
+   "dueDate": "2023-07-14",
+   "ransomware": "Known"
   },
   {
    "cve": "CVE-2023-20887",
@@ -8005,7 +8006,8 @@
   {
    "cve": "CVE-2025-54309",
    "dateAdded": "2025-07-22",
-   "dueDate": "2025-08-12"
+   "dueDate": "2025-08-12",
+   "ransomware": "Known"
   },
   {
    "cve": "CVE-2025-54313",
@@ -8425,6 +8427,11 @@
    "dueDate": "2026-11-23"
   },
   {
+   "cve": "CVE-2026-123903",
+   "dateAdded": "2026-12-15",
+   "dueDate": "2026-12-18"
+  },
+  {
    "cve": "CVE-2026-124194",
    "dateAdded": "2026-11-10",
    "dueDate": "2026-11-24"
@@ -8544,6 +8551,11 @@
    "cve": "CVE-2026-140097",
    "dateAdded": "2026-12-11",
    "dueDate": "2026-12-14"
+  },
+  {
+   "cve": "CVE-2026-142119",
+   "dateAdded": "2026-12-15",
+   "dueDate": "2026-12-18"
   },
   {
    "cve": "CVE-2026-142748",
