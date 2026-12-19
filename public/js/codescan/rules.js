@@ -10,6 +10,7 @@
 import { taintScan } from "./taint-js.js?v=20261029e";
 import { detector, findAll, keyHoldsSecret, assignmentKey } from "../core/secret-detectors.js";
 import { OSV_ECOSYSTEM, formatForName, parseLockfile } from "../core/lockfiles.js";
+import { osvMalicious, maliciousFix } from "../core/osv-malicious.js";
 
 export const SEV_ORDER = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
 
@@ -551,6 +552,13 @@ export function osvFixed(v, name) {
 // Dependency advisory hit → finding (shared by the browser scanner, commit watch and CLI).
 // `vuln` is the OSV record (null when its detail fetch failed).
 export function depFinding(dep, id, vuln, snippet) {
+  const mal = osvMalicious(vuln, id);
+  if (mal) return { kind: "dep", ruleId: "dep." + id, title: "Malicious package: " + dep.name, sev: "critical", malicious: true,
+    path: dep.path, line: dep.line, col: 1, snippet: snippet || "",
+    pkg: dep.name, version: dep.version, ecosystem: dep.ecosystem, advisory: id, cve: "", fixed: "", iocs: mal.iocs,
+    why: `${dep.name} ${dep.version} (${dep.ecosystem}) is listed as a malicious package on OSV.dev (${id}${mal.ghsa ? " / " + mal.ghsa : ""})` +
+      `${mal.sources.length ? ", reported by " + mal.sources.join(", ") : ""}. It is not a bug to patch: the package itself is harmful, and installing it may already have run its code.`,
+    fix: maliciousFix(dep.name, mal) };
   const alias = vuln && (vuln.aliases || []).find((a) => /^CVE-/.test(a));
   const fixed = vuln ? osvFixed(vuln, dep.name) : "";
   return { kind: "dep", ruleId: "dep." + id, title: (vuln && vuln.summary) || "Known vulnerability in " + dep.name, sev: vuln ? osvSeverity(vuln) : "medium",
