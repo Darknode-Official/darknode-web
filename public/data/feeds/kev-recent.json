@@ -1,10 +1,100 @@
 {
- "updated": "2026-12-18T11:28:13.188Z",
+ "updated": "2026-12-19T10:53:11.605Z",
  "source": "CISA KEV (last 14 days)",
- "catalogVersion": "2026.12.17",
- "since": "2026-12-04",
- "count": 42,
+ "catalogVersion": "2026.12.18",
+ "since": "2026-12-05",
+ "count": 49,
  "data": [
+  {
+   "cve": "CVE-2026-152070",
+   "vendor": "Acronis",
+   "product": "Acronis Backup",
+   "name": "Acronis Backup Improper Authorization Vulnerability",
+   "dateAdded": "2026-12-18",
+   "dueDate": "2027-01-01",
+   "ransomware": false
+  },
+  {
+   "cve": "CVE-2026-152079",
+   "vendor": "Acronis",
+   "product": "Acronis Backup",
+   "name": "Acronis Backup OS Command Injection Vulnerability",
+   "dateAdded": "2026-12-18",
+   "dueDate": "2027-01-01",
+   "ransomware": false
+  },
+  {
+   "cve": "CVE-2026-146888",
+   "vendor": "Mitel",
+   "product": "MiCollab",
+   "name": "Mitel MiCollab OS Command Injection Vulnerability",
+   "dateAdded": "2026-12-18",
+   "dueDate": "2026-12-21",
+   "ransomware": false
+  },
+  {
+   "cve": "CVE-2026-146879",
+   "vendor": "Mitel",
+   "product": "MiCollab",
+   "name": "Mitel MiCollab Use of Hard-coded Credentials Vulnerability",
+   "dateAdded": "2026-12-18",
+   "dueDate": "2026-12-21",
+   "ransomware": false
+  },
+  {
+   "cve": "CVE-2026-146868",
+   "vendor": "Mitel",
+   "product": "MiCollab and MiVoice",
+   "name": "Mitel MiCollab and MiVoice Unrestricted Upload of File with Dangerous Type Vulnerability",
+   "dateAdded": "2026-12-18",
+   "dueDate": "2026-12-21",
+   "ransomware": false
+  },
+  {
+   "cve": "CVE-2026-146859",
+   "vendor": "Mitel",
+   "product": "MiCollab",
+   "name": "Mitel MiCollab OS Command Injection Vulnerability",
+   "dateAdded": "2026-12-18",
+   "dueDate": "2026-12-21",
+   "ransomware": false
+  },
+  {
+   "cve": "CVE-2026-146857",
+   "vendor": "Mitel",
+   "product": "MiCollab",
+   "name": "Mitel MiCollab SQL Injection Vulnerability",
+   "dateAdded": "2026-12-18",
+   "dueDate": "2026-12-21",
+   "ransomware": false
+  },
+  {
+   "cve": "CVE-2026-155117",
+   "vendor": "Mitel",
+   "product": "MiCollab",
+   "name": "Mitel MiCollab Untrusted Search Path Vulnerability",
+   "dateAdded": "2026-12-18",
+   "dueDate": "2026-12-21",
+   "ransomware": false
+  },
+  {
+   "cve": "CVE-2026-155111",
+   "vendor": "Mitel",
+   "product": "MiCollab",
+   "name": "Mitel MiCollab Initialization of a Resource with an Insecure Default Vulnerability",
+   "dateAdded": "2026-12-18",
+   "dueDate": "2026-12-21",
+   "ransomware": false
+  },
+  {
+   "cve": "CVE-2026-155112",
+   "vendor": "Mitel",
+   "product": "MiCollab",
+   "name": "Mitel MiCollab OS Command Injection Vulnerability",
+   "dateAdded": "2026-12-18",
+   "dueDate": "2026-12-21",
+   "ransomware": false
+  },
   {
    "cve": "CVE-2026-151754",
    "vendor": "Barracuda Networks",
@@ -354,33 +444,6 @@
    "name": "Microsoft Exchange Server Improper Neutralization of Input During Web Page Generation (Cross-site Scripting) Vulnerability",
    "dateAdded": "2026-12-07",
    "dueDate": "2026-12-10",
-   "ransomware": false
-  },
-  {
-   "cve": "CVE-2026-139934",
-   "vendor": "Microsoft",
-   "product": "Azure API Management (APIM)",
-   "name": "Microsoft Azure API Management Incorrect Authorization Vulnerability",
-   "dateAdded": "2026-12-04",
-   "dueDate": "2026-12-07",
-   "ransomware": false
-  },
-  {
-   "cve": "CVE-2026-80325",
-   "vendor": "Ping Identity",
-   "product": "PingIDM",
-   "name": "Ping Identity PingIDM Incorrect Permission Assignment for Critical Resource Vulnerability",
-   "dateAdded": "2026-12-04",
-   "dueDate": "2026-12-07",
-   "ransomware": false
-  },
-  {
-   "cve": "CVE-2026-80326",
-   "vendor": "Ping Identity",
-   "product": "PingIDM",
-   "name": "Ping Identity PingIDM Improper Preservation of Permissions Vulnerability",
-   "dateAdded": "2026-12-04",
-   "dueDate": "2026-12-07",
    "ransomware": false
   }
  ]
