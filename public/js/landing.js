@@ -517,13 +517,13 @@ export function renderLanding(view, actions) {
       <div class="hero-grain"></div>
       <div class="wrap hero-inner">
         <div class="hx-grid"><div class="hx-copy">
-        <div class="hero-badge"><span class="badge-dot"></span> Deterministic &middot; Explainable &middot; Offline CLI</div>
-        <h1 class="hero-h1">Find the real risks in your<br><span class="hero-rotate-wrap"><span class="hero-rotate" id="hero-rotate">code</span></span></h1>
-        <p class="hero-sub">Darknode checks your domains, code, cloud, dependencies and configs for real vulnerabilities and risks, with deterministic engines that show how they reached each result. No black-box AI deciding severity. The CLI runs on your own machine and works offline with local Ollama models.</p>
+        <div class="hero-badge"><span class="badge-dot"></span> Defensive security for businesses</div>
+        <h1 class="hero-h1">Find the real risks in your<br><span class="hero-rotate-wrap"><span class="hero-rotate" id="hero-rotate">business</span></span></h1>
+        <p class="hero-sub">Darknode checks your domain, email, website, code and cloud for the weaknesses attackers use, grades what it finds in plain language, and tells you exactly how to fix each one. Every result shows how it was reached: no black-box AI deciding severity.</p>
         <form class="dmc-form" id="dmcForm" novalidate>
           <label class="dmc-lbl" for="dmcIn">Check your domain</label>
           <div class="dmc-field"><input id="dmcIn" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="example.com" aria-describedby="dmcHelp"><button class="btn lg" type="submit">Check domain</button></div>
-          <p class="dmc-help" id="dmcHelp">Free, no sign-up, results in seconds. Reads public DNS, HTTP headers and certificate logs: email authentication, HTTPS, certificate expiry, security headers, DNSSEC, CAA and security.txt.</p>
+          <p class="dmc-help" id="dmcHelp">Free, no sign-up, results in seconds. Reads public DNS, HTTP headers and certificate logs: email authentication, HTTPS, certificate expiry, security headers, DNSSEC, CAA and security.txt. <a href="/check/darknode.ai">See an example report</a>.</p>
           <p class="dmc-msg" role="alert" hidden></p>
         </form>
         <div class="hero-cta">
@@ -537,6 +537,19 @@ export function renderLanding(view, actions) {
           <div class="hx-live-f" id="hxLiveF">Real vulnerabilities attackers are using now, refreshed daily. The Deck matches them against what you run.</div>
         </aside>
         <div class="dmc-out" id="dmcOut" aria-live="polite" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====== WHO IT'S FOR ====== -->
+    <section class="section lt-sec" id="who" aria-labelledby="who-title">
+      <div class="wrap">
+        <div class="sec-label">Who it's for</div>
+        <h2 class="sec-title" id="who-title">Security help sized for the team you have</h2>
+        <div class="lt-grid">
+          <div class="lt-card"><div class="lt-card-h"><h3>Small businesses without a security team</h3></div><p>Check your domain and email in seconds, get an A to F grade, and fix what matters with the exact record or setting to change.</p><p class="lt-fix"><b>You get</b> a free watch on your domain that emails you when its certificate, registration, email setup or website changes.</p></div>
+          <div class="lt-card"><div class="lt-card-h"><h3>IT and engineering teams</h3></div><p>Scan code, dependencies and cloud configuration, see which findings attackers exploit now, and work through them in order.</p><p class="lt-fix"><b>You get</b> findings you can send to Jira, ServiceNow or GitHub issues, and a board report for management. Included in Pro.</p></div>
+          <div class="lt-card"><div class="lt-card-h"><h3>MSPs and consultants</h3></div><p>Check a whole portfolio of client domains in one run and keep each client's grade and fixes in its own workspace.</p><p class="lt-fix"><b>You get</b> a CSV of every domain's grade and top fix, and shared team workspaces with roles. Included in Team.</p></div>
         </div>
       </div>
     </section>
@@ -590,7 +603,7 @@ export function renderLanding(view, actions) {
           <div class="lt-surface">
             <h3>CLI</h3>
             <!-- NPM_SUSPENDED: restore <code>npm i -g darknode-cli</code> when the npm account is back -->
-            <p>Port scans of hosts you may test, plus dependency and environment-variable audits, with a strict mode that fails a CI build. Installs from source.</p>
+            <p>Port scans of hosts you may test, plus dependency and environment-variable audits, with a strict mode that fails a CI build. Runs on your own machine and works offline with local Ollama models. Installs from source.</p>
             <a class="lt-link" href="${GITHUB}/darknode-cli" target="_blank" rel="noopener">darknode-cli on GitHub</a>
           </div>
           <div class="lt-surface">
@@ -832,7 +845,7 @@ ${pageOnly}
   }
 
   // Hero text rotation
-  const words = ["code", "cloud", "dependencies", "configs", "records"];
+  const words = ["business", "email", "website", "code", "cloud"];
   let wordIdx = 0;
   const rotateEl = $("hero-rotate");
   if (rotateEl) {
