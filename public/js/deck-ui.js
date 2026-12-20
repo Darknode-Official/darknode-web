@@ -1461,9 +1461,14 @@ textarea.dk-kitio{min-height:120px}
 .dk-su-step button.ck:hover{border-color:#12a85f}
 .dk-su-step .go{appearance:none;border:0;background:none;cursor:pointer;font:inherit;font-size:12px;font-weight:600;color:#2552c6;padding:4px 2px}
 .dk-su-step.done .go{display:none}
+.dk-su-plan{flex:none;font-size:11px;font-weight:700;color:#7a4b00;background:rgba(240,160,40,.16);border-radius:999px;padding:2px 8px;margin-left:auto}
+.dk-su-plan+.go{margin-left:6px}
+.dk-su-paid .ck{border-style:dashed}
+.dk-su-sub{font-size:11.5px;font-weight:700;color:#6b7589;text-transform:none;margin:6px 0 -2px}
+.dk[data-ui=deck] .dk-onbd-steps>.dk-su-sub{flex-basis:100%}
 .dk-su-more{appearance:none;border:1px dashed rgba(23,33,56,.18);background:transparent;cursor:pointer;font:inherit;font-size:12px;font-weight:600;color:#2552c6;border-radius:9px;padding:8px}
 .dk[data-ui=deck] .dk-su-f input,.dk[data-ui=deck] .dk-su-chip{background:var(--dk-surf);border-color:var(--dk-line)}
-@media(max-width:520px){.dk-su-step{flex-wrap:wrap}.dk-su-step .m{flex:1 1 calc(100% - 40px)}.dk-su-step .go{margin-left:auto}}
+@media(max-width:520px){.dk-su-step{flex-wrap:wrap}.dk-su-step .m{flex:1 1 calc(100% - 40px)}.dk-su-step .go{margin-left:auto}.dk-su-plan{margin-left:30px}}
 /* View as Owner: a plain summary, no analyst panels */
 .dk-ownerview #dkKpis,.dk-ownerview #dkExpNote,.dk-ownerview .dk-ovrail,.dk-ownerview #dkSince,.dk-ownerview [data-ana],.dk-ownerview .dk-rolefocus .rf-items{display:none!important}
 .dk-su-x{margin-left:auto}
@@ -2070,7 +2075,7 @@ export function renderDeck(host, opts) {
           const done = st.auto === "domain" ? (st.open.home ? checked.includes(st.open.home) : checked.length > 0)
             : st.auto === "watch" ? !!onbLive.watch : st.auto === "digest" ? !!onbLive.digest
             : (mine.done || []).includes(st.id);
-          return { done, locked };
+          return { done, locked, plan: locked ? planLabel(needTier[st.key]) : "" };
         },
         onSave: saveSetupAnswers,
         onSkip: () => { try { localStorage.setItem(acctKey(LS_SETUP_SKIP), "1"); } catch (_) {} writeOnb({ setupSkipped: true }); if (curScene === "overview") renderOverview(); },
@@ -2089,6 +2094,7 @@ export function renderDeck(host, opts) {
     else if (curScene === "overview") renderOverview();
   }
   function actSetupStep(st){
+    if (st.locked) return go("plans");
     const o = st.open || {};
     if ("home" in o) return checkOnHome(o.home);
     if (o.digest) return noAccount ? toSignup() : turnOnDigest();

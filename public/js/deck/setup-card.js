@@ -24,7 +24,7 @@ const S = { editing: false, all: false, saving: false, error: "" };
  * ctx = {
  *   user, company, setup (saved answers or null), checked (a domain already checked here, or ""),
  *   icCheck (svg string),
- *   step(st) -> { done, locked },              // a step above the current plan is not shown
+ *   step(st) -> { done, locked, plan },        // plan: "Pro" / "Team" for a step above the current plan
  *   onSave({ company, domain, stack }) -> Promise, onSkip(), onDismiss(),
  *   onAct(st), onToggle(id)
  * }
@@ -91,13 +91,18 @@ function fail(slot, msg) {
 }
 
 function drawList(slot, ctx, setup) {
-  // tools above the plan are hidden everywhere in the Deck, so their steps are too
-  const steps = setupSteps(setup).map((st) => Object.assign({}, st, ctx.step(st))).filter((st) => !st.locked);
+  // Steps the plan covers come first and make up the progress count. Steps above the plan
+  // follow under their own label, named with the plan that includes them (an owner decision,
+  // 2026-12-20: the checklist answers what the user said they use, so it says what covers it).
+  const all = setupSteps(setup).map((st) => Object.assign({}, st, ctx.step(st)));
+  const steps = all.filter((st) => !st.locked), paid = all.filter((st) => st.locked);
   const open = steps.filter((st) => !st.done), done = steps.filter((st) => st.done);
-  if (!open.length) { slot.innerHTML = ""; return; } // all done: the card goes away
-  const shown = S.all || open.length <= SHOW + 1 ? open : open.slice(0, SHOW);
-  const rest = open.length - shown.length;
+  if (!open.length && !paid.length) { slot.innerHTML = ""; return; } // all done: the card goes away
+  const pending = open.concat(paid);
+  const shown = S.all || pending.length <= SHOW + 1 ? pending : pending.slice(0, SHOW);
+  const rest = pending.length - shown.length;
   const row = (st) => {
+    if (st.locked) return `<div class="dk-onbd-step dk-su-step dk-su-paid"><span class="ck" aria-hidden="true"></span><span class="m"><span class="t">${esc(st.label)}</span><span class="d">${esc(st.why)}</span></span><span class="dk-su-plan" title="Included in ${esc(st.plan)}">${esc(st.plan)}</span><button type="button" class="go" data-su-go="${st.id}" aria-label="See plans: ${esc(st.label)} is included in ${esc(st.plan)}">See plans →</button></div>`;
     const tick = st.auto
       ? `<span class="ck" title="${st.done ? "Done" : "Ticks itself when done"}">${ctx.icCheck}</span>`
       : `<button type="button" class="ck" data-su-tick="${st.id}" aria-pressed="${st.done}" aria-label="${st.done ? "Mark not done" : "Mark done"}: ${esc(st.label)}">${ctx.icCheck}</button>`;
@@ -107,9 +112,9 @@ function drawList(slot, ctx, setup) {
   const title = setup.company ? `Your setup: ${esc(setup.company)}` : "Your setup";
   slot.innerHTML = `<div class="dk-onbd dk-setup" role="region" aria-label="Your setup">
     <div class="dk-onbd-h"><b>${title}</b><span class="pg">${done.length} of ${steps.length} done</span><button type="button" class="dx" data-su="edit">Edit answers</button><button type="button" class="dx" data-su="dismiss">Dismiss</button></div>
-    <div class="dk-onbd-steps">${shown.map(row).join("")}${rest > 0 ? `<button type="button" class="dk-su-more" data-su="all">Show ${rest} more</button>` : ""}${done.map(row).join("")}</div>
+    <div class="dk-onbd-steps">${shown.map((st, i) => (st.locked && (i === 0 || !shown[i - 1].locked) ? `<div class="dk-su-sub">Included in a paid plan</div>` : "") + row(st)).join("")}${rest > 0 ? `<button type="button" class="dk-su-more" data-su="all">Show ${rest} more</button>` : ""}${done.map(row).join("")}</div>
   </div>`;
-  slot.querySelectorAll("[data-su-go]").forEach((b) => b.addEventListener("click", () => { const st = steps.find((x) => x.id === b.dataset.suGo); if (st) ctx.onAct(st); }));
+  slot.querySelectorAll("[data-su-go]").forEach((b) => b.addEventListener("click", () => { const st = all.find((x) => x.id === b.dataset.suGo); if (st) ctx.onAct(st); }));
   slot.querySelectorAll("[data-su-tick]").forEach((b) => b.addEventListener("click", () => ctx.onToggle(b.dataset.suTick)));
   slot.querySelectorAll("[data-su]").forEach((b) => b.addEventListener("click", () => {
     const a = b.dataset.su;
