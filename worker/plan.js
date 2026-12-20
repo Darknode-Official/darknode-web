@@ -79,6 +79,7 @@ export const FEATURE_PLAN = {
   teamSync: { need: "team", name: "Shared team workspaces" },
   monitors: { need: "pro", name: "Continuous monitoring" },
   apiKeys: { need: "team", name: "API keys and CI ingest" },
+  monthlySummary: { need: "pro", name: "The monthly summary email" },
 };
 
 // null when allowed, else the message to show.

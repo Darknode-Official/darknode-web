@@ -151,14 +151,15 @@ const enc = new TextEncoder();
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const b64uStr = (s) => b64u(enc.encode(s));
 
-function readSA(env) {
+export function readSA(env) {
   try { const sa = JSON.parse(env.FIREBASE_SA || ""); if (sa.client_email && sa.private_key) return sa; } catch (_) {}
   return null;
 }
 
-// HMAC of the uid, keyed from a server-only secret, for the unsubscribe link.
-export async function unsubToken(uid, secret) {
-  const k = await crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", enc.encode("digest-unsub:" + secret)), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+// HMAC of the uid, keyed from a server-only secret, for the unsubscribe link. `kind` keeps the
+// links of different emails apart (worker/monthly.js uses "summary").
+export async function unsubToken(uid, secret, kind = "digest") {
+  const k = await crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", enc.encode(kind + "-unsub:" + secret)), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return b64u(await crypto.subtle.sign("HMAC", k, enc.encode(uid))).slice(0, 32);
 }
 export const unsubSecret = (env) => env.DIGEST_SECRET || (readSA(env) || {}).private_key || "";
@@ -187,14 +188,14 @@ export async function googleToken(env) {
 
 // ---- Firestore (digest/{uid} = { on, json }) -------------------------------------------------
 
-const fsBase = (env) => "https://firestore.googleapis.com/v1/projects/" + env.FIREBASE_PROJECT_ID + "/databases/(default)/documents";
-const fromDoc = (doc) => {
+export const fsBase = (env) => "https://firestore.googleapis.com/v1/projects/" + env.FIREBASE_PROJECT_ID + "/databases/(default)/documents";
+export const fromDoc = (doc) => {
   const f = (doc && doc.fields) || {};
   let p = {}; try { p = JSON.parse((f.json && f.json.stringValue) || "{}") || {}; } catch (_) {}
   p.on = !!(f.on && f.on.booleanValue);
   return p;
 };
-const toFields = (p) => ({ on: { booleanValue: !!p.on }, json: { stringValue: JSON.stringify({ ...p, on: undefined }) } });
+export const toFields = (p) => ({ on: { booleanValue: !!p.on }, json: { stringValue: JSON.stringify({ ...p, on: undefined }) } });
 
 async function readPrefs(env, uid) {
   const r = await fetch(fsBase(env) + "/digest/" + encodeURIComponent(uid), { headers: { Authorization: "Bearer " + (await googleToken(env)) } });
@@ -214,13 +215,13 @@ async function loadKev() {
   return Array.isArray(d.data) ? d.data : [];
 }
 
-function mail(env, to, uid, d, url) {
+export function mail(env, to, uid, d, url) {
   return {
     from: FROM, to: [to], subject: d.subject, html: d.html, text: d.text,
     headers: { "List-Unsubscribe": "<" + url + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
   };
 }
-async function resend(env, path, payload) {
+export async function resend(env, path, payload) {
   if (!env.RESEND_KEY) throw new Error("RESEND_KEY is not set");
   const r = await fetch("https://api.resend.com" + path, { method: "POST", headers: { Authorization: "Bearer " + env.RESEND_KEY, "Content-Type": "application/json" }, body: JSON.stringify(payload) });
   const d = await r.json().catch(() => ({}));

@@ -3775,6 +3775,7 @@ export function renderDeck(host, opts) {
     }).catch(() => { sig.real = 0; kpiRow(); recomputeExposure(); });
     fillSince(el);
     import("/js/deck/digest-client.js").then((m) => m.syncDigestIfOn()).catch(() => {});
+    if (monthlyAllowed()) import("/js/deck/monthly-client.js").then((m) => m.syncMonthly(monthlySnapshot)).catch(() => {});
     // async: CISA KEV catalog size
     const world = { cve: null, kev: null };
     const paintWorld = () => {
@@ -4784,6 +4785,34 @@ export function renderDeck(host, opts) {
   // real — no placeholder switches. The legacy /settings iframe stays reachable only
   // as a deep fallback (openTool("settings")).
   // Settings: the weekly email digest (server side in worker/digest.js)
+  // Settings: the monthly summary email (Pro; server side in worker/monthly.js)
+  function wireMonthly(el){
+    const on = el.querySelector("#dkMonOn"), tb = el.querySelector("#dkMonTest"), st = el.querySelector("#dkMonSt");
+    if (!on) return;
+    const paint = (v) => { on.disabled = false; on.classList.toggle("on", !!v); on.textContent = v ? "On" : "Off"; };
+    const when = (d) => (d && d.snapshotAt ? "Summary updated from this Deck on " + new Date(d.snapshotAt).toLocaleDateString() + "." : "") + (d && d.lastSent ? " Last sent " + new Date(d.lastSent).toLocaleDateString() + "." : "");
+    import("/js/deck/monthly-client.js").then((m) => {
+      m.getMonthly().then((d) => {
+        if (!el.isConnected) return;
+        paint(d.on); m.rememberMonthly(d.on); tb.disabled = !(d.verified && d.on);
+        st.textContent = d.verified ? when(d) || "See exactly what arrives in your inbox." : "Verify your email address to use the summary.";
+        if (!d.verified) on.disabled = !d.on;
+      }).catch((e) => { on.textContent = "Unavailable"; st.textContent = String((e && e.message) || "Could not load the summary setting."); });
+      on.onclick = () => {
+        const want = !on.classList.contains("on");
+        on.disabled = true; on.textContent = "Saving";
+        (want ? monthlySnapshot() : Promise.resolve(null)).then((snap) => m.saveMonthly(want, snap))
+          .then((r) => { paint(r.on); tb.disabled = !r.on; toast(r.on ? "Monthly summary on. It arrives on the 1st of each month." : "Monthly summary off. Its saved copy was deleted."); st.textContent = r.on ? when(r) : "See exactly what arrives in your inbox."; })
+          .catch((e) => { paint(!want); toast(String((e && e.message) || "Could not save")); });
+      };
+      tb.onclick = () => {
+        tb.disabled = true; tb.textContent = "Sending";
+        m.sendMonthlyTest().then((r) => { st.textContent = "Test sent to " + r.to + ". Check your inbox (and spam folder)."; })
+          .catch((e) => { st.textContent = String((e && e.message) || "Could not send the test."); })
+          .finally(() => { tb.disabled = false; tb.textContent = "Send test"; });
+      };
+    }).catch(() => { on.textContent = "Unavailable"; });
+  }
   function wireDigest(el){
     const on = el.querySelector("#dkDigOn"), tb = el.querySelector("#dkDigTest"), st = el.querySelector("#dkDigSt");
     if (!on) return;
@@ -4882,6 +4911,18 @@ export function renderDeck(host, opts) {
             <button class="dk-settog" id="dkDigTest" disabled>Send test</button>
           </div>
         </div>
+${monthlyAllowed() ? `
+        <div class="dk-ovp" id="dkMonthly">
+          <h2>${IC.note} Monthly summary email</h2>
+          <div class="dk-setrow">
+            <div class="m"><div class="t">Monthly security summary</div><div class="s">On the 1st of each month: your domain grades, how many issues are open, the 10 to fix first and your Readiness gaps, as of your last visit to the Deck home. Sent to ${esc(user.email || "your account email")}. While it is on, Darknode keeps a copy of that summary to send; turning it off deletes it.</div></div>
+            <button class="dk-settog" id="dkMonOn" disabled>Loading</button>
+          </div>
+          <div class="dk-setrow">
+            <div class="m"><div class="t">Send a test now</div><div class="s" id="dkMonSt">See exactly what arrives in your inbox.</div></div>
+            <button class="dk-settog" id="dkMonTest" disabled>Send test</button>
+          </div>
+        </div>` : ""}
 
         <div class="dk-ovp">
           <h2>${IC.star} Plans &amp; billing</h2>
@@ -4950,6 +4991,7 @@ export function renderDeck(host, opts) {
     accIn.addEventListener("change", commitWs);
 
     wireDigest(el);
+    wireMonthly(el);
     const ownList = el.querySelector("#dkSetOwnList");
     if (ownList) {
       const drawOwn = () => import("/js/core/ownership-client.js?v=20261204a").then((m) => m.listVerified().then((r) => {
@@ -5346,22 +5388,41 @@ export function renderDeck(host, opts) {
   // Cyber Essentials controls and the CIS Controls v8.1 IG1 controls. Mapping only, never "met".
   const RD_SPACE = { domain: "Check your domain", data: "Safe to share?", suppliers: "Supplier check" };
   let rdTab = "ce";
+  function readinessOf(R, ui, ents){
+    const byId = new Map(ents.map((e) => [e.id, e]));
+    const rows = findings.collectFindings(ents, { includeSim: false }).map((r) => ({ ...r, data: (byId.get(r.id) || {}).data || {} }));
+    // checks that leave no finding when all is well: the domain grade and the supplier check
+    const spaces = ["personal"].concat(isLocked("scene:enterprise") ? [] : ["enterprise"]);
+    const runs = ui && ui.readRuns ? spaces.flatMap((sp) => ui.readRuns(sp)) : [];
+    const checks = [];
+    if (runs.some((r) => r && r.tool === "domain" && r.target)) checks.push({ cis: ["4", "9"], ce: ["secure"], label: "Domain check" });
+    if (runs.some((r) => r && r.tool === "suppliers")) checks.push({ cis: ["15"], label: "Supplier check" });
+    return R.readiness({ findings: rows, checks });
+  }
+  // The monthly summary email's snapshot (worker/monthly.js cleans it again): domain grades,
+  // open issue counts, the 10 most serious fixes and the Readiness tallies.
+  function monthlySnapshot(){
+    const spaces = ["personal"].concat(isLocked("scene:enterprise") ? [] : ["enterprise"]);
+    return Promise.all([import("/js/deck/native/ui.js"), import("/js/deck/glance.js?v=1"), import("/js/deck/readiness.js?v=1")]).then(([ui, G, R]) => new Promise((resolve) => withGraph((m) => {
+      const ents = m && m.listEntities ? m.listEntities() : [];
+      const byId = new Map(ents.map((e) => [e.id, e]));
+      const open = findings.filterFindings(findings.collectFindings(ents, { includeSim: false }), { status: "open" });
+      const rd = readinessOf(R, ui, ents);
+      resolve({
+        org: wsProfile.name || "",
+        domains: G.domainRows(spaces.map((sp) => ({ space: sp, runs: ui.readRuns(sp) }))).slice(0, 20).map((r) => ({ domain: r.domain, grade: r.grade, score: r.score, fail: r.fail, warn: r.warn, at: r.at })),
+        open: { total: open.length, critical: open.filter((r) => r.severity === "critical").length, high: open.filter((r) => r.severity === "high").length },
+        fixes: open.slice(0, 10).map((r) => ({ title: r.name, severity: r.severity || "info", fix: ((byId.get(r.id) || {}).data || {}).recommendation || "" })),
+        readiness: { ce: R.tally(rd.ce), cis: R.tally(rd.cis) },
+      });
+    })));
+  }
+  const monthlyAllowed = () => !noAccount && rank(planTier) >= rank("pro");
   function renderReadiness(){
     const el = sceneEls.readiness;
     Promise.all([import("/js/deck/readiness.js?v=1"), import("/js/deck/native/ui.js").catch(() => null)]).then(([R, ui]) => withGraph((m) => {
       if (curScene !== "readiness") return;
-      const ents = m && m.listEntities ? m.listEntities() : [];
-      const byId = new Map(ents.map((e) => [e.id, e]));
-      const rows = findings.collectFindings(ents, { includeSim: false }).map((r) => ({ ...r, data: (byId.get(r.id) || {}).data || {} }));
-      // checks that leave no finding when all is well: the domain grade and the supplier check
-      const spaces = ["personal"].concat(isLocked("scene:enterprise") ? [] : ["enterprise"]);
-      const runs = ui && ui.readRuns ? spaces.flatMap((sp) => ui.readRuns(sp)) : [];
-      const doms = [...new Set(runs.filter((r) => r && r.tool === "domain" && r.target).map((r) => r.target))];
-      const sup = runs.find((r) => r && r.tool === "suppliers");
-      const checks = [];
-      if (doms.length) checks.push({ cis: ["4", "9"], ce: ["secure"], label: "Domain check" });
-      if (sup) checks.push({ cis: ["15"], label: "Supplier check" });
-      const res = R.readiness({ findings: rows, checks });
+      const res = readinessOf(R, ui, m && m.listEntities ? m.listEntities() : []);
       const ST = { gap: "Gap found", checked: "Checked", none: "Not checked" };
       const link = ([kind, id]) => {
         if (kind === "space") return `<button type="button" class="go" data-rd-space="${esc(id)}">${esc(RD_SPACE[id] || id)} →</button>`;
