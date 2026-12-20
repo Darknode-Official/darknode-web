@@ -23,7 +23,7 @@ export const EXPLAIN = {
   "plan.enterprise": { title: "Enterprise", body: "Self-hosted or private deployment, SAML SSO and SCIM, a compliance pack with DPA, and a dedicated support SLA. Priced per engagement.", src: "Contact sales — mailto link." },
   // ---- Overview KPIs ----
   "kpi.hot": { title: "Open critical and high", body: "How many critical or high severity findings in your security graph are still open (not resolved or closed). These drive most of the exposure score. Shows a dash until you have real findings.", src: "Your security graph. Sample and simulated data is excluded." },
-  "kpi.exposure": { title: "Your exposure", body: "How exposed this workspace looks, from 0 to 100 (higher is worse). 65% comes from open critical and high findings in your security graph (25 or more counts as the maximum), 35% from how few integrations are connected. Shows a dash until you have real findings.", src: "Your security graph and integrations. Sample and simulated data is excluded. An indicator, not an audit." },
+  "kpi.exposure": { title: "Your exposure", body: "How exposed this workspace looks, from 0 to 100 (higher is worse). Every open finding adds weight by severity, more if it is known-exploited, internet-facing, old or overdue; fixing or accepting a finding lowers it. Shows a dash until you have real findings.", src: "Your security graph. Sample and simulated data is excluded." },
   "kpi.climate": { title: "Threat climate", body: "Global vulnerability pressure, the same for every customer: 60% is the share of the newest CVEs rated critical or high, 40% is the size of the CISA Known Exploited catalog. It does not describe your systems.", src: "NVD (latest 30 CVEs) and CISA KEV, fetched live." },
   "kpi.tools": { title: "Tools available", body: "The number of tools in the Darknode catalog you can open from the Tool Library or Ctrl K search.", src: "The built-in tool catalog." },
   "kpi.graph": { title: "Graph entities", body: "Assets, findings, indicators and other records your tools have written to the security graph. Simulated and sample entities are not counted.", src: "The security graph in this browser." },
@@ -130,11 +130,11 @@ export const EXPLAIN = {
   "panel.integrations": { title: "Integrations", body: "How many of the available providers you have connected, and which ones." },
   "panel.activity": { title: "Recent activity", body: "The latest events in this workspace. Entries marked Sample came from simulations or demos and do not affect your metrics." },
   "panel.quick": { title: "Quick actions", body: "Common starting points. Each opens the real tool." },
-  "panel.threat": { title: "New CVEs by severity", body: "How many of the 40 most recent CVEs are critical or high, split by severity. CVEs NVD has not scored yet are shown as Unscored, not counted as low.", src: "NVD, fetched live." },
+  "panel.threat": { title: "Outside your network", body: "Global numbers, the same for every customer: vulnerabilities published to NVD in the last 7 days, the size of CISA's known-exploited list, and how the 40 most recent CVEs split by severity. CVEs NVD has not scored yet are shown as Unscored, not counted as low.", src: "NVD and CISA KEV, fetched live." },
   "panel.notes": { title: "Notes", body: "A scratchpad for IPs, hypotheses and to-dos. Saved in this browser only." },
 
   "panel.deadlines": { title: "Deadlines", body: "Your soonest open deadlines with the time left. Overdue ones are red. Open Deadlines for each one's steps, and to mark it done or dismiss it with a reason." },
-  "panel.actions": { title: "Top actions", body: "The most important things to do next, ranked: open critical findings, known-exploited CVEs published this week, open high findings, critical CVEs, then gaps in your connected sources.", src: "Your security graph (sample data excluded), NVD and CISA KEV, fetched live." },
+  "panel.actions": { title: "Fix these first", body: "What to fix next, most urgent first: open critical findings, known-exploited CVEs published this week, open high findings, then open medium and low findings. Setup suggestions are not listed here.", src: "Your security graph (sample data excluded), NVD and CISA KEV, fetched live." },
 
   // ---- Findings ----
   "scene.findings": { title: "Findings", body: "Every finding and vulnerability your tools have recorded, in one queue you can filter, triage and export." },

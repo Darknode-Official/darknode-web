@@ -1605,6 +1605,23 @@ textarea.dk-kitio{min-height:120px}
 .dk[data-ui=deck] .dk-snrow .dt{flex:none;font-size:12px;color:var(--dk-mut)}
 .dk[data-ui=deck] .dk-snrow .lv{flex:none;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;padding:2px 7px;border-radius:5px;color:#fff;background:#86837c}
 .dk[data-ui=deck] .dk-snrow .lv.bad{background:#e0383a}.dk[data-ui=deck] .dk-snrow .lv.warn{background:#b58100}
+/* Home: "Your security" grade tiles (deck/glance.js) and the global facts in the rail */
+.dk[data-ui=deck] .dk-gltiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.dk[data-ui=deck] .dk-gltile{display:flex;align-items:center;gap:12px;min-width:0;text-align:left;font:inherit;color:var(--dk-tx);background:var(--dk-surf);border:1px solid var(--dk-line);border-radius:10px;padding:12px 14px;cursor:pointer}
+.dk[data-ui=deck] .dk-gltile:hover{border-color:var(--dk-acc);background:var(--dk-accbg)}
+.dk[data-ui=deck] .dk-gltile .g{flex:none;width:42px;height:42px;border-radius:9px;display:grid;place-items:center;background:var(--g);color:#fff;font-size:22px;font-weight:700}
+.dk[data-ui=deck] .dk-gltile .d{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.dk[data-ui=deck] .dk-gltile .d b{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.dk[data-ui=deck] .dk-gltile .d small{font-size:12.5px;color:var(--dk-tx2)}
+.dk[data-ui=deck] .dk-gltile .d small.old{color:#b58100}
+.dk[data-ui=deck] .dk-gltile .go{flex:none;font-size:12.5px;color:var(--dk-acc);font-weight:500}
+.dk[data-ui=deck] .dk-glmore{margin-top:8px;font-size:12.5px;color:var(--dk-mut)}
+.dk[data-ui=deck] .dk-glance>h2 .mo{cursor:pointer}
+.dk[data-ui=deck] .dk-ov .dk-kpis.dk-kpisme{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.dk[data-ui=deck] .dk-kpis.dk-kpisme[hidden]{display:none!important}
+@media(max-width:520px){.dk[data-ui=deck] .dk-ov .dk-kpis.dk-kpisme{grid-template-columns:1fr!important}.dk[data-ui=deck] .dk-kpisme>*{grid-column:auto!important}.dk[data-ui=deck] .dk-gltile .go{display:none}}
+.dk[data-ui=deck] .dk-ovworld p{font-size:12.5px;line-height:1.5;color:var(--dk-tx2);margin:0 0 10px}
+.dk[data-ui=deck] .dk-ovworld p b{color:var(--dk-tx);font-weight:600}
 @media (max-width:760px){.dk[data-ui=deck] .dk-sngrid{grid-template-columns:1fr}.dk[data-ui=deck] .dk-since h2{flex-wrap:wrap}.dk[data-ui=deck] .dk-since h2 .src{margin-left:0;width:100%}}
 /* Overview v2: KPI strip up top, then a working column and an "at a glance" rail. */
 .dk[data-ui=deck] .dk-ovlay{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:18px;align-items:start;margin-top:6px}
@@ -2280,7 +2297,7 @@ export function renderDeck(host, opts) {
   });
   root.addEventListener("click", (e) => {
     const nav = e.target.closest("[data-scene]");
-    if (nav && !nav.classList.contains("dk-tab") && nav.dataset.scene) { go(nav.dataset.scene, nav.dataset.sect); return; }
+    if (nav && !nav.classList.contains("dk-tab") && nav.dataset.scene) { go(nav.dataset.scene, nav.dataset.tab ? { tab: nav.dataset.tab } : nav.dataset.sect); return; }
     const nt = e.target.closest(".dk-nv[data-native]");
     if (nt) { try { window.darknode.native.open(nt.dataset.native); } catch (_) { toast("Native tools are not available in this window."); } return; }
     const tl = e.target.closest("span[data-tool],a[data-tool],.dk-nv[data-tool]");
@@ -3257,13 +3274,14 @@ export function renderDeck(host, opts) {
       if (!box.isConnected) return;
       if (readRuns) for (const sp of spaces) for (const r of readRuns(sp)) {
         if (!r || !TAB[r.tool] || r.tool === "phish" || r.tool === "data") continue; // one-off checks, nothing to re-run
+        if (r.tool === "domain" && el.querySelector("#dkGlance")) continue; // graded in "Your security" above
         const age = now - (r.at || 0), bad = r.level === "bad" || r.level === "warn";
         if (bad || age > 7 * DAY) checks.push({ sp, r, bad, age });
       }
       checks.sort((a, b) => (b.bad - a.bad) || (b.age - a.age));
       const kevNew = kev ? kev.vulnerabilities.filter((v) => (v.dateAdded || "") >= fromDay).sort((a, b) => (b.dateAdded || "").localeCompare(a.dateAdded || "")) : [];
       const actNew = notifs.filter((a) => !a.sim && a.ts > fromTs).length;
-      const hasRuns = readRuns && spaces.some((sp) => readRuns(sp).length);
+      const gl = !!el.querySelector("#dkGlance"), hasRuns = readRuns && spaces.some((sp) => readRuns(sp).some((r) => r && !(gl && r.tool === "domain")));
       if (!kevNew.length && !checks.length && hasRuns) { box.hidden = true; return; }
       const when = fresh ? "the last 7 days" : timeAgo(prev).replace(" ago", "") + " ago";
       const kevRows = kevNew.slice(0, 5).map((v) => `<button class="dk-snrow" type="button" data-cve="${esc(v.cveID)}"><span class="id">${esc(v.cveID)}</span><span class="nm">${esc([v.vendorProject, v.product].filter(Boolean).join(" ") || v.vulnerabilityName)}</span>${v.knownRansomwareCampaignUse === "Known" ? '<span class="dk-kevb">Ransomware</span>' : ""}<span class="dt">${esc(v.dateAdded)}</span></button>`).join("");
@@ -3276,6 +3294,37 @@ export function renderDeck(host, opts) {
       box.querySelectorAll("[data-sp]").forEach((b) => b.onclick = () => openSpaceTool(b.dataset.sp, b.dataset.tab, b.dataset.target || undefined));
     });
   }
+  // "Your security": the saved domain checks as grade tiles, and one plain sentence in the
+  // header. Resolves to the rows (newest run per domain, worst grade first) for the home.
+  function fillGlance(el){
+    const spaces = ["personal"].concat(isLocked("scene:enterprise") ? [] : ["enterprise"]);
+    return Promise.all([import("/js/deck/native/ui.js"), import("/js/deck/glance.js?v=1")]).then(([ui, G]) => {
+      const rows = G.domainRows(spaces.map((sp) => ({ space: sp, runs: ui.readRuns(sp) })));
+      const box = el.querySelector("#dkGlance"); if (!box || !box.isConnected) return rows;
+      const sub = el.querySelector("#dkOvSub");
+      if (!rows.length) { box.hidden = true; if (sub) sub.textContent = "Check your domain to see your security grade and what to fix first."; return rows; }
+      if (sub) sub.textContent = G.glanceStatus(rows);
+      const tiles = rows.slice(0, 4).map((r) => `<button type="button" class="dk-gltile" data-sp="${esc(r.space)}" data-target="${esc(r.domain)}"><span class="g" style="--g:${ui.GRADE_C[r.grade] || "#667085"}">${esc(r.grade)}</span><span class="d"><b>${esc(r.domain)}</b><small>${esc(G.tileLine(r))}</small><small class="${r.stale ? "old" : ""}">Checked ${esc(timeAgo(r.at))}${r.stale ? ", check again" : ""}</small></span><span class="go">See fixes</span></button>`).join("");
+      box.innerHTML = `<h2>${IC.shield} Your security <span class="mo" role="button" tabindex="0" data-sp="personal">Check another domain</span></h2><div class="dk-gltiles">${tiles}</div>${rows.length > 4 ? `<div class="dk-glmore">${rows.length - 4} more domain${rows.length - 4 === 1 ? "" : "s"} in Personal.</div>` : ""}`;
+      box.hidden = false;
+      box.querySelectorAll("[data-sp]").forEach((b) => b.onclick = () => checkOnHome(b.dataset.target));
+      return rows;
+    }).catch(() => []);
+  }
+  // The home's domain check (check/first-run.js, the same engine as the public /check page),
+  // run again for `domain`, or opened empty to check another one.
+  function checkOnHome(domain){
+    frShown = true;
+    go("overview", domain ? { check: domain } : undefined);
+    const slot = sceneEls.overview.querySelector("#dkFirstRun");
+    if (slot) { slot.scrollIntoView({ block: "start", behavior: "smooth" }); if (!domain) setTimeout(() => { const i = slot.querySelector("input"); if (i) i.focus({ preventScroll: true }); }, 60); }
+  }
+  // a domain checked anywhere in the Deck shows up on the home at once
+  const onSpaceRun = () => {
+    if (!root.isConnected) { window.removeEventListener("dn-space-run", onSpaceRun); return; }
+    const el = sceneEls.overview; if (el && el.querySelector("#dkGlance")) fillGlance(el);
+  };
+  window.addEventListener("dn-space-run", onSpaceRun);
   function renderOverview(){
     const el = sceneEls.overview;
     const s = readStats();
@@ -3297,9 +3346,10 @@ export function renderDeck(host, opts) {
     if (onbCard) askOnbLive();
     el.innerHTML = `
       <div class="dk-ovhead">
-        <div><h1>${esc(greet)}, ${esc(first)}</h1><p>Your security posture, with live vulnerability intelligence from NVD, CISA KEV and FIRST EPSS.</p></div>
+        <div><h1>${esc(greet)}, ${esc(first)}</h1><p id="dkOvSub">${frOn ? "Check your domain to see your security grade and what to fix first." : "Your security at a glance."}</p></div>
         <div class="when">${now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}</div>
       </div>
+      <div class="dk-ovp dk-glance" id="dkGlance" hidden></div>
       ${frOn ? '<div id="dkFirstRun"></div>' : ""}
       <form class="dk-ask" id="dkAsk">
         <span class="ai">${IC.spark}</span>
@@ -3308,7 +3358,7 @@ export function renderDeck(host, opts) {
       </form>
       <div class="dk-askhint">Triage a CVE, draft a runbook, explain a finding or review a config.</div>
       ${onbCard}
-      <div class="dk-kpis dk-kpis6">
+      <div class="dk-kpis dk-kpisme" id="dkKpis">
         <div class="dk-start" id="dkStart" hidden>
           <b>Measure your exposure</b>
           <p>There are no real findings in this workspace yet, so there is nothing to score. Map a domain you own or scan a codebase to get a baseline.</p>
@@ -3316,10 +3366,6 @@ export function renderDeck(host, opts) {
         </div>
         ${kpi("exposure", "—", "Your exposure", IC.shield, "", "findings", "Out of 100, higher is worse")}
         ${kpi("hot", "—", "Open critical and high", IC.alert, "", "findings", "Real findings, samples excluded")}
-        ${kpi("cve", "—", "New CVEs", IC.alert, "", "threat", "NVD, last 7 days")}
-        ${kpi("kev", "—", "Known exploited", IC.radar, "", "threat", "CISA KEV catalog")}
-        ${kpi("climate", "—", "Threat climate", IC.pulse, "", "threat", "Global, same for everyone")}
-        ${kpi("graph", "—", "Graph entities", IC.grid, "", "invest", "Real entities, samples excluded")}
       </div>
       <div class="dk-expnote" id="dkExpNote" hidden></div>
       <div class="dk-ovlay">
@@ -3328,23 +3374,22 @@ export function renderDeck(host, opts) {
           <div class="dk-ovp" id="dkDeadlines0" hidden></div>
           <div class="dk-roles" id="dkRoles"></div>
           <div class="dk-ovp dk-rolefocus" id="dkRoleFocus" hidden></div>
-          <div class="dk-ovp"><h2 data-explain="panel.actions">${IC.bolt} Needs attention <span class="mo" role="button" tabindex="0" data-scene="findings">All findings</span></h2><div id="dkTopAct"><div class="dk-loading"><span class="sp"></span>Ranking what needs attention…</div></div></div>
+          <div class="dk-ovp"><h2 data-explain="panel.actions">${IC.bolt} Fix these first <span class="mo" role="button" tabindex="0" data-scene="findings">All findings</span></h2><div id="dkTopAct"><div class="dk-loading"><span class="sp"></span>Ranking what needs attention…</div></div></div>
             <div class="dk-ovp"><h2 data-explain="panel.activity">${IC.pulse} Recent activity <span class="mo" role="button" tabindex="0" data-scene="activity">View all</span></h2><div class="dk-ovact">${actRows}</div></div>
             <div class="dk-ovp"><h2 data-explain="panel.quick">${IC.grid} Quick actions</h2><div class="dk-qa">
-              <button class="dk-qacard" data-scene="personal"><span class="qi" style="--a:#2552c6">${IC.shield}</span><b>Check your own exposure</b><span>Domains, certificates, leaked secrets and phishing links.</span></button>
-              <button class="dk-qacard" data-tool="codescan"><span class="qi" style="--a:#3f78ff">${IC.term}</span><b>Scan a codebase</b><span>Connect GitHub and jump to each vulnerable line.</span></button>
-              <button class="dk-qacard" data-tool="strongroom"><span class="qi" style="--a:#f59e0b">${IC.bolt}</span><b>Trace intrusion to theft</b><span>Link breach signals to suspicious payments in a ledger.</span></button>
-              <button class="dk-qacard" data-scene="con"><span class="qi" style="--a:#12a85f">${IC.link}</span><b>Connect a provider</b><span>Link an AI model or intel source.</span></button>
-              <button class="dk-qacard" data-tool="investigation"><span class="qi" style="--a:#9b5cf0">${IC.folder}</span><b>New investigation</b><span>Open the investigation workspace.</span></button>
-              <button class="dk-qacard" data-tool="secgraph"><span class="qi" style="--a:#4f86ff">${IC.grid}</span><b>Security graph</b><span>Entities and their relationships.</span></button>
-              <button class="dk-qacard" data-scene="surface"><span class="qi" style="--a:#f0484a">${IC.radar}</span><b>Map an attack surface</b><span>Enter a domain for a real external footprint.</span></button>
-              <button class="dk-qacard" data-scene="cloud"><span class="qi" style="--a:#12935a">${IC.grid}</span><b>Run a cloud posture check</b><span>Lint IAM, buckets, security groups, K8s and Dockerfiles.</span></button>
+              <button class="dk-qacard" data-scene="personal" data-tab="domain"><span class="qi" style="--a:#2552c6">${IC.shield}</span><b>Check a domain</b><span>Email security, HTTPS, certificate expiry and website headers, graded A to F.</span></button>
+              <button class="dk-qacard" data-tool="emailauth"><span class="qi" style="--a:#3f78ff">${IC.link}</span><b>Stop email spoofing</b><span>See whether others can send mail as your domain, and the records to fix it.</span></button>
+              <button class="dk-qacard" data-scene="personal" data-tab="phish"><span class="qi" style="--a:#f0484a">${IC.alert}</span><b>Check a suspicious link or email</b><span>Paste it before anyone clicks: lookalike domains, redirects and spoofed senders.</span></button>
+              <button class="dk-qacard" data-tool="breachlookup"><span class="qi" style="--a:#9b5cf0">${IC.eye}</span><b>Leaked email check</b><span>Find out whether a work address appears in a known data breach.</span></button>
+              <button class="dk-qacard" data-scene="personal" data-tab="certs"><span class="qi" style="--a:#12a85f">${IC.cert}</span><b>Watch your certificates</b><span>Get warned before a site certificate expires and visitors see errors.</span></button>
+              <button class="dk-qacard" data-tool="codescan"><span class="qi" style="--a:#3f78ff">${IC.term}</span><b>Scan your code</b><span>Leaked keys, injection risks and malicious packages, down to the line.</span></button>
+              <button class="dk-qacard" data-scene="surface"><span class="qi" style="--a:#f0484a">${IC.radar}</span><b>See what the internet sees</b><span>Subdomains, open services and weak spots on your domain.</span></button>
+              <button class="dk-qacard" data-scene="cloud"><span class="qi" style="--a:#12935a">${IC.cloud}</span><b>Check your cloud setup</b><span>Risky permissions, public buckets and open firewall rules.</span></button>
             </div></div>
         </div>
         <aside class="dk-ovrail" aria-label="At a glance">
-          <div class="dk-ovp"><h2 data-explain="panel.threat">${IC.radar} New CVEs by severity <span class="mo" role="button" tabindex="0" data-scene="threat">Threat &amp; vulns</span></h2><div id="dkOvThreat"><div class="dk-loading"><span class="sp"></span>Loading live CVE feed…</div></div></div>
+          <div class="dk-ovp"><h2 data-explain="panel.threat">${IC.radar} Outside your network <span class="mo" role="button" tabindex="0" data-scene="threat">Threat &amp; vulns</span></h2><div class="dk-ovworld" id="dkOvWorld"></div><div id="dkOvThreat"><div class="dk-loading"><span class="sp"></span>Loading live CVE feed…</div></div></div>
         <div class="dk-ovp"><h2 data-explain="panel.pins">${IC.star} Pinned tools <span class="mo" role="button" tabindex="0" data-scene="tools">All tools</span></h2><div id="dkPins" class="dk-pins"></div></div>
-        <div class="dk-ovp"><h2 data-explain="panel.system">${IC.radar} System status</h2><div id="dkSys" class="dk-sys"></div></div>
         <div class="dk-ovp"><h2 data-explain="panel.integrations">${IC.link} Integrations <span class="mo" role="button" tabindex="0" data-scene="con">Manage</span></h2>
           <div class="dk-gauge dk-intg"><div class="gmeta"><b>${linked.length}<small>of ${INTEGRATIONS.length} linked</small></b><div class="dk-meter"><i style="--p:${pct}%"></i></div><p>${linked.length ? esc(linked.slice(0, 5).map((i) => i.name).join(", ")) + (linked.length > 5 ? "…" : "") : "Connect AI models and threat-intel sources to power the Deck."}</p></div></div>
         </div>
@@ -3399,13 +3444,10 @@ export function renderDeck(host, opts) {
       const clr = el.querySelector("#dkNotesClear");
       if (clr) clr.onclick = async () => { if (!notesEl.value.trim()) return; const ok = await (window.dnConfirm ? window.dnConfirm("Clear the scratchpad?") : Promise.resolve(true)); if (!ok) return; notesEl.value = ""; saveNotes(""); setCount(); if (savedEl) savedEl.textContent = "Cleared"; };
     }
-    // Two separate, honest scores (inputs always shown):
-    //  - Your exposure: ONLY this workspace's real data — open critical/high findings in the
-    //    security graph (simulated/sample entities excluded) and integration coverage. With no
-    //    real findings yet it shows "—" rather than inventing a number.
-    //  - Threat climate: global pressure from the live NVD 7-day feed and the CISA KEV catalog.
-    //    The same for every organisation; it is context, not your posture.
-    const sig = { cveHot: null, cveTotal: null, kevTotal: null, real: null, hot: null, sim: 0, intCov: Math.round((linked.length / (INTEGRATIONS.length || 1)) * 100) };
+    // Your exposure: ONLY this workspace's real data (open findings in the security graph,
+    // simulated/sample entities excluded); "—" until there are real findings. Global feed
+    // numbers are shown as plain facts in the rail, never blended into a score.
+    const sig = { real: null, hot: null, sim: 0 };
     // Honest exposure trend: record one real snapshot per day (today's value is
     // overwritten as it recomputes) and draw a sparkline only once there are at
     // least two recorded days. No history is ever invented.
@@ -3453,53 +3495,49 @@ export function renderDeck(host, opts) {
             const top = (snap.exposure.top || []).filter((t) => t.kev || t.overdue || t.exposed).length;
             if (snap.kevOpen || top) extra = ` &middot; ${snap.kevOpen} known-exploited, ${top} KEV/overdue/exposed driver${top === 1 ? "" : "s"}`;
           } catch (_) {
-            score = Math.round((0.65 * Math.min(1, sig.hot / 25) + 0.35 * (1 - Math.min(1, sig.intCov / 100))) * 100);
+            score = Math.round(Math.min(1, sig.hot / 25) * 100);
             spark = expSpark(recordExpSnapshot(score));
           }
           if (kn) kn.textContent = String(score);
-          lines.push(`<b>Your exposure ${score}/100</b> (higher is worse) — ${sig.hot} open critical/high finding${sig.hot === 1 ? "" : "s"} of ${sig.real.toLocaleString()} real entities &middot; ${sig.intCov}% integration coverage${extra}. Indicative, not an audit; see the board report for the full breakdown.` + (spark ? "<br>" + spark : ""));
+          lines.push(`<b>Your exposure ${score}/100</b> (higher is worse) — ${sig.hot} open critical/high finding${sig.hot === 1 ? "" : "s"}${extra}. Indicative, not an audit${isLocked("scene:reports") ? "" : "; the board report has the full breakdown"}.` + (spark ? "<br>" + spark : ""));
         }
         if (sig.sim) lines.push(`${sig.sim.toLocaleString()} simulated/sample entities (CRUCIBLE, demos) are excluded from every metric.`);
-      }
-      const parts = [], cn = [];
-      if (sig.cveHot != null && sig.cveTotal != null) { parts.push({ w: 0.6, v: Math.min(1, sig.cveTotal ? sig.cveHot / sig.cveTotal : 0) }); cn.push(`${sig.cveHot} of the ${sig.cveTotal} newest CVEs are critical/high`); }
-      if (sig.kevTotal != null) { parts.push({ w: 0.4, v: Math.min(1, sig.kevTotal / 1400) }); cn.push(`${sig.kevTotal.toLocaleString()} on the CISA KEV catalog`); }
-      if (parts.length) {
-        const wsum = parts.reduce((n, p) => n + p.w, 0);
-        const c = Math.round((parts.reduce((n, p) => n + p.w * p.v, 0) / wsum) * 100);
-        const ck = el.querySelector('[data-k="climate"] .kn'); if (ck) ck.textContent = String(c);
-        lines.push(`<b>Threat climate ${c}/100</b> — global, the same for everyone: ${cn.map(esc).join(" &middot; ")}.`);
       }
       if (note && lines.length) { note.hidden = false; note.innerHTML = lines.join("<br>"); }
     }
     // async: real graph entities (simulated/sample excluded) + open high-severity findings
-    Promise.all([import("/js/security-graph.js"), import("/js/core/posture.js")]).then(([m, P]) => {
+    const kpiRow = () => { const r = el.querySelector("#dkKpis"); if (r) r.hidden = ![...r.children].some((c) => !c.hidden); };
+    Promise.all([import("/js/security-graph.js"), import("/js/core/posture.js"), fillGlance(el)]).then(([m, P, doms]) => {
       const all = m.exportAll ? (m.exportAll().entities || []) : [];
       const real = P.realEntities(all);
-      const kn = el.querySelector('[data-k="graph"] .kn'); if (kn) kn.textContent = real.length.toLocaleString();
       sig.real = real.length; sig.sim = all.length - real.length; sig.entities = real;
       sig.hot = real.filter((e) => /^(critical|high)$/i.test(e.severity || "") && !/^(resolved|closed)$/i.test(e.status || "")).length;
       const hk = el.querySelector('[data-k="hot"] .kn'); if (hk) hk.textContent = real.length ? sig.hot.toLocaleString() : "—";
       // Nothing real to score yet: one get-started card replaces the two empty posture tiles.
-      const st = el.querySelector("#dkStart"); if (st) { st.hidden = !!real.length || !!el.querySelector("#dkFirstRun"); el.querySelectorAll('[data-k="exposure"],[data-k="hot"]').forEach((k) => { k.hidden = !real.length; }); }
+      const st = el.querySelector("#dkStart"); if (st) { st.hidden = !!real.length || !!el.querySelector("#dkFirstRun") || doms.length > 0; el.querySelectorAll('[data-k="exposure"],[data-k="hot"]').forEach((k) => { k.hidden = !real.length; }); }
+      kpiRow();
       recomputeExposure();
-    }).catch(() => { const kn = el.querySelector('[data-k="graph"] .kn'); if (kn) kn.textContent = "0"; sig.real = 0; recomputeExposure(); });
+    }).catch(() => { sig.real = 0; kpiRow(); recomputeExposure(); });
     fillSince(el);
     import("/js/deck/digest-client.js").then((m) => m.syncDigestIfOn()).catch(() => {});
     // async: CISA KEV catalog size
-    fetchKev().then((k) => {
-      const kn = el.querySelector('[data-k="kev"] .kn'); if (kn) kn.textContent = (k.total || 0).toLocaleString();
-      sig.kevTotal = k.total || 0; recomputeExposure();
-    }).catch(() => { const kn = el.querySelector('[data-k="kev"] .kn'); if (kn) kn.textContent = "—"; });
+    const world = { cve: null, kev: null };
+    const paintWorld = () => {
+      const w = el.querySelector("#dkOvWorld"); if (!w) return;
+      const bits = [];
+      if (world.cve != null) bits.push(`<b>${world.cve.toLocaleString()}</b> new vulnerabilities published in the last 7 days`);
+      if (world.kev != null) bits.push(`<b>${world.kev.toLocaleString()}</b> on CISA's list of vulnerabilities attackers are using`);
+      w.innerHTML = bits.length ? `<p>${bits.join("; ")}. The same for everyone: it is not about your systems.</p>` : "";
+    };
+    fetchKev().then((k) => { world.kev = k.total || 0; paintWorld(); }).catch(() => {});
     // async: live threat level + CVE KPI
     fetchIntel().then((d) => {
       setHealth(true, "Threat feed live");
       sysSet("feed", "", "Live");
-      const kn = el.querySelector('[data-k="cve"] .kn'); if (kn) kn.textContent = (d.total || 0).toLocaleString();
+      world.cve = d.total || 0; paintWorld();
       const c = d.counts || {}, order = ["CRITICAL", "HIGH", "MEDIUM", "LOW"].concat(c.NONE ? ["NONE"] : []);
       const sum = order.reduce((n, k) => n + (k === "NONE" ? 0 : c[k] || 0), 0) || 1; // the share of SCORED CVEs; unscored ones are not "low"
       const hot = (c.CRITICAL || 0) + (c.HIGH || 0);
-      sig.cveHot = hot; sig.cveTotal = (d.cves || []).length; recomputeExposure();
       const box = el.querySelector("#dkOvThreat"); if (!box) return;
       const bar = order.map((k) => `<span style="width:${(c[k] || 0) / (sum + (c.NONE || 0)) * 100}%;--bg:${SEV[k].color}"></span>`).join("");
       const leg = order.map((k) => `<span><i style="--bg:${SEV[k].color}"></i>${SEV[k].label} ${c[k] || 0}</span>`).join("");
@@ -3511,7 +3549,6 @@ export function renderDeck(host, opts) {
       setHealth(false, "Threat feed delayed");
       sysSet("feed", "warn", "Delayed");
       const box = el.querySelector("#dkOvThreat"); if (box) box.innerHTML = `<div class="dk-errbox">Couldn't reach the live CVE feed (NVD rate-limits keyless requests to ~5 / 30s). It refreshes automatically — try again shortly.</div>`;
-      const kn = el.querySelector('[data-k="cve"] .kn'); if (kn) kn.textContent = "—";
     });
   }
   // update one System-status row (feed/graph/int/ai) by state class + value
@@ -4251,15 +4288,26 @@ export function renderDeck(host, opts) {
     Promise.allSettled([new Promise((r) => withGraph(r)), fetchIntel(), fetchKev()]).then(([g, iv, kv]) => {
       if (!box.isConnected) return;
       const m = g.value;
+      const real = m && m.listEntities ? findings.collectFindings(m.listEntities(), { includeSim: false }) : [];
+      // Setup suggestions (connect an intel source or AI model) are not risks: the Integrations
+      // panel offers them, this list is only what to fix.
       const acts = findings.topActions({
-        findings: m && m.listEntities ? findings.collectFindings(m.listEntities(), { includeSim: false }) : [],
+        findings: real, minor: true,
         cves: iv.status === "fulfilled" ? iv.value.cves : [],
         kev: kv.status === "fulfilled" ? kv.value.set : new Set(),
         connected: new Set(INTEGRATIONS.filter((x) => conns[x.id] && conns[x.id].connected).map((x) => x.id)),
         integrations: INTEGRATIONS,
         kevOnly: true,
-      }).filter((a) => a.kind !== "start");
-      const go1 = (a) => a.kind === "finding" ? `<button class="dk-tibtn" data-scene="findings">Triage</button>`
+      }).filter((a) => a.kind !== "start" && a.kind !== "connect");
+      // a domain-check finding opens that domain's check, with the fix written out; other
+      // findings go to the Findings queue when the plan has it (no dead button when it does not)
+      const byId = new Map(real.map((r) => [r.id, r]));
+      const fixDom = (a) => { const r = byId.get(a.id), m = /\bissue on ([a-z0-9.-]+)$/i.exec(a.title || ""); return r && (r.tags || []).includes("domaincheck") && m ? m[1] : ""; };
+      for (const a of acts) {
+        const r = byId.get(a.id); if (!r || !fixDom(a)) continue;
+        a.detail = (r.tags || []).includes("warn") ? "A warning from your domain check" : "A failing check on your domain";
+      }
+      const go1 = (a) => a.kind === "finding" ? (fixDom(a) ? `<button class="dk-tibtn" data-fixdom="${esc(fixDom(a))}">See fix</button>` : isLocked("scene:findings") ? "" : `<button class="dk-tibtn" data-scene="findings">Triage</button>`)
         : a.kind === "cve" ? `<button class="dk-tibtn" data-scene="threat">Review</button>`
         : a.kind === "connect" ? `<button class="dk-tibtn" data-scene="con">Connect</button>`
         : `<form class="dk-actform"><input placeholder="yourdomain.com" aria-label="Domain to map" autocomplete="off" spellcheck="false"><button class="dk-tibtn on" type="submit">Map surface</button><button class="dk-tibtn" type="button" data-tool="codescan">Scan code</button></form>`;
@@ -4267,7 +4315,9 @@ export function renderDeck(host, opts) {
       const SRC = { finding: "Your findings", cve: "Global feed", connect: "Setup" };
       box.innerHTML = (acts.length
         ? `<div class="dk-tscroll"><table class="dk-natbl"><thead><tr><th>Severity</th><th>Item</th><th>Source</th><th><span class="dk-sr-only">Action</span></th></tr></thead><tbody>${acts.map((a) => `<tr><td class="sv"><span class="dk-sev" style="--c:${SEV_C[a.sev] || "#8a93a6"}"><i></i>${esc(a.sev.charAt(0).toUpperCase() + a.sev.slice(1))}</span></td><td class="it"><b>${esc(a.title)}</b><span>${esc(a.detail)}</span></td><td class="so">${esc(SRC[a.kind] || "")}</td><td class="ac">${go1(a)}</td></tr>`).join("")}</tbody></table></div>`
-        : `<div class="dk-nempty">Nothing urgent: no open critical or high findings and no known-exploited CVEs in this week's feed.</div>`) + feedNote;
+        : real.length ? `<div class="dk-nempty">Nothing urgent: no open findings to fix and no known-exploited CVEs in this week's feed.</div>`
+          : `<div class="dk-nempty">Nothing to fix yet. Check a domain or scan your code, and anything that needs fixing shows up here, most urgent first.</div>`) + feedNote;
+      box.querySelectorAll("[data-fixdom]").forEach((b) => b.onclick = () => checkOnHome(b.dataset.fixdom));
       const f = box.querySelector(".dk-actform");
       if (f) {
         f.onsubmit = (e) => { e.preventDefault(); const d = f.querySelector("input").value.trim(); if (!d) return toast("Enter a domain you own"); go("surface"); renderSurface(d); };

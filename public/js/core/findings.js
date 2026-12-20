@@ -61,13 +61,16 @@ export function toCSV(rows, cols = ["severity", "name", "type", "status", "sourc
 
 // Ranked "do this next" list. Inputs are all real: graph entities, the live CVE page
 // with its KEV set, and which integrations are connected. Highest score first.
-//   { findings, cves:[{id,cvss,severity,title}], kev:Set, connected:Set, integrations:[{id,kind,name}] }
+//   { findings, cves:[{id,cvss,severity,title}], kev:Set, connected:Set, integrations:[{id,kind,name}], minor?, kevOnly? }
 export function topActions(inp, limit = 6) {
   const out = [];
   const open = (inp.findings || []).filter((r) => !r.sim && isOpen(r));
   for (const r of open) {
     if (r.severity === "critical") out.push({ score: 100, kind: "finding", sev: "critical", id: r.id, title: r.name, detail: "Open critical finding from " + r.source });
     else if (r.severity === "high") out.push({ score: 80, kind: "finding", sev: "high", id: r.id, title: r.name, detail: "Open high finding from " + r.source });
+    // opt-in (the Deck home): medium and low findings fill the list after everything more urgent
+    else if (inp.minor && r.severity === "medium") out.push({ score: 45, kind: "finding", sev: "medium", id: r.id, title: r.name, detail: "Open medium finding from " + r.source });
+    else if (inp.minor && r.severity === "low") out.push({ score: 20, kind: "finding", sev: "low", id: r.id, title: r.name, detail: "Open low finding from " + r.source });
   }
   const kev = inp.kev || new Set();
   for (const c of inp.cves || []) {
@@ -76,7 +79,7 @@ export function topActions(inp, limit = 6) {
   }
   const conn = inp.connected || new Set(), ints = inp.integrations || [];
   const has = (kind) => ints.some((i) => i.kind === kind && conn.has(i.id));
-  if (ints.length && !has("sec")) out.push({ score: 40, kind: "connect", sev: "medium", id: "intel", title: "Connect a threat-intelligence source", detail: "Without one, indicators cannot be enriched and your exposure score counts the gap." });
+  if (ints.length && !has("sec")) out.push({ score: 40, kind: "connect", sev: "medium", id: "intel", title: "Connect a threat-intelligence source", detail: "Without one, indicators such as IPs, domains and file hashes cannot be enriched." });
   if (ints.length && !has("ai")) out.push({ score: 30, kind: "connect", sev: "low", id: "ai", title: "Connect an AI model", detail: "Optional: the free Darknode AI works now; your own model adds capacity." });
   if (!open.length && !(inp.findings || []).some((r) => !r.sim)) out.push({ score: 50, kind: "start", sev: "medium", id: "scan", title: "Measure your exposure", detail: "No real findings yet. Scan a codebase or map your attack surface to get a baseline." });
   return out.sort((a, b) => b.score - a.score).slice(0, limit);

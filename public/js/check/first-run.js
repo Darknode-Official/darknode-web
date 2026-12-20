@@ -148,7 +148,7 @@ async function save(res, seq) {
   const findings = domainCheckFindings(res);
   const failing = res.checks.filter((c) => c.status === "fail").length;
   // a run in the Personal history: "Run your first scan" reads it, and My domain lists it
-  try { recordRun("personal", { tool: "domain", target: res.domain, summary: "Grade " + res.grade + " (" + failing + " failing)", level: runLevel(res), score: res.score, grade: res.grade }); } catch (_) {}
+  try { recordRun("personal", { tool: "domain", target: res.domain, summary: "Grade " + res.grade + " (" + failing + " failing)", level: runLevel(res), score: res.score, grade: res.grade, fail: failing, warn: (res.counts && res.counts.warn) || 0 }); } catch (_) {}
   let out = null;
   try {
     const sink = await import("/js/core/sink.js");
