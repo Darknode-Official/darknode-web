@@ -35,6 +35,7 @@ export const SPACES = {
     tabs: [
       { id: "home", label: "Home" },
       { id: "domain", label: "My domain", mod: "domain", mode: "single", c: "#2552c6", desc: "Grade your website and email setup: HTTPS, headers, SPF, DKIM, DMARC." },
+      { id: "suppliers", label: "Suppliers", mod: "domain", mode: "suppliers", c: "#0f766e", desc: "Grade your suppliers' domains and see which ones a fake invoice could be sent from." },
       { id: "phish", label: "Link & email check", mod: "phish", mode: "single", c: "#d9480f", desc: "Paste a link or an email you got. Get a plain verdict and the reasons." },
       { id: "secrets", label: "Code secrets", mod: "secrets", mode: "single", c: "#b00020", desc: "Find keys and passwords in your project before you push it." },
       { id: "data", label: "Safe to share?", mod: "data", mode: "single", c: "#7c3aed", desc: "Check text for personal data and credentials; get a redacted copy." },
@@ -59,7 +60,7 @@ export const SPACES = {
   },
 };
 // tab id -> run.tool recorded by the tool modules
-const RUN_TOOL = { domain: "domain", portfolio: "portfolio", certs: "certs", phish: "phish", secrets: "secrets", data: "data" };
+const RUN_TOOL = { domain: "domain", suppliers: "suppliers", portfolio: "portfolio", certs: "certs", phish: "phish", secrets: "secrets", data: "data" };
 const LVL_C = { good: "#2f9e56", warn: "#b58100", bad: "#b00020" };
 
 function homeHTML(id, S) {
@@ -131,7 +132,7 @@ async function openTab(st, { tab, target }) {
   }
 }
 
-// Mount (once) or refresh a space into `el`. ctx: { confirm(msg) -> Promise<bool>, onTab(tab) }.
+// Mount (once) or refresh a space into `el`. ctx: { confirm(msg) -> Promise<bool>, onTab(tab), tier }.
 export function mountSpace(el, id, ctx = {}) {
   const S = SPACES[id]; if (!S) return;
   injectStyle();
@@ -162,7 +163,7 @@ export function mountSpace(el, id, ctx = {}) {
       if (st.mounted.has(t.id)) return;
       st.mounted.add(t.id);
       pane.innerHTML = `<div class="ns-card"><span class="ns-spin"></span>Loading...</div>`;
-      try { st.api[t.id] = (await TOOLS[t.mod]()).mount(pane, { space: id, mode: t.mode }) || {}; }
+      try { st.api[t.id] = (await TOOLS[t.mod]()).mount(pane, { space: id, mode: t.mode, tier: ctx.tier }) || {}; }
       catch (e) { st.mounted.delete(t.id); pane.innerHTML = `<div class="ns-card"><b>This tool failed to load.</b><p class="ns-help">${esc((e && e.message) || e)}</p></div>`; }
     };
     st.show = show;

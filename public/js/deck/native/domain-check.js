@@ -9,6 +9,7 @@ import { cleanDomain, validDomain } from "/js/dataprotect/posture-collect.js?v=2
 import { attachSinkButton } from "/js/core/sink.js";
 import { esc, toast, GRADE_C, recordRun, readList, writeList, pool, download } from "./ui.js";
 import { parseDomains } from "/js/dataprotect/tls-engine.js?v=20261029e";
+import { supplierCap, spoofState, SPOOF, supplierCsv, rankSuppliers } from "../supplier-check.js?v=1";
 
 const ST = { pass: ["#2f9e56", "Pass"], warn: ["#b58100", "Warn"], fail: ["#b00020", "Fail"], info: ["#2f7d9e", "Info"], na: ["#8a93a6", "N/A"] };
 const level = (res) => (res.grade === "A" || res.grade === "B" ? "good" : res.grade === "C" || res.score == null ? "warn" : "bad"); // N/A (nothing assessable) is not a D or F
@@ -34,7 +35,7 @@ async function grade(domain) {
   return toReport(await runDomainCheck(domain));
 }
 
-function reportHTML(res, { personal }) {
+function reportHTML(res, { personal, supplier }) {
   const gc = GRADE_C[res.grade] || "#667085";
   const cats = res.categories.map((cat) => {
     const sc = cat.score == null ? "not assessed" : cat.score + " / 100";
@@ -56,21 +57,30 @@ function reportHTML(res, { personal }) {
         <div class="ns-row" data-act></div>
       </div>
     </div>
-    <h2 style="font-size:15px;margin:16px 0 0">${personal ? "What to fix first" : "Priority remediation"}</h2>${fixes}
+    ${supplier ? spoofLine(res) : ""}<h2 style="font-size:15px;margin:16px 0 0">${personal ? "What to fix first" : supplier ? "What to ask them to fix" : "Priority remediation"}</h2>${fixes}
     <div class="ns-note">Reads only publicly observable signals (HTTP headers, DNS, certificate transparency, security.txt). An external indicator, not a penetration test or audit.</div>
   </div>${cats}`;
 }
 
-function wireReport(box, res) {
+function wireReport(box, res, { sink = true } = {}) {
   const act = box.querySelector("[data-act]");
   const j = document.createElement("button"); j.className = "ns-btn ghost sm"; j.textContent = "Export JSON";
   j.onclick = () => download("domain-check-" + res.domain + ".json", JSON.stringify(res.raw, null, 2));
   act.appendChild(j);
+  if (!sink) return; // a supplier's problems are theirs to fix, not findings in your workspace
   // same source and finding ids as the home's check, so a re-check merges instead of duplicating
   attachSinkButton(act, () => ({ findings: domainCheckFindings(res.raw), held: domainCheckHeld(res.raw) }), "domaincheck", { dataset: "domaincheck " + res.domain });
 }
 
-export function mount(el, { space, mode }) {
+const SPOOF_C = { blocked: "#2f9e56", weak: "#b58100", open: "#b00020", unknown: "#8a93a6" };
+const spoofPill = (raw) => { const k = spoofState(raw); return `<span class="ns-pill" style="background:${SPOOF_C[k]}" title="${esc(SPOOF[k].note)}">${esc(SPOOF[k].label)}</span>`; };
+function spoofLine(res) {
+  const k = spoofState(res.raw);
+  return `<p style="margin:14px 0 0"><b>Forged mail from ${esc(res.domain)}:</b> ${spoofPill(res.raw)} ${esc(SPOOF[k].note)}${k === "blocked" ? "" : " Confirm any change of bank details with this supplier by phone, on a number you already have."}</p>`;
+}
+
+export function mount(el, { space, mode, tier }) {
+  if (mode === "suppliers") return mountSuppliers(el, space, tier);
   const personal = mode !== "portfolio";
   if (personal) {
     el.innerHTML = `
@@ -150,4 +160,57 @@ export function mount(el, { space, mode }) {
       : [r.domain, "", "", "", "", "unreachable"].map(q).join(",")));
     download("domain-portfolio.csv", lines.join("\n"), "text/csv");
   };
+}
+
+// Suppliers (Personal space): the same grade for the domains of companies you pay or share
+// data with, led by whether mail from them can be forged. Up to supplierCap(tier) per run.
+// Kept apart from your own domains: recorded as one "suppliers" run, never as "domain" runs,
+// and their problems are not saved as your findings.
+function mountSuppliers(el, space, tier) {
+  const cap = supplierCap(tier), free = cap < 25;
+  el.innerHTML = `
+    <div class="ns-card"><h2>Supplier check<span class="r" id="nsSpCount"></span></h2>
+      <p class="ns-sub">Grade the domains of the companies you pay or share data with. Fake invoices and changed bank details usually arrive as mail that only looks like it comes from a supplier, so each one shows whether its domain blocks forged mail.</p>
+      <textarea class="ns-ta" id="nsSpIn" aria-label="Supplier domains to check" style="min-height:96px" placeholder="One supplier domain per line" spellcheck="false"></textarea>
+      <div class="ns-row"><button class="ns-btn" id="nsSpGo">Check suppliers</button><button class="ns-btn ghost" id="nsSpCsv" disabled>Export CSV</button><button class="ns-btn ghost" id="nsSpLoad" hidden></button><span class="ns-help" id="nsSpSt" style="margin:0"></span></div>
+      <p class="ns-help">${free ? "The Free plan checks up to " + cap + " suppliers per run." : "Up to " + cap + " suppliers per run."} Only public signals are read; nothing is sent to the supplier.</p></div>
+    <div id="nsSpOut"></div><div id="nsSpDet"></div>`;
+  const $ = (id) => el.querySelector("#" + id);
+  const ta = $("nsSpIn"), go = $("nsSpGo"), csv = $("nsSpCsv"), st = $("nsSpSt"), out = $("nsSpOut"), det = $("nsSpDet"), load = $("nsSpLoad");
+  const cnt = () => { const n = parseDomains(ta.value).length; $("nsSpCount").textContent = n ? n + " domain" + (n === 1 ? "" : "s") : ""; };
+  const loadPaint = () => { const n = readList(space, "suppliers").length; load.hidden = !n || !!ta.value.trim(); load.textContent = "Load saved list (" + n + ")"; };
+  ta.oninput = () => { cnt(); loadPaint(); }; cnt(); loadPaint();
+  load.onclick = () => { ta.value = readList(space, "suppliers").join("\n"); cnt(); loadPaint(); };
+  let results = [];
+  const table = () => {
+    out.innerHTML = `<div class="ns-card"><h2>Suppliers<span class="r">forgeable mail first</span></h2><div class="ns-scroll"><table class="ns-tbl">
+      <thead><tr><th>Grade</th><th>Supplier</th><th>Forged mail</th><th>Score</th><th>Failing</th><th>Top issue</th><th></th></tr></thead><tbody>
+      ${rankSuppliers(results).map((r) => r.res ? `<tr><td><span class="ns-grade" style="background:${GRADE_C[r.res.grade] || "#667085"}">${esc(r.res.grade)}</span></td><td><b>${esc(r.domain)}</b></td><td>${spoofPill(r.res.raw)}</td><td>${r.res.score ?? "n/a"}</td><td style="color:#b00020;font-weight:700">${r.res.counts.fail}</td><td>${esc(r.res.topActions[0] ? r.res.topActions[0].name : "None")}</td><td><button class="ns-btn ghost sm" data-d="${esc(r.domain)}">Details</button></td></tr>`
+        : `<tr><td><span class="ns-grade" style="background:#8a93a6">?</span></td><td><b>${esc(r.domain)}</b></td><td colspan="5" style="color:var(--ns-mut)">${r.pending ? '<span class="ns-spin"></span>Checking...' : esc(r.why || "Unreachable over HTTP and HTTPS")}</td></tr>`).join("")}
+      </tbody></table></div></div>`;
+    out.querySelectorAll("[data-d]").forEach((b) => b.onclick = () => {
+      const r = results.find((x) => x && x.domain === b.dataset.d); if (!r || !r.res) return;
+      det.innerHTML = reportHTML(r.res, { personal: false, supplier: true }); wireReport(det, r.res, { sink: false }); det.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  };
+  go.onclick = async () => {
+    if (go.disabled) return;
+    const all = [...new Set(parseDomains(ta.value).map(cleanDomain).filter(validDomain))], list = all.slice(0, cap);
+    if (!list.length) { toast("Add at least one supplier domain"); return; }
+    const over = all.length - list.length;
+    const skipped = over ? "Checking the first " + cap + "; " + over + " more " + (over === 1 ? "is" : "are") + " over the limit" + (free ? " (request an upgrade under Plans to check more)" : "") + ". " : "";
+    const junk = [...new Set(ta.value.split(/[\n,;]+/).map((t) => t.trim()).filter((t) => t && !parseDomains(t).map(cleanDomain).some(validDomain)))];
+    const skippedAll = skipped + (junk.length ? "Skipped " + junk.length + " that " + (junk.length === 1 ? "is" : "are") + " not a domain name: " + junk.slice(0, 5).join(", ") + (junk.length > 5 ? ", ..." : "") + ". " : "");
+    writeList(space, "suppliers", all); det.innerHTML = "";
+    go.disabled = true; csv.disabled = true;
+    results = list.map((domain) => ({ domain, pending: true })); table();
+    let done = 0;
+    await pool(list, 3, (d) => grade(d), (res, i) => {
+      results[i] = res && !res.error ? { domain: list[i], res } : { domain: list[i], res: null, why: res && res.error }; done++; st.textContent = skippedAll + done + " / " + list.length + " checked"; table();
+    });
+    go.disabled = false; csv.disabled = false;
+    const graded = results.filter((r) => r.res), forge = graded.filter((r) => spoofState(r.res.raw) === "open").length, bad = graded.filter((r) => level(r.res) === "bad").length;
+    recordRun(space, { tool: "suppliers", target: list.length + " supplier" + (list.length === 1 ? "" : "s"), summary: (graded.length ? forge + " can be forged in mail, " + bad + " graded D or F" : "No supplier reachable"), level: forge || bad ? "bad" : graded.length === list.length && graded.every((r) => level(r.res) === "good") ? "good" : "warn", counts: { suppliers: list.length, forge, bad } });
+  };
+  csv.onclick = () => download("supplier-check.csv", supplierCsv(results), "text/csv");
 }
