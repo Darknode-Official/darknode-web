@@ -163,7 +163,7 @@ const SIDE_DESC = {
   cyberbriefing: "Your daily cybersecurity news briefing.",
   emailheader: "Analyze email headers (SPF/DKIM/DMARC) to trace origin.",
   fedcompliance: "NIST, FedRAMP and FISMA compliance checklists.",
-  dossier: "One-shot recon dossier: subdomains, DNS, certs, ASN and WHOIS in one exportable report.",
+  dossier: "One report on a domain you own: subdomains, DNS, certificates, network and registration, exportable.",
   sigma: "Build, validate and export Sigma detection rules with ATT&CK mapping.",
   iocenrich: "Extract, defang, classify, score and enrich indicators of compromise, then export.",
   cvsscalc: "Interactive CVSS 3.1 base-score calculator with live vector string and severity rating.",
@@ -253,10 +253,7 @@ const SIDE_DESC = {
 };
 const GROUP_DESC = {
   "Mission Control": "Flagship, real-time operations tools — the big dashboards.",
-  "Offensive Security": "Red-team / attack-side tools for authorized testing.",
   "Security Labs": "Hands-on practice labs.",
-  "Reconnaissance": "Discover and map a target before testing.",
-  "OSINT": "Open-source intelligence — dig up public info on a target.",
   "Forensics": "Investigate files, memory and evidence after the fact.",
   "Threat Analysis": "Analyze suspicious files and messages.",
   "Blue Team": "Defensive security — protect and detect.",
