@@ -1468,6 +1468,23 @@ textarea.dk-kitio{min-height:120px}
 .dk[data-ui=deck] .dk-onbd-steps>.dk-su-sub{flex-basis:100%}
 .dk-glance h2 .dk-glacts{margin-left:auto;display:inline-flex;gap:14px;flex-wrap:wrap;justify-content:flex-end}
 .dk-glance h2 .dk-glacts .mo{margin-left:0}
+.dk-rd-sum{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px;font-size:12.5px;color:#38435c}
+.dk-rd-sum b{font-weight:700}
+.dk-rd-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.dk-rd-row{display:grid;grid-template-columns:118px minmax(0,1fr);gap:4px 14px;padding:12px 0;border-top:1px solid rgba(23,33,56,.1)}
+.dk-rd-row:first-child{border-top:0}
+.dk-rd-st{align-self:start;justify-self:start;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.dk-rd-st.gap{color:#9b1c1c;background:rgba(220,38,38,.12)}
+.dk-rd-st.checked{color:#11683a;background:rgba(18,168,95,.13)}
+.dk-rd-st.none{color:#5b6577;background:rgba(23,33,56,.07)}
+.dk-rd-row .nm{font-size:14px;font-weight:700;color:#1f2838;min-width:0;overflow-wrap:anywhere}
+.dk-rd-row .nm small{font-weight:500;color:#6b7589;font-size:12px;margin-left:6px}
+.dk-rd-row .ask,.dk-rd-row .ev{grid-column:2;font-size:12.5px;color:#56617a;line-height:1.5;min-width:0;overflow-wrap:anywhere}
+.dk-rd-row .ev{color:#38435c}
+.dk-rd-row .ev ul{margin:4px 0 0;padding-left:18px}
+.dk-rd-row .acts{grid-column:2;display:flex;gap:4px 14px;flex-wrap:wrap}
+.dk-rd-row .acts .go{appearance:none;border:0;background:none;cursor:pointer;font:inherit;font-size:12px;font-weight:600;color:#2552c6;padding:2px 0}
+@media (max-width:560px){.dk-rd-row{grid-template-columns:minmax(0,1fr)}.dk-rd-row .ask,.dk-rd-row .ev,.dk-rd-row .acts{grid-column:1}}
 .dk-look .lk-lede{font-size:12.5px;color:#6b7589;line-height:1.55;margin:0 0 10px}
 .dk-look .lk-res{font-size:14px;font-weight:600;color:#1f2838;margin:0 0 4px;line-height:1.45}
 .dk-look .lk-meta,.dk-look .lk-run{font-size:12px;color:#6b7589}
@@ -1906,7 +1923,7 @@ export function renderDeck(host, opts) {
   // Sidebar definition (groups of [kind, id, label, icon]; kind = "scene" | "tool"). Declared here,
   // before the catalog is consumed, so tools that exist only in the Deck can be merged into it.
   const NAV_DEF = [
-    { g: "", items: [["scene", "overview", "Overview", IC.home]] },
+    { g: "", items: [["scene", "overview", "Overview", IC.home], ["scene", "readiness", "Readiness", IC.scale]] },
     { id: "spaces", g: "Spaces", items: [["scene", "personal", "Personal", IC.shield], ["scene", "enterprise", "Organization", IC.brief]] },
     // Quick single-target checks every plan gets (real lookups; the Personal space runs a few
     // of them in one go). Nothing here is gated, so a Free sidebar is more than Overview.
@@ -2259,6 +2276,7 @@ export function renderDeck(host, opts) {
     <div class="dk-scene dk-inv dk-sect" id="dkSection" hidden></div>
 
     <div class="dk-scene dk-ov" id="dkActivity" hidden></div>
+    <div class="dk-scene dk-ov" id="dkReadiness" hidden></div>
 
     <div class="dk-scene dk-plans" id="dkPlans" hidden></div>
 
@@ -2421,6 +2439,7 @@ export function renderDeck(host, opts) {
     else if (scene === "audit") renderAudit();
     else if (scene === "section") renderSection();
     else if (scene === "activity") renderActivity();
+    else if (scene === "readiness") renderReadiness();
     else if (scene === "plans") renderPlans();
     else if (scene === "settings") renderSettings();
     else if (scene === "team") renderTeam();
@@ -2982,6 +3001,7 @@ export function renderDeck(host, opts) {
     { type: "action", label: "Go to Integrations", group: "Navigate", icon: IC.plug, run: () => go("con"), k: "scene:con" },
     { type: "action", label: "Go to Tool Library", group: "Navigate", icon: IC.grid, run: () => go("tools"), k: "scene:tools" },
     { type: "action", label: "Go to Toolkit", group: "Navigate", icon: IC.wrench, run: () => go("toolkit"), k: "scene:toolkit" },
+    { type: "action", label: "Go to Readiness", group: "Navigate", icon: IC.scale, run: () => go("readiness"), k: "scene:readiness", kw: "cyber essentials cis controls ig1 compliance readiness certification" },
     { type: "action", label: "Go to Activity", group: "Navigate", icon: IC.pulse, run: () => go("activity"), k: "scene:activity" },
     { type: "action", label: "Go to Assistant", group: "Navigate", icon: IC.spark, run: () => go("assistant"), k: "scene:assistant" },
     { type: "action", label: "Go to Team", group: "Navigate", icon: IC.nodes, run: () => go("team"), k: "scene:team" },
@@ -3324,6 +3344,7 @@ export function renderDeck(host, opts) {
     if (curScene === "overview") renderOverview();
     else if (curScene === "invest") renderInvest();
     else if (curScene === "activity") renderActivity();
+    else if (curScene === "readiness") renderReadiness();
     else if (curScene === "findings") withGraph(paintFindings);
     else if (curScene === "inventory") withGraph(repaintInventory);
     else if (curScene === "correlations") withGraph(repaintCorrelations);
@@ -5321,6 +5342,59 @@ export function renderDeck(host, opts) {
     });
   }
 
+  // Readiness (deck/readiness.js): the workspace's real findings and checks against the five
+  // Cyber Essentials controls and the CIS Controls v8.1 IG1 controls. Mapping only, never "met".
+  const RD_SPACE = { domain: "Check your domain", data: "Safe to share?", suppliers: "Supplier check" };
+  let rdTab = "ce";
+  function renderReadiness(){
+    const el = sceneEls.readiness;
+    Promise.all([import("/js/deck/readiness.js?v=1"), import("/js/deck/native/ui.js").catch(() => null)]).then(([R, ui]) => withGraph((m) => {
+      if (curScene !== "readiness") return;
+      const ents = m && m.listEntities ? m.listEntities() : [];
+      const byId = new Map(ents.map((e) => [e.id, e]));
+      const rows = findings.collectFindings(ents, { includeSim: false }).map((r) => ({ ...r, data: (byId.get(r.id) || {}).data || {} }));
+      // checks that leave no finding when all is well: the domain grade and the supplier check
+      const spaces = ["personal"].concat(isLocked("scene:enterprise") ? [] : ["enterprise"]);
+      const runs = ui && ui.readRuns ? spaces.flatMap((sp) => ui.readRuns(sp)) : [];
+      const doms = [...new Set(runs.filter((r) => r && r.tool === "domain" && r.target).map((r) => r.target))];
+      const sup = runs.find((r) => r && r.tool === "suppliers");
+      const checks = [];
+      if (doms.length) checks.push({ cis: ["4", "9"], ce: ["secure"], label: "Domain check" });
+      if (sup) checks.push({ cis: ["15"], label: "Supplier check" });
+      const res = R.readiness({ findings: rows, checks });
+      const ST = { gap: "Gap found", checked: "Checked", none: "Not checked" };
+      const link = ([kind, id]) => {
+        if (kind === "space") return `<button type="button" class="go" data-rd-space="${esc(id)}">${esc(RD_SPACE[id] || id)} →</button>`;
+        if (isLocked(kind + ":" + id) || !navName[kind + ":" + id]) return "";
+        return kind === "tool" ? `<button type="button" class="go" data-rd-tool="${esc(id)}">${esc(navName["tool:" + id])} →</button>` : `<button type="button" class="go" data-scene="${esc(id)}">${esc(navName["scene:" + id])} →</button>`;
+      };
+      const who = (r) => r.by.map((s) => navName["tool:" + s] || s).join(", "); // a tool id as its Deck name
+      const rowHtml = (r, name, sub, sugg) => {
+        let ev;
+        if (r.state === "gap") ev = `${r.open.length} open issue${r.open.length === 1 ? "" : "s"}${r.by.length ? " from " + esc(who(r)) : ""}:<ul>${r.open.slice(0, 3).map((f) => `<li>${esc(f.name)}${f.severity ? ` <small>(${esc(f.severity)})</small>` : ""}</li>`).join("")}</ul>${r.open.length > 3 ? `<div>and ${r.open.length - 3} more.</div>` : ""}`;
+        else if (r.state === "checked") ev = `Checked by ${esc(who(r))}, with nothing open.`;
+        else ev = "Nothing you have run in Darknode covers this yet.";
+        const acts = (sugg || []).map(link).filter(Boolean);
+        if (r.state === "gap") acts.unshift(isLocked("scene:findings") ? `<button type="button" class="go" data-scene="overview">See fixes on the home →</button>` : `<button type="button" class="go" data-scene="findings">Open findings →</button>`);
+        return `<li class="dk-rd-row"><span class="dk-rd-st ${r.state}">${ST[r.state]}</span><div class="nm">${esc(name)}${sub ? `<small>${esc(sub)}</small>` : ""}</div>${r.ask ? `<div class="ask">${esc(r.ask)}</div>` : ""}<div class="ev">${ev}</div>${acts.length ? `<div class="acts">${acts.join("")}</div>` : ""}</li>`;
+      };
+      const list = rdTab === "ce" ? res.ce : res.cis, t = R.tally(list);
+      const body = rdTab === "ce"
+        ? res.ce.map((r) => rowHtml(r, r.name, "", R.SUGGEST.ce[r.id])).join("")
+        : res.cis.map((r) => rowHtml(r, "Control " + r.n + ": " + r.name, r.ig1 + " IG1 safeguard" + (r.ig1 === 1 ? "" : "s"), R.SUGGEST.cis[r.n])).join("");
+      el.innerHTML = `
+        <div class="dk-ovhead"><div><h1>Readiness</h1><p>How your real checks and findings line up with the five Cyber Essentials technical controls and the CIS Controls v8.1 Implementation Group 1. A guide for preparing, not an assessment: nothing here is marked as met, only an accredited certification body can certify Cyber Essentials, and most controls cover devices and accounts Darknode sees only through the tools you run.</p></div></div>
+        <div class="dk-ovp">
+          <div class="dk-afbar" role="tablist"><button type="button" class="dk-afch${rdTab === "ce" ? " on" : ""}" role="tab" aria-selected="${rdTab === "ce"}" data-rd-tab="ce">Cyber Essentials</button><button type="button" class="dk-afch${rdTab === "cis" ? " on" : ""}" role="tab" aria-selected="${rdTab === "cis"}" data-rd-tab="cis">CIS Controls IG1</button></div>
+          <div class="dk-rd-sum"><span><b>${t.gap}</b> with a gap</span><span>&middot;</span><span><b>${t.checked}</b> checked</span><span>&middot;</span><span><b>${t.none}</b> not checked</span><span>of ${list.length} controls</span></div>
+          <ul class="dk-rd-list">${body}</ul>
+          <p class="dk-rd-sum" style="margin:12px 0 0;color:#6b7589">${rdTab === "ce" ? "Each issue is placed under a control from the CIS safeguards its tool lists, or from what the tool checks. Cyber Essentials is run by the UK's NCSC with IASME." : "IG1 is the CIS starting set: 56 safeguards across these 15 controls. Controls 13, 16 and 18 hold no IG1 safeguard."}</p>
+        </div>`;
+      el.querySelectorAll("[data-rd-tab]").forEach((b) => b.onclick = () => { rdTab = b.dataset.rdTab; renderReadiness(); });
+      el.querySelectorAll("[data-rd-tool]").forEach((b) => b.onclick = () => openTool(b.dataset.rdTool, navName["tool:" + b.dataset.rdTool]));
+      el.querySelectorAll("[data-rd-space]").forEach((b) => b.onclick = () => openSpaceTool("personal", b.dataset.rdSpace));
+    })).catch(() => { el.innerHTML = `<div class="dk-ovp">Readiness could not load. Reload the page and try again.</div>`; });
+  }
   function renderActivity(){
     const el = sceneEls.activity;
     const all = notifs.map((x) => ({ text: x.text, ts: x.ts, cat: activityCat(x.text) }));
