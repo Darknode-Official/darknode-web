@@ -223,6 +223,10 @@ html body.landing :is(.lt-card, .lt-step, .lt-surface) p {
   color: #475569;
 }
 
+/* Inside the Deck: one real screenshot */
+html body.landing .lt-shot { margin: 28px 0 0; }
+html body.landing .lt-shot img { display: block; width: 100%; height: auto; border: 1px solid #d9dee8; border-radius: 12px; background: #1c1c1c; }
+
 /* What it checks: 3 x 2 grid */
 html body.landing .lt-grid {
   display: grid;
