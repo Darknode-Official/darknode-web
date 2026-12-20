@@ -66,7 +66,7 @@ Every claim must be true of what ships. Check against the code, not memory:
 ## 5. Plans
 
 - Gating lives in `deck-ui.js` PLAN_GROUP / PLAN_ITEM; tiers in `public/js/core/entitlements.js`.
-- Tools above a plan are **hidden**, never badged or upsold. One owner-approved exception (2026-12-20): the home's "Your setup" checklist (`deck/setup-card.js`) lists the steps for services the user said they use even when the tool is above their plan, last, under "Included in a paid plan", with the plan named and a "See plans" link. The tools themselves stay hidden.
+- Tools above a plan are **hidden**, never badged or upsold. Two owner-approved exceptions. The first (2026-12-20): the home's "Your setup" checklist (`deck/setup-card.js`) lists the steps for services the user said they use even when the tool is above their plan, last, under "Included in a paid plan", with the plan named and a "See plans" link. The second (2026-12-20): the home's "Look-alike domains" panel (`deck/lookalike-preview.js`) shows every plan the count of registered look-alikes; below the Domains plan it names that plan instead of listing them. The tools themselves stay hidden.
 - Keep three descriptions matching the gating: landing pricing cards, landing FAQ "How do paid plans work?", docs FAQ "Which tools do I get on my plan?".
 - Firestore rules must keep `tier` unwritable by users (`firebase/firestore.rules`).
 

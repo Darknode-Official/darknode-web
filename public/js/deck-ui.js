@@ -1466,6 +1466,22 @@ textarea.dk-kitio{min-height:120px}
 .dk-su-paid .ck{border-style:dashed}
 .dk-su-sub{font-size:11.5px;font-weight:700;color:#6b7589;text-transform:none;margin:6px 0 -2px}
 .dk[data-ui=deck] .dk-onbd-steps>.dk-su-sub{flex-basis:100%}
+.dk-glance h2 .dk-glacts{margin-left:auto;display:inline-flex;gap:14px;flex-wrap:wrap;justify-content:flex-end}
+.dk-glance h2 .dk-glacts .mo{margin-left:0}
+.dk-look .lk-lede{font-size:12.5px;color:#6b7589;line-height:1.55;margin:0 0 10px}
+.dk-look .lk-res{font-size:14px;font-weight:600;color:#1f2838;margin:0 0 4px;line-height:1.45}
+.dk-look .lk-meta,.dk-look .lk-run{font-size:12px;color:#6b7589}
+.dk-look .lk-up{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:#38435c;line-height:1.5}
+.dk-look .lk-up>span:nth-child(2){flex:1 1 260px;min-width:0}
+.dk-look .lk-up .dk-su-plan{margin-left:0}
+.dk-look .lk-up .go{appearance:none;border:0;background:none;cursor:pointer;font:inherit;font-size:12px;font-weight:600;color:#2552c6;padding:4px 2px}
+.dk-look .lk-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.dk-look .lk-list li{display:flex;align-items:center;gap:8px;font-size:13px;min-width:0;overflow-wrap:anywhere}
+.dk-look .lk-list .t{font-size:11px;font-weight:600;color:#6b7589;border:1px solid rgba(23,33,56,.16);border-radius:999px;padding:1px 7px}
+.dk-look .lk-btns{margin-top:12px}
+.dk[data-ui=deck] .dk-look .lk-res{color:var(--dk-tx)}
+.dk[data-ui=deck] .dk-look .lk-up{color:var(--dk-tx2)}
+.dk[data-ui=deck] .dk-look .lk-list .t{border-color:var(--dk-line)}
 .dk-su-more{appearance:none;border:1px dashed rgba(23,33,56,.18);background:transparent;cursor:pointer;font:inherit;font-size:12px;font-weight:600;color:#2552c6;border-radius:9px;padding:8px}
 .dk[data-ui=deck] .dk-su-f input,.dk[data-ui=deck] .dk-su-chip{background:var(--dk-surf);border-color:var(--dk-line)}
 @media(max-width:520px){.dk-su-step{flex-wrap:wrap}.dk-su-step .m{flex:1 1 calc(100% - 40px)}.dk-su-step .go{margin-left:auto}.dk-su-plan{margin-left:30px}}
@@ -2086,6 +2102,14 @@ export function renderDeck(host, opts) {
     };
     if (setupMod) draw(setupMod);
     else import("/js/deck/setup-card.js?v=1").then(draw).catch(() => slot.remove());
+  }
+  // Settings > Workspace > Company setup: bring the card back (even after Dismiss) on its form
+  async function reopenSetup(){
+    try { localStorage.removeItem(acctKey(LS_SETUP_SKIP)); } catch (_) {}
+    writeOnb({ dismissed: false, setupSkipped: false });
+    try { const m = setupMod || await import("/js/deck/setup-card.js?v=1"); setupMod = m; m.startEdit(); } catch (_) {}
+    go("overview");
+    setTimeout(() => { const s = sceneEls.overview && sceneEls.overview.querySelector("#dkSetup"); if (s) s.scrollIntoView({ block: "start", behavior: "smooth" }); }, 80);
   }
   async function saveSetupAnswers({ company, domain, stack }){
     if (company && company !== (wsProfile.name || "")) saveWorkspace({ name: company }).catch(() => {});
@@ -3426,18 +3450,31 @@ export function renderDeck(host, opts) {
   // header. Resolves to the rows (newest run per domain, worst grade first) for the home.
   function fillGlance(el){
     const spaces = ["personal"].concat(isLocked("scene:enterprise") ? [] : ["enterprise"]);
-    return Promise.all([import("/js/deck/native/ui.js"), import("/js/deck/glance.js?v=1")]).then(([ui, G]) => {
+    return Promise.all([import("/js/deck/native/ui.js"), import("/js/deck/glance.js?v=1"), import("/js/deck/summary-print.js?v=1")]).then(([ui, G, SP]) => {
       const rows = G.domainRows(spaces.map((sp) => ({ space: sp, runs: ui.readRuns(sp) })));
       const box = el.querySelector("#dkGlance"); if (!box || !box.isConnected) return rows;
       const sub = el.querySelector("#dkOvSub");
       if (!rows.length) { box.hidden = true; if (sub) sub.textContent = el.querySelector("#dkSetup[data-mode=form]") && !el.querySelector("#dkFirstRun") ? "Tell us about your company to see what to check first." : "Check your domain to see your security grade and what to fix first."; return rows; }
       if (sub) sub.textContent = G.glanceStatus(rows);
       const tiles = rows.slice(0, 4).map((r) => `<button type="button" class="dk-gltile" data-sp="${esc(r.space)}" data-target="${esc(r.domain)}"><span class="g" style="--g:${ui.GRADE_C[r.grade] || "#667085"}">${esc(r.grade)}</span><span class="d"><b>${esc(r.domain)}</b><small>${esc(G.tileLine(r))}</small><small class="${r.stale ? "old" : ""}">Checked ${esc(timeAgo(r.at))}${r.stale ? ", check again" : ""}</small></span><span class="go">See fixes</span></button>`).join("");
-      box.innerHTML = `<h2>${IC.shield} Your security <span class="mo" role="button" tabindex="0" data-sp="personal">Check another domain</span></h2><div class="dk-gltiles">${tiles}</div>${rows.length > 4 ? `<div class="dk-glmore">${rows.length - 4} more domain${rows.length - 4 === 1 ? "" : "s"} in Personal.</div>` : ""}`;
+      box.innerHTML = `<h2>${IC.shield} Your security <span class="dk-glacts"><span class="mo" role="button" tabindex="0" data-print="1">Print summary</span><span class="mo" role="button" tabindex="0" data-sp="personal">Check another domain</span></span></h2><div class="dk-gltiles">${tiles}</div>${rows.length > 4 ? `<div class="dk-glmore">${rows.length - 4} more domain${rows.length - 4 === 1 ? "" : "s"} in Personal.</div>` : ""}`;
       box.hidden = false;
       box.querySelectorAll("[data-sp]").forEach((b) => b.onclick = () => checkOnHome(b.dataset.target));
+      const pr = box.querySelector("[data-print]"); if (pr) pr.onclick = () => printSummary(SP, rows);
       return rows;
     }).catch(() => []);
+  }
+  // One-page summary for every plan: the domain grades and the open findings with their fixes
+  // (deck/summary-print.js); the full board report stays in Reports.
+  function printSummary(SP, rows){
+    withGraph((m) => {
+      const ents = m && m.listEntities ? m.listEntities() : [];
+      const byId = new Map(ents.map((e) => [e.id, e]));
+      const open = findings.filterFindings(findings.collectFindings(ents, { includeSim: false }), { status: "open" });
+      const fixes = open.map((r) => ({ title: r.name, severity: r.severity, fix: ((byId.get(r.id) || {}).data || {}).recommendation || "" }));
+      const s = SP.summaryHtml({ org: wsProfile.name || "", date: reportMeta().date, rows, fixes });
+      printReport(s.title, s.html);
+    });
   }
   // The home's domain check (check/first-run.js, the same engine as the public /check page),
   // run again for `domain`, or opened empty to check another one.
@@ -3447,11 +3484,70 @@ export function renderDeck(host, opts) {
     const slot = sceneEls.overview.querySelector("#dkFirstRun");
     if (slot) { slot.scrollIntoView({ block: "start", behavior: "smooth" }); if (!domain) setTimeout(() => { const i = slot.querySelector("input"); if (i) i.focus({ preventScroll: true }); }, 60); }
   }
+  // Look-alike domains (deck/lookalike-preview.js): the closest variants of the main domain
+  // (the setup answer, else the newest checked domain) asked of public DNS, on request.
+  // Every plan sees the count; the names and the full Domains tool come with its plan
+  // (named here, an owner-approved exception to hiding tools above the plan).
+  const LS_LOOK = "dn_look_prev";
+  let lookRun = null; // { domain, done, total } while a check runs
+  function lookCache(){ try { const v = JSON.parse(localStorage.getItem(acctKey(LS_LOOK)) || "{}"); return v && typeof v === "object" ? v : {}; } catch (_) { return {}; } }
+  function lookDomain(){ return ((readSetup() || {}).domain) || checkedDomains()[0] || ""; }
+  let lookMod = null;
+  function fillLook(el){
+    const box = el && el.querySelector("#dkLook"); if (!box) return;
+    const domain = lookDomain();
+    if (!domain) { box.hidden = true; box.innerHTML = ""; return; }
+    const draw = (P) => {
+      lookMod = P;
+      if (!box.isConnected) return;
+      const r = lookCache()[domain], running = lookRun && lookRun.domain === domain;
+      const locked = isLocked("tool:domainguard"), plan = planLabel(needTier["tool:domainguard"]);
+      let body = "";
+      if (running) body = `<div class="lk-run" aria-live="polite">Checking ${lookRun.done} of ${lookRun.total || P.PREVIEW_N}…</div>`;
+      else if (r) {
+        body = `<p class="lk-res">${esc(P.previewLine(r))}</p><div class="lk-meta">Checked ${esc(timeAgo(r.at))}${r.errors ? `, ${r.errors} name${r.errors === 1 ? "" : "s"} could not be checked` : ""}</div>`;
+        if (r.registered && locked) body += `<div class="lk-up"><span class="dk-su-plan">${esc(plan)}</span><span>Domains, in ${esc(plan)}, names them, checks up to 2,000 variants with when each was registered, and shows what changed since the last run.</span><button type="button" class="go" data-lk="plans">See plans →</button></div>`;
+        else if (r.registered) body += `<ul class="lk-list">${(r.found || []).slice(0, 8).map((f) => `<li><b>${esc(f.domain)}</b>${f.mail ? '<span class="t">email</span>' : ""}${f.web ? '<span class="t">website</span>' : ""}</li>`).join("")}</ul>`;
+      }
+      box.innerHTML = `<h2>${IC.radar} Look-alike domains${!locked ? ` <span class="mo" role="button" tabindex="0" data-lk="tool">Open Domains</span>` : ""}</h2>
+        <p class="lk-lede">Criminals register names that look like yours, with a swapped letter or another ending, to send fake invoices and phishing. This asks public DNS about the ${P.PREVIEW_N} closest look-alikes of <b>${esc(domain)}</b>.</p>
+        ${body}
+        ${running ? "" : `<div class="lk-btns"><button type="button" class="dk-tibtn${r ? "" : " on"}" data-lk="run">${r ? "Check again" : "Check look-alikes"}</button></div>`}`;
+      box.hidden = false;
+      box.querySelectorAll("[data-lk]").forEach((b) => b.onclick = () => {
+        const a = b.dataset.lk;
+        if (a === "run") runLook(domain);
+        else if (a === "plans") go("plans");
+        else if (a === "tool") openTool("domainguard", secLabel.domainguard || "Domains");
+      });
+    };
+    if (lookMod) draw(lookMod);
+    else import("/js/deck/lookalike-preview.js?v=1").then(draw).catch(() => { box.hidden = true; });
+  }
+  async function runLook(domain){
+    if (lookRun) return;
+    lookRun = { domain, done: 0, total: 0 };
+    fillLook(sceneEls.overview);
+    try {
+      const [P, D] = await Promise.all([import("/js/deck/lookalike-preview.js?v=1"), import("/js/check/domain-check.js?v=1")]);
+      const r = await P.runPreview(domain, { query: D.dohJSON, onProgress: (d, t) => {
+        lookRun.done = d; lookRun.total = t;
+        const b = sceneEls.overview && sceneEls.overview.querySelector("#dkLook .lk-run"); if (b) b.textContent = `Checking ${d} of ${t}…`;
+      } });
+      r.at = Date.now();
+      const c = lookCache(); c[domain] = r;
+      const keep = Object.keys(c).sort((x, y) => (c[y].at || 0) - (c[x].at || 0)).slice(0, 10);
+      try { localStorage.setItem(acctKey(LS_LOOK), JSON.stringify(Object.fromEntries(keep.map((k) => [k, c[k]])))); } catch (_) {}
+    } catch (e) { toast(String((e && e.message) || "The look-alike check failed"), "error"); }
+    lookRun = null;
+    fillLook(sceneEls.overview);
+  }
   // a domain checked anywhere in the Deck shows up on the home at once
   const onSpaceRun = () => {
     if (!root.isConnected) { window.removeEventListener("dn-space-run", onSpaceRun); return; }
     const el = sceneEls.overview; if (el && el.querySelector("#dkGlance")) fillGlance(el);
     paintSetup();
+    fillLook(el);
   };
   window.addEventListener("dn-space-run", onSpaceRun);
   function renderOverview(){
@@ -3483,6 +3579,7 @@ export function renderDeck(host, opts) {
         <div class="when">${now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}</div>
       </div>
       <div class="dk-ovp dk-glance" id="dkGlance" hidden></div>
+      <div class="dk-ovp dk-look" id="dkLook" hidden></div>
       ${setupForm ? '<div id="dkSetup" data-mode="form"></div>' : ""}
       ${frOn ? '<div id="dkFirstRun"></div>' : ""}
       <form class="dk-ask" id="dkAsk">
@@ -3562,6 +3659,7 @@ export function renderDeck(host, opts) {
     // onboarding checklist, or the company setup that replaces it
     wireOnbCard(el, steps);
     paintSetup();
+    fillLook(el);
     // role-based home focus (optional; default off)
     setupRoleFocus(el);
     // pinned tools + live system status
@@ -4714,6 +4812,10 @@ export function renderDeck(host, opts) {
             <div class="m"><div class="t">Accent colour</div><div class="s">A hex colour for workspace accents. Optional.</div></div>
             <input class="dk-setin" id="dkSetWsAccent" type="text" maxlength="7" placeholder="#2552c6" value="${esc(wsProfile.accent || "")}" autocomplete="off" spellcheck="false" style="width:110px">
           </div>
+          <div class="dk-setrow">
+            <div class="m"><div class="t">Company setup</div><div class="s">Your main domain and the services you use, which choose the steps in Your setup on the home.</div></div>
+            <button class="dk-settog" id="dkSetSetup">Edit answers</button>
+          </div>
           ${noAccount ? `<div class="dk-setrow">
             <div class="m"><div class="t">Not signed in</div><div class="s">Without an account, your checks, notes and keys stay in this browser, and monitors, deadlines and the weekly digest are off. A free account watches one domain and emails you its alerts.</div></div>
             <button class="dk-settog on" id="dkSetSignup">Create a free account</button>
@@ -4813,6 +4915,7 @@ export function renderDeck(host, opts) {
       </div>`;
 
     const nameIn = el.querySelector("#dkSetWsName");
+    const ssb = el.querySelector("#dkSetSetup"); if (ssb) ssb.onclick = () => reopenSetup();
     const accIn = el.querySelector("#dkSetWsAccent");
     const commitWs = () => {
       const name = (nameIn.value || "").trim();
