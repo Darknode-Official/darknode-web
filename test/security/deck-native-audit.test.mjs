@@ -75,6 +75,22 @@ group("deck native audit", () => {
     });
   });
 
+  test("Personal and portfolio grade with the home's engine: same grade, fail before warn, unrun checks N/A", async () => {
+    const { gradeChecks, summarize, CHECKS } = await import("../../public/js/check/domain-check.js");
+    const st = { spf: "warn", dmarc: "fail", dkim: "pass", mx: "pass", https: "pass", redirect: "pass", cert: "error", hsts: "pass", csp: "warn", frame: "pass", nosniff: "pass", referrer: "pass", dnssec: "warn", caa: "pass", securitytxt: "na" };
+    const checks = CHECKS.map((c) => ({ ...c, status: st[c.id], detail: c.label + " detail", fix: st[c.id] === "pass" ? "" : "Fix " + c.label }));
+    const g = gradeChecks(checks);
+    const r = domainCheck.toReport({ domain: "example.com", grade: g.grade, score: g.score, checks, counts: summarize(checks) });
+    assert.equal(r.grade, g.grade); assert.equal(r.score, g.score);
+    assert.deepEqual(r.counts, { pass: 9, warn: 3, fail: 1 });
+    assert.deepEqual(r.topActions.map((a) => a.name), ["DMARC policy", "SPF", "Content-Security-Policy", "DNSSEC"]);
+    assert.equal(r.topActions[0].advice, "Fix DMARC policy");
+    const https = r.categories.find((c) => c.label === "HTTPS");
+    assert.equal(https.checks.find((c) => c.name === "Certificate expiry").status, "na");
+    assert.equal(https.score, 100); // the unrun certificate check is left out, not counted as a fail
+    assert.equal(r.categories.find((c) => c.label === "Vulnerability disclosure").score, null);
+  });
+
   test("readFiles skips one unreadable file instead of aborting the whole pick", async () => {
     const F = (p, t, bad) => ({ name: p, size: t.length, text: async () => { if (bad) throw new Error("NotReadableError"); return t; } });
     const r = await readFiles([F("a.js", "x"), F("locked.js", "y", true), F("b.js", "z"), F("empty.txt", "")]);

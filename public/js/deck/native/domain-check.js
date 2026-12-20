@@ -1,11 +1,11 @@
 // Copyright (c) 2026 Darknode-Official. All rights reserved.
 // Native Domain Check: live transport, header, email-auth, certificate and disclosure
-// checks graded by posture-engine. Personal = one domain; Enterprise = a saved
-// portfolio graded side by side (mode "portfolio").
+// checks. Personal = one domain; Enterprise = a saved portfolio graded side by side
+// (mode "portfolio"). Graded by check/domain-check.js, the same engine as the Deck home
+// and the public /check page, so a domain has one grade everywhere it is shown.
 
-import { scorePosture } from "/js/dataprotect/posture-engine.js?v=20261029e";
-import { collectPosture, cleanDomain, validDomain } from "/js/dataprotect/posture-collect.js?v=20261029e";
-import { postureFindings, postureHeld } from "/js/dataprotect/dp-sink.js";
+import { runDomainCheck, GROUPS, domainCheckFindings, domainCheckHeld } from "/js/check/domain-check.js";
+import { cleanDomain, validDomain } from "/js/dataprotect/posture-collect.js?v=20261029e";
 import { attachSinkButton } from "/js/core/sink.js";
 import { esc, toast, GRADE_C, recordRun, readList, writeList, pool, download } from "./ui.js";
 import { parseDomains } from "/js/dataprotect/tls-engine.js?v=20261029e";
@@ -13,9 +13,25 @@ import { parseDomains } from "/js/dataprotect/tls-engine.js?v=20261029e";
 const ST = { pass: ["#2f9e56", "Pass"], warn: ["#b58100", "Warn"], fail: ["#b00020", "Fail"], info: ["#2f7d9e", "Info"], na: ["#8a93a6", "N/A"] };
 const level = (res) => (res.grade === "A" || res.grade === "B" ? "good" : res.grade === "C" || res.score == null ? "warn" : "bad"); // N/A (nothing assessable) is not a D or F
 
+const GROUP_LABEL = Object.fromEntries(GROUPS.map((g) => [g.id, g.label]));
+const SHOWN = new Set(["pass", "warn", "fail"]); // error / pending / na are shown as N/A and not graded
+
+// A check/domain-check.js result, shaped for this tab's report and the portfolio table.
+export function toReport(r) {
+  const categories = GROUPS.map((g) => {
+    const cs = r.checks.filter((c) => c.group === g.id), graded = cs.filter((c) => c.points != null);
+    const possible = graded.reduce((n, c) => n + c.weight, 0), earned = graded.reduce((n, c) => n + c.points, 0);
+    return { label: g.label, score: possible ? Math.round((100 * earned) / possible) : null,
+      checks: cs.map((c) => ({ name: c.label, status: SHOWN.has(c.status) ? c.status : "na", detail: c.detail || "", advice: c.fix || "" })) };
+  }).filter((g) => g.checks.length);
+  const topActions = ["fail", "warn"].flatMap((st) => r.checks.filter((c) => c.status === st))
+    .map((c) => ({ name: c.label, category: GROUP_LABEL[c.group] || c.group, advice: c.fix || "" }));
+  const n = r.counts || {};
+  return { domain: r.domain, grade: r.grade, score: r.score, counts: { pass: n.pass || 0, warn: n.warn || 0, fail: n.fail || 0 }, categories, topActions, raw: r };
+}
+
 async function grade(domain) {
-  const input = await collectPosture(domain);
-  return input ? scorePosture(input) : null;
+  return toReport(await runDomainCheck(domain));
 }
 
 function reportHTML(res, { personal }) {
@@ -48,9 +64,10 @@ function reportHTML(res, { personal }) {
 function wireReport(box, res) {
   const act = box.querySelector("[data-act]");
   const j = document.createElement("button"); j.className = "ns-btn ghost sm"; j.textContent = "Export JSON";
-  j.onclick = () => download("domain-check-" + res.domain + ".json", JSON.stringify(res, null, 2));
+  j.onclick = () => download("domain-check-" + res.domain + ".json", JSON.stringify(res.raw, null, 2));
   act.appendChild(j);
-  attachSinkButton(act, () => ({ findings: postureFindings(res), held: postureHeld(res) }), "posture", { dataset: "posture " + res.domain });
+  // same source and finding ids as the home's check, so a re-check merges instead of duplicating
+  attachSinkButton(act, () => ({ findings: domainCheckFindings(res.raw), held: domainCheckHeld(res.raw) }), "domaincheck", { dataset: "domaincheck " + res.domain });
 }
 
 export function mount(el, { space, mode }) {
