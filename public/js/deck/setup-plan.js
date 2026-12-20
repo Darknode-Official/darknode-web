@@ -3,7 +3,7 @@
 // Company setup (Deck home): the answers to "what is your main domain and what do you use"
 // turned into one ordered checklist of real Deck tools. PURE: no DOM, no storage, no network.
 // The Deck decides which steps are done (a domain check ran, a watch exists, the Monday
-// summary is on, or the user ticked it) and drops steps above the plan (their sidebar entry).
+// summary is on, or the user ticked it) and which plan each step needs (its sidebar entry).
 //
 // Only tools that really read what the step names are listed: Sign-ins, Conditional Access
 // and OAuth Apps parse both Microsoft and Google Workspace exports; Privileged Access reads
@@ -51,7 +51,7 @@ function names(ids) {
  * setupSteps(setup) -> [{ id, label, why, open, key, auto?, go? }]
  *   open: { home: domain } | { tool: sec } | { scene: id } | { space, tab } | { digest: true }
  *   key:  the sidebar key whose plan gates the step ("tool:signins", "scene:cloud"); the
- *         Deck leaves out steps above the account's plan, as it hides those tools.
+ *         Deck lists steps above the account's plan last, named with the plan that has them.
  *   auto: "domain" | "watch" | "digest" when the Deck can tell by itself that it is done;
  *         other steps are ticked by the user.
  *   go:   the button label when it is not "Open".
