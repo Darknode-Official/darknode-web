@@ -30,6 +30,7 @@ import { GEMINI_MODELS, CLAUDE_PLAN, userTier, planDenied } from "./plan.js";
 import { chargeQuota, refundQuota, quotaMessage, takeDaily } from "./quota.js";
 import { logScan } from "./scan-log.js";
 import { handleDigest, handleUnsubscribe, runDigest } from "./digest.js";
+import { handleSummary, handleSummaryUnsubscribe, runMonthly } from "./monthly.js";
 import { handleAdminUsers } from "./admin-users.js";
 import { runJob } from "./cron-log.js";
 import { runWinBack, handleAdminWinBack, handleWinBackStop, STOP_PATH as WINBACK_STOP_PATH } from "./winback.js";
@@ -776,7 +777,8 @@ async function smartAsk(env, keys, contents) {
 }
 
 export const WINBACK_CRON = "0 15 * * *";
-export const cronJob = (cron) => (cron === WINBACK_CRON ? { name: "winback", run: runWinBack } : { name: "digest", run: runDigest });
+export const MONTHLY_CRON = "0 14 1 * *";
+export const cronJob = (cron) => (cron === WINBACK_CRON ? { name: "winback", run: runWinBack } : cron === MONTHLY_CRON ? { name: "monthly", run: runMonthly } : { name: "digest", run: runDigest });
 
 export default {
   // A handler that throws (e.g. a JSON body of `null` on /api/intel) must not become
@@ -788,8 +790,8 @@ export default {
     try { res = await route(request, env, rid); } catch (_) { res = json({ error: "Internal error." }, 500); }
     return withHeaders(res, { "x-request-id": rid });
   },
-  // Crons in wrangler.toml, production only: the Monday digest (DIGEST_CRON) and the daily
-  // one-time reminder (WINBACK_CRON).
+  // Crons in wrangler.toml, production only: the Monday digest (DIGEST_CRON), the daily
+  // one-time reminder (WINBACK_CRON) and the monthly summary on the 1st (MONTHLY_CRON).
   async scheduled(event, env, ctx) {
     ctx.waitUntil(runJob(cronJob(event.cron), env));
   },
@@ -866,9 +868,11 @@ async function route(request, env, rid) {
       case "monitor": return handleMonitor(request, env, rest, json);
       case "keys": return handleKeys(request, env, rest, json);
       case "digest-unsub": return handleUnsubscribe(request, env);
+      case "summary-unsub": return handleSummaryUnsubscribe(request, env);
       case "watch-stop": return handleWatchStop(request, env);
       case "winback-stop": return handleWinBackStop(request, env);
       case "digest": return handleDigest(request, env, rest, json, principal);
+      case "summary": return handleSummary(request, env, rest, json, principal);
       case "admin-users": return handleAdminUsers(env, json);
       case "admin-winback": return handleAdminWinBack(request, env, json, principal);
       case "usage": return handleUsage(request, env, json, principal);

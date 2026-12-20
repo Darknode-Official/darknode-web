@@ -27,11 +27,13 @@ export const ROUTES = [
   { id: "monitor", prefix: "/api/monitor/", auth: "user" },
   { id: "keys", prefix: "/api/keys/", auth: "user" },
   { id: "digest-unsub", path: "/api/digest/unsubscribe", methods: ["GET", "POST"], auth: "none" },
+  { id: "summary-unsub", path: "/api/summary-unsubscribe", methods: ["GET", "POST"], auth: "none" },
   // the stop link in a monitor alert email (an HMAC token in the URL, not a sign-in)
   { id: "watch-stop", path: "/api/watch/stop", methods: ["GET", "POST"], auth: "none" },
   // the turn-off link in the one-time reminder email (HMAC token, like watch-stop)
   { id: "winback-stop", path: "/api/winback/stop", methods: ["GET", "POST"], auth: "none" },
   { id: "digest", prefix: "/api/digest/", auth: "user" },
+  { id: "summary", prefix: "/api/summary/", auth: "user" },
   { id: "usage", path: "/api/v1/usage", methods: ["POST"], auth: "user" },
   // proof of domain ownership for the tools that send many requests (ownership.js)
   { id: "ownership", prefix: "/api/ownership/", methods: ["GET", "POST"], auth: "user" },
