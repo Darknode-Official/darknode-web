@@ -73,7 +73,7 @@ export function mount(el, { space, mode }) {
       btn.disabled = false;
       if (!res) { out.innerHTML = `<div class="ns-card"><b>Could not reach ${esc(d)}.</b><p class="ns-help">${esc(why || "It did not answer over HTTP or HTTPS.")} Check the spelling and try again.</p></div>`; return; }
       out.innerHTML = reportHTML(res, { personal: true }); wireReport(out, res);
-      recordRun(space, { tool: "domain", target: d, summary: "Grade " + res.grade + " (" + res.counts.fail + " failing)", level: level(res), score: res.score, grade: res.grade });
+      recordRun(space, { tool: "domain", target: d, summary: "Grade " + res.grade + " (" + res.counts.fail + " failing)", level: level(res), score: res.score, grade: res.grade, fail: res.counts.fail, warn: res.counts.warn });
     };
     btn.onclick = run; inp.onkeydown = (e) => { if (e.key === "Enter") run(); };
     return { run: (d) => { if (btn.disabled) return; inp.value = d; run(); } }; // busy: the box must keep showing the domain being checked
@@ -124,7 +124,7 @@ export function mount(el, { space, mode }) {
     const graded = results.filter((r) => r.res), scored = graded.filter((r) => r.res.score != null), bad = graded.filter((r) => level(r.res) === "bad").length;
     const avg = scored.length ? Math.round(scored.reduce((a, r) => a + r.res.score, 0) / scored.length) : null; // an N/A score is left out, not counted as 0
     recordRun(space, { tool: "portfolio", target: list.length + " domains", summary: (avg == null ? (graded.length ? "No domain could be scored" : "No domain reachable") : "Average score " + avg) + ", " + bad + " graded D or F", level: bad ? "bad" : graded.some((r) => level(r.res) === "warn") ? "warn" : "good", score: avg, counts: { domains: list.length, bad } });
-    for (const r of graded) recordRun(space, { tool: "domain", target: r.domain, summary: "Grade " + r.res.grade + " (" + r.res.counts.fail + " failing)", level: level(r.res), score: r.res.score, grade: r.res.grade });
+    for (const r of graded) recordRun(space, { tool: "domain", target: r.domain, summary: "Grade " + r.res.grade + " (" + r.res.counts.fail + " failing)", level: level(r.res), score: r.res.score, grade: r.res.grade, fail: r.res.counts.fail, warn: r.res.counts.warn });
   };
   csv.onclick = () => {
     const q = (v) => { let s = String(v == null ? "" : v); if (/^[=+@\t\r-]/.test(s) && !/^-\d+(\.\d+)?$/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }; // a cell a spreadsheet would run as a formula is kept as text
