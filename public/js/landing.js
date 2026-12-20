@@ -554,6 +554,18 @@ export function renderLanding(view, actions) {
       </div>
     </section>
 
+    <!-- ====== INSIDE THE DECK ====== -->
+    <section class="section lt-sec" id="deck" aria-labelledby="deck-title">
+      <div class="wrap">
+        <div class="sec-label">Inside the Deck</div>
+        <h2 class="sec-title" id="deck-title">Your grade, your look-alikes and your next steps on one page</h2>
+        <p class="sec-sub">A real Deck home on the Free plan after checking darknode.ai: the domain grade, the look-alike names already registered in public DNS, and a setup checklist chosen from the services the company uses.</p>
+        <figure class="lt-shot">
+          <img src="/img/deck-home.webp?v=1" width="1440" height="736" loading="lazy" decoding="async" alt="The Darknode Deck home: darknode.ai graded B with 3 warnings, a look-alike domains panel reporting 3 of the 60 closest look-alike names registered, and a Your setup checklist with steps such as Stop email spoofing and Have Darknode watch darknode.ai.">
+        </figure>
+      </div>
+    </section>
+
     <!-- ====== WHAT IT CHECKS ====== -->
     <section class="section lt-sec" id="features" aria-labelledby="features-title">
       <div class="wrap">
