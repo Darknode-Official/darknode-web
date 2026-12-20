@@ -1812,14 +1812,42 @@ export function renderDeck(host, opts) {
   const DECK_KEEP_LABEL = /\breport\b/i;
   const DECK_DENY_SECS = new Set([
     "favicon", "reconplanner", "netmap", "stego",
-    "math", "dataviz", "education", "setup", "privatecloud", "embedsdk"
+    "math", "dataviz", "education", "setup", "privatecloud", "embedsdk",
+    // Target-profiling and attack-side pages read as offence to a business (and the Deck is
+    // defence only); developer clients and generic encoders have no security outcome; the
+    // memory forensics page draws sample processes, not the user's data.
+    "addressintel", "osint", "wayback", "adversaryplaybook", "apifuzzer", "apitester", "websockettester",
+    "memforensics", "encoding", "hashsuite", "regexlab", "cryptotools",
+    // Quick utilities with no action a company takes on its own estate: token/ID generators,
+    // encoders, cloud name/ID builders and validators, CLI command builders, CPU/format trivia.
+    "tool-sx-pin-generator", "tool-sx-jwt-hs256-sign", "tool-sx-htpasswd", "tool-sx-ip-in-cidr", "tool-sx-wildcard-mask", "tool-sx-ipv6",
+    "tool-sx-hash-string", "tool-sx-hmac", "tool-sx-double-url-encode", "tool-sx-totp-secret", "tool-sx-totp-code", "tool-sx-otpauth-uri",
+    "tool-sx-api-key", "tool-sx-uuid-token", "tool-sx-nonce", "tool-sx-phonetic", "tool-sx-entropy-bytes", "tool-sx-b64-cred",
+    "tool-sx-email-obfuscate", "tool-sx-basic-auth-header", "tool-sx-luhn",
+    "tool-id-pkce", "tool-id-oauth-authz-url", "tool-id-hotp", "tool-id-crypt-scheme", "tool-id-keyspace", "tool-id-webauthn-terms",
+    "tool-id-authdata-flags", "tool-id-email-normalize",
+    "tool-cl-arn-build", "tool-cl-sts-assume-role", "tool-cl-s3-url-build", "tool-cl-s3-name-validate", "tool-cl-vpc-subnet-plan",
+    "tool-cl-vpc-reserved-ips", "tool-cl-vpc-cidr-check", "tool-cl-cidr-overlap", "tool-cl-gcp-resource-build", "tool-cl-gcs-name-validate",
+    "tool-cl-azure-resourceid-build", "tool-cl-azure-storage-name-validate", "tool-cl-k8s-can-i", "tool-cl-imdsv2-token",
+    "tool-w-graphql-introspection",
+    "tool-bi-endian-swap", "tool-bi-xor-bruteforce", "tool-bi-syscall-convention", "tool-bi-win-memprotect", "tool-bi-packer-sections",
+    "tool-bi-import-normalize", "tool-bi-base64-inspect", "tool-bi-b64-extract", "tool-bi-decode-chain", "tool-bi-pe-header",
+    "tool-bi-elf-header", "tool-bi-macho-header",
+    "tool-fx-cocoa-time", "tool-fx-gps-time", "tool-fx-ad-interval", "tool-fx-entropy-profile", "tool-fx-volatility", "tool-fx-plaso",
+    "tool-fx-dd-builder", "tool-fx-tsk-builder",
+    "tool-bt-jq-build",
   ]);
+  // Cryptography utilities are puzzle maths, textbook RSA and cipher breaking, except these
+  // checks a company does run on its own keys and certificates.
+  const DECK_CRYPTO_KEEP = new Set(["tool-cr-pem-inspect", "tool-cr-cert-fingerprint", "tool-cr-key-strength", "tool-cr-kdf-advisor", "tool-cr-shamir-split", "tool-cr-shamir-combine"]);
+  const deckDenySec = (sec) => DECK_DENY_SECS.has(sec) || (/^tool-cr-/.test(sec) && !DECK_CRYPTO_KEEP.has(sec));
   // Full pages and mini utilities come from two catalogs; categories that mean the same
-  // thing are folded into one so the library never lists the same discipline twice.
-  const GROUP_MERGE = { "Forensics & Malware": "Forensics & DFIR" };
+  // thing are folded into one so the library never lists the same discipline twice. What is
+  // left of "Recon & OSINT" checks your own domain and website, so it is named for that.
+  const GROUP_MERGE = { "Forensics & Malware": "Forensics & DFIR", "Recon & OSINT": "Domain & Website" };
   const groups = (opts.groups || [])
     .filter((g) => g.items && g.items.length && !DECK_DENY_GROUPS.has(g.id))
-    .map((g) => ({ ...g, items: g.items.filter((it) => !DECK_DENY_SECS.has(it.sec) && (DECK_KEEP_LABEL.test(it.label || "") || !DECK_DENY_LABEL.test(it.label || ""))) }))
+    .map((g) => ({ ...g, items: g.items.filter((it) => !deckDenySec(it.sec) && (DECK_KEEP_LABEL.test(it.label || "") || !DECK_DENY_LABEL.test(it.label || ""))) }))
     .filter((g) => g.items.length)
     .reduce((acc, g) => {
       const name = GROUP_MERGE[g.name] || g.name, into = acc.find((x) => x.name === name);
@@ -1834,7 +1862,7 @@ export function renderDeck(host, opts) {
     { id: "spaces", g: "Spaces", items: [["scene", "personal", "Personal", IC.shield], ["scene", "enterprise", "Organization", IC.brief]] },
     // Quick single-target checks every plan gets (real lookups; the Personal space runs a few
     // of them in one go). Nothing here is gated, so a Free sidebar is more than Overview.
-    { id: "checks", g: "Quick Checks", items: [["tool", "emailauth", "Email Security", IC.link], ["tool", "headeranalyzer", "Website Headers", IC.shield], ["tool", "sslinspector", "Certificate Search", IC.cert], ["tool", "cookieinspect", "Cookies", IC.eye], ["tool", "dns", "DNS Lookup", IC.search], ["tool", "techfingerprint", "Tech Fingerprint", IC.gear], ["tool", "breachlookup", "Breach Lookup", IC.alert], ["tool", "cvesearch", "CVE Search", IC.book], ["tool", "emailheader", "Email Header Analyzer", IC.hook], ["tool", "securitytxt", "security.txt", IC.note]] },
+    { id: "checks", g: "Quick Checks", items: [["tool", "emailauth", "Email Security", IC.link], ["tool", "headeranalyzer", "Website Headers", IC.shield], ["tool", "sslinspector", "Certificate Search", IC.cert], ["tool", "cookieinspect", "Cookies", IC.eye], ["tool", "dns", "DNS Lookup", IC.search], ["tool", "techfingerprint", "Site Technology", IC.gear], ["tool", "breachlookup", "Leaked Emails", IC.alert], ["tool", "cvesearch", "Vulnerability Lookup", IC.book], ["tool", "emailheader", "Suspicious Email", IC.hook], ["tool", "securitytxt", "Security Contact", IC.note]] },
     { id: "exposure", g: "Exposure", items: [["scene", "surface", "Attack Surface", IC.radar], ["scene", "cloud", "Cloud Posture", IC.cloud], ["scene", "threat", "Vulnerabilities", IC.alert], ["tool", "posture", "Scorecard", IC.gauge], ["tool", "tlsfleet", "Certificates", IC.cert], ["tool", "fwaudit", "Firewall Audit", IC.shield], ["tool", "vulnimport", "Scan Imports", IC.alert], ["tool", "fleetcomply", "Devices", IC.gauge], ["tool", "dmarcreports", "DMARC Reports", IC.link], ["tool", "domainguard", "Domains", IC.radar], ["tool", "netexposure", "Network Scans", IC.nodes]] },
     { id: "identity", g: "Identity", items: [["tool", "signins", "Sign-ins", IC.search], ["tool", "accessreview", "Access Review", IC.check], ["tool", "caaudit", "Conditional Access", IC.shield], ["tool", "privaudit", "Privileged Access", IC.key], ["tool", "nhi", "Service Accounts", IC.gear], ["tool", "jml", "Joiners & Leavers", IC.check], ["tool", "oauthgov", "OAuth Apps", IC.plug], ["tool", "vpnaudit", "VPN & Remote Access", IC.lock]] },
     { id: "code", g: "Application Security", items: [["tool", "codescan", "Code Scanner", IC.code], ["tool", "supplychain", "Dependencies", IC.branch], ["tool", "threatforest", "Attack Trees", IC.tree], ["tool", "iacscan", "Infrastructure as Code", IC.code], ["tool", "k8saudit", "Kubernetes", IC.nodes], ["tool", "licenseaudit", "Licenses", IC.scale], ["tool", "apispec", "API Definitions", IC.plug]] },
@@ -3821,7 +3849,7 @@ export function renderDeck(host, opts) {
     const P = [
       { id: "subs", title: "Subdomains", tool: "subdomains", label: "Subdomain Enum" },
       { id: "dns", title: "DNS records", tool: "dns", label: "DNS Toolkit" },
-      { id: "reg", title: "Registration (RDAP)", tool: "dossier", label: "Target Dossier" },
+      { id: "reg", title: "Registration (RDAP)", tool: "dossier", label: "Domain Report" },
       { id: "net", title: "Owning network", tool: "asnexplorer", label: "ASN Explorer" },
       { id: "http", title: "HTTP & security headers", tool: "headeranalyzer", label: "Header Analyzer" },
       { id: "email", title: "Email authentication", tool: "emailauth", label: "Email Auth Analyzer" },

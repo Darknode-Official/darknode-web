@@ -24,9 +24,6 @@ const WEB_TOOLS = [
   { sec: "headeranalyzer", label: "Header Analyzer", desc: "Grade a site's HTTP security headers and see what to add." },
   { sec: "cookieinspect", label: "Cookie Analyzer", desc: "Inspect Set-Cookie flags (HttpOnly, Secure, SameSite) for weaknesses." },
   { sec: "urldissect", label: "URL Dissector", desc: "Pull apart a URL and decode every layer of encoding inside it." },
-  { sec: "apitester", label: "API Tester", desc: "Send crafted requests to an API and read the raw response." },
-  { sec: "apifuzzer", label: "API Fuzzer", desc: "Probe an endpoint with many inputs to find ones it mishandles." },
-  { sec: "websockettester", label: "WebSocket Tester", desc: "Open a WebSocket, send frames and watch what comes back." },
   { sec: "emailheader", label: "Email Header Analyzer", desc: "Trace an email's path and read its authentication results." },
 ];
 
@@ -117,7 +114,7 @@ function homeHTML(id, S) {
 function galleryHTML() {
   return `
     <div class="ns-card"><h2>Web security toolkit</h2>
-      <p class="ns-sub">Hands-on tools for testing a website or API you're allowed to test. Each opens in its own view; use them only against your own systems or ones you have permission to assess.</p>
+      <p class="ns-sub">Hands-on checks for a website you run: its security headers, content policy, cookies and cross-origin rules, plus suspicious links and email headers. Each opens in its own view; use them only on your own systems or ones you have permission to assess.</p>
       <div class="ns-grid">${WEB_TOOLS.map((t) => `<button class="ns-tile" style="--c:#e8590c" data-sec="${esc(t.sec)}" data-label="${esc(t.label)}"><b>${esc(t.label)}</b><span>${esc(t.desc)}</span><em>Open</em></button>`).join("")}</div>
     </div>`;
 }
