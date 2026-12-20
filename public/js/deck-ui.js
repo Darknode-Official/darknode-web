@@ -1441,6 +1441,33 @@ textarea.dk-kitio{min-height:120px}
 .dk-onbd-step .go{margin-left:auto;flex:none;font-size:12px;font-weight:600;color:#2552c6}
 .dk-onbd-step.done .go{display:none}
 .dk[data-ui=deck] .dk-onbd-step{background:var(--dk-surf);border-color:var(--dk-line)}
+.dk-su-lede{font-size:12.5px;color:#6b7589;margin:-4px 0 12px;line-height:1.5}
+.dk-su-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.dk-su-f{display:flex;flex-direction:column;gap:5px;min-width:0}
+.dk-su-f>span{font-size:12px;font-weight:600;color:#1f2838}
+.dk-su-f input{font:inherit;font-size:13px;color:#1a2233;background:#fff;border:1px solid rgba(23,33,56,.16);border-radius:8px;padding:8px 11px;outline:none;min-width:0;height:38px}
+.dk-su-f input:focus{border-color:#2552c6}
+.dk-su-stack{border:0;margin:14px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+.dk-su-stack legend{font-size:12px;font-weight:600;color:#1f2838;padding:0;margin-bottom:8px;float:left;width:100%}
+.dk-su-chip{display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:12.5px;color:#38435c;border:1px solid rgba(23,33,56,.16);background:#fff;border-radius:999px;padding:5px 12px 5px 9px;user-select:none}
+.dk-su-chip input{margin:0;accent-color:#2552c6;width:14px;height:14px}
+.dk-su-chip:has(input:checked){border-color:#2552c6;background:rgba(37,82,198,.08);color:#1f2838}
+.dk-su-chip:has(input:focus-visible){outline:2px solid #2552c6;outline-offset:2px}
+.dk-su-msg{font-size:12.5px;color:#c0262d;margin:10px 0 0}
+.dk-su-btns{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+.dk-su-step{cursor:default}
+.dk-su-step .ck{appearance:none;padding:0;background:transparent;cursor:pointer}
+.dk-su-step span.ck{cursor:default}
+.dk-su-step button.ck:hover{border-color:#12a85f}
+.dk-su-step .go{appearance:none;border:0;background:none;cursor:pointer;font:inherit;font-size:12px;font-weight:600;color:#2552c6;padding:4px 2px}
+.dk-su-step.done .go{display:none}
+.dk-su-more{appearance:none;border:1px dashed rgba(23,33,56,.18);background:transparent;cursor:pointer;font:inherit;font-size:12px;font-weight:600;color:#2552c6;border-radius:9px;padding:8px}
+.dk[data-ui=deck] .dk-su-f input,.dk[data-ui=deck] .dk-su-chip{background:var(--dk-surf);border-color:var(--dk-line)}
+@media(max-width:520px){.dk-su-step{flex-wrap:wrap}.dk-su-step .m{flex:1 1 calc(100% - 40px)}.dk-su-step .go{margin-left:auto}}
+/* View as Owner: a plain summary, no analyst panels */
+.dk-ownerview #dkKpis,.dk-ownerview #dkExpNote,.dk-ownerview .dk-ovrail,.dk-ownerview #dkSince,.dk-ownerview [data-ana],.dk-ownerview .dk-rolefocus .rf-items{display:none!important}
+.dk-su-x{margin-left:auto}
+.dk[data-ui=deck] .dk-ownerview .dk-ovlay{grid-template-columns:minmax(0,1fr)}
 .dk-rptnote{font-size:12.5px;color:#6b7589;line-height:1.55;margin:2px 0 18px;max-width:780px}
 .dk-rptgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
 .dk-rptcard{display:flex;flex-direction:column}
@@ -1994,6 +2021,7 @@ export function renderDeck(host, opts) {
   }
   // the server answered (or a step was done here): redraw just the card, in place
   function paintOnbCard(){
+    paintSetup();
     const el = sceneEls.overview, old = el && el.querySelector("#dkOnbd"); if (!old) return;
     const steps = onbSteps(), html = onbCardHtml(steps);
     if (!html) { old.remove(); return; }
@@ -2003,6 +2031,71 @@ export function renderDeck(host, opts) {
   async function dismissOnboarding(){
     onbState = Object.assign({}, onbState, { dismissed: true });
     if (typeof opts.onOnboarding === "function") { try { await opts.onOnboarding({ dismissed: true }); } catch (_) {} }
+  }
+  // ---------- company setup (home): answers in users/{uid}.onboarding.setup, cached per account ----------
+  const LS_SETUP = "dn_onb_setup", LS_SETUP_SKIP = "dn_onb_setup_skip";
+  function readSetup(){
+    if (onbState.setup && typeof onbState.setup === "object") return onbState.setup;
+    try { const v = JSON.parse(localStorage.getItem(acctKey(LS_SETUP)) || "null"); return v && typeof v === "object" ? v : null; } catch (_) { return null; }
+  }
+  function setupSkipped(){ if (onbState.setupSkipped) return true; try { return localStorage.getItem(acctKey(LS_SETUP_SKIP)) === "1"; } catch (_) { return false; } }
+  // local first (the card redraws at once), then synced to the account in the background
+  function writeOnb(partial){
+    onbState = Object.assign({}, onbState, partial);
+    if (typeof opts.onOnboarding === "function") { try { Promise.resolve(opts.onOnboarding(partial)).catch(() => {}); } catch (_) {} }
+  }
+  function writeSetup(partial){
+    const next = Object.assign({}, readSetup() || {}, partial);
+    try { localStorage.setItem(acctKey(LS_SETUP), JSON.stringify(next)); } catch (_) {}
+    writeOnb({ setup: next });
+    return next;
+  }
+  // domains with a saved domain-check run here, newest first
+  function checkedDomains(){
+    const out = [];
+    for (const sp of ["personal", "enterprise"]) for (const r of readRuns(sp)) if (r && r.tool === "domain" && r.target) out.push(String(r.target).toLowerCase());
+    return out;
+  }
+  let setupMod = null;
+  function paintSetup(){
+    const el = sceneEls.overview, slot = el && el.querySelector("#dkSetup"); if (!slot) return;
+    const draw = (m) => {
+      setupMod = m;
+      if (!slot.isConnected) return;
+      const checked = checkedDomains();
+      m.mountSetup(slot, {
+        user, company: wsProfile.name || "", setup: readSetup(), checked: checked[0] || "", icCheck: IC.check,
+        step: (st) => {
+          const locked = isLocked(st.key), mine = readSetup() || {};
+          const done = st.auto === "domain" ? (st.open.home ? checked.includes(st.open.home) : checked.length > 0)
+            : st.auto === "watch" ? !!onbLive.watch : st.auto === "digest" ? !!onbLive.digest
+            : (mine.done || []).includes(st.id);
+          return { done, locked };
+        },
+        onSave: saveSetupAnswers,
+        onSkip: () => { try { localStorage.setItem(acctKey(LS_SETUP_SKIP), "1"); } catch (_) {} writeOnb({ setupSkipped: true }); if (curScene === "overview") renderOverview(); },
+        onDismiss: () => { dismissOnboarding(); slot.remove(); },
+        onAct: actSetupStep,
+        onToggle: (id) => { const d = new Set((readSetup() || {}).done || []); if (d.has(id)) d.delete(id); else d.add(id); writeSetup({ done: [...d] }); paintSetup(); },
+      });
+    };
+    if (setupMod) draw(setupMod);
+    else import("/js/deck/setup-card.js?v=1").then(draw).catch(() => slot.remove());
+  }
+  async function saveSetupAnswers({ company, domain, stack }){
+    if (company && company !== (wsProfile.name || "")) saveWorkspace({ name: company }).catch(() => {});
+    writeSetup({ company, domain, stack, at: Date.now() });
+    if (domain && !checkedDomains().includes(domain)) checkOnHome(domain);
+    else if (curScene === "overview") renderOverview();
+  }
+  function actSetupStep(st){
+    const o = st.open || {};
+    if ("home" in o) return checkOnHome(o.home);
+    if (o.digest) return noAccount ? toSignup() : turnOnDigest();
+    if (o.scene === "monitors" && noAccount) return toSignup();
+    if (o.tool) return openTool(o.tool, secLabel[o.tool] || o.tool);
+    if (o.space) return openSpaceTool(o.space, o.tab);
+    if (o.scene) return go(o.scene);
   }
   async function saveWorkspace(partial) {
     wsProfile = Object.assign({}, wsProfile, partial || {});
@@ -3259,6 +3352,7 @@ export function renderDeck(host, opts) {
     let cur = readRole();
     if (cur && !HOME_ROLES.some((r) => r.id === cur)) { cur = ""; writeRole(""); }   // a retired view (e.g. Finance)
     const fill = () => {
+      el.classList.toggle("dk-ownerview", cur === "owner"); // a plain summary: no analyst panels
       if (!cur) { if (panel) { panel.hidden = true; panel.innerHTML = ""; } return; }
       withGraph((m) => {
         if (curScene !== "overview" || !panel) return;
@@ -3330,7 +3424,7 @@ export function renderDeck(host, opts) {
       const rows = G.domainRows(spaces.map((sp) => ({ space: sp, runs: ui.readRuns(sp) })));
       const box = el.querySelector("#dkGlance"); if (!box || !box.isConnected) return rows;
       const sub = el.querySelector("#dkOvSub");
-      if (!rows.length) { box.hidden = true; if (sub) sub.textContent = "Check your domain to see your security grade and what to fix first."; return rows; }
+      if (!rows.length) { box.hidden = true; if (sub) sub.textContent = el.querySelector("#dkSetup[data-mode=form]") && !el.querySelector("#dkFirstRun") ? "Tell us about your company to see what to check first." : "Check your domain to see your security grade and what to fix first."; return rows; }
       if (sub) sub.textContent = G.glanceStatus(rows);
       const tiles = rows.slice(0, 4).map((r) => `<button type="button" class="dk-gltile" data-sp="${esc(r.space)}" data-target="${esc(r.domain)}"><span class="g" style="--g:${ui.GRADE_C[r.grade] || "#667085"}">${esc(r.grade)}</span><span class="d"><b>${esc(r.domain)}</b><small>${esc(G.tileLine(r))}</small><small class="${r.stale ? "old" : ""}">Checked ${esc(timeAgo(r.at))}${r.stale ? ", check again" : ""}</small></span><span class="go">See fixes</span></button>`).join("");
       box.innerHTML = `<h2>${IC.shield} Your security <span class="mo" role="button" tabindex="0" data-sp="personal">Check another domain</span></h2><div class="dk-gltiles">${tiles}</div>${rows.length > 4 ? `<div class="dk-glmore">${rows.length - 4} more domain${rows.length - 4 === 1 ? "" : "s"} in Personal.</div>` : ""}`;
@@ -3351,6 +3445,7 @@ export function renderDeck(host, opts) {
   const onSpaceRun = () => {
     if (!root.isConnected) { window.removeEventListener("dn-space-run", onSpaceRun); return; }
     const el = sceneEls.overview; if (el && el.querySelector("#dkGlance")) fillGlance(el);
+    paintSetup();
   };
   window.addEventListener("dn-space-run", onSpaceRun);
   function renderOverview(){
@@ -3369,15 +3464,20 @@ export function renderDeck(host, opts) {
     const greet = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
     const steps = onbSteps();
     const scanStep = steps.find((x) => x.id === "scan");
-    const frOn = frShown || !!frPending || !!frStored() || !!(scanStep && !scanStep.done);
-    const onbCard = onbCardHtml(steps);
-    if (onbCard) askOnbLive();
+    // company setup replaces "Getting started" until it is skipped or dismissed; while its
+    // form is open it is the first step, so the first-run check waits for its domain
+    const setupOn = !onbState.dismissed && (!!readSetup() || !setupSkipped());
+    const setupForm = setupOn && !readSetup();
+    const frOn = frShown || !!frPending || !!frStored() || !!(!setupForm && scanStep && !scanStep.done);
+    const onbCard = setupOn ? "" : onbCardHtml(steps);
+    if (onbCard || setupOn) askOnbLive();
     el.innerHTML = `
       <div class="dk-ovhead">
-        <div><h1>${esc(greet)}, ${esc(first)}</h1><p id="dkOvSub">${frOn ? "Check your domain to see your security grade and what to fix first." : "Your security at a glance."}</p></div>
+        <div><h1>${esc(greet)}, ${esc(first)}</h1><p id="dkOvSub">${setupForm && !frOn ? "Tell us about your company to see what to check first." : frOn ? "Check your domain to see your security grade and what to fix first." : "Your security at a glance."}</p></div>
         <div class="when">${now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}</div>
       </div>
       <div class="dk-ovp dk-glance" id="dkGlance" hidden></div>
+      ${setupForm ? '<div id="dkSetup" data-mode="form"></div>' : ""}
       ${frOn ? '<div id="dkFirstRun"></div>' : ""}
       <form class="dk-ask" id="dkAsk">
         <span class="ai">${IC.spark}</span>
@@ -3385,7 +3485,7 @@ export function renderDeck(host, opts) {
         <button type="submit">${IC.bolt}Ask</button>
       </form>
       <div class="dk-askhint">Triage a CVE, draft a runbook, explain a finding or review a config.</div>
-      ${onbCard}
+      ${setupOn && !setupForm ? '<div id="dkSetup"></div>' : onbCard}
       <div class="dk-kpis dk-kpisme" id="dkKpis">
         <div class="dk-start" id="dkStart" hidden>
           <b>Measure your exposure</b>
@@ -3403,7 +3503,7 @@ export function renderDeck(host, opts) {
           <div class="dk-roles" id="dkRoles"></div>
           <div class="dk-ovp dk-rolefocus" id="dkRoleFocus" hidden></div>
           <div class="dk-ovp"><h2 data-explain="panel.actions">${IC.bolt} Fix these first <span class="mo" role="button" tabindex="0" data-scene="findings">All findings</span></h2><div id="dkTopAct"><div class="dk-loading"><span class="sp"></span>Ranking what needs attention…</div></div></div>
-            <div class="dk-ovp"><h2 data-explain="panel.activity">${IC.pulse} Recent activity <span class="mo" role="button" tabindex="0" data-scene="activity">View all</span></h2><div class="dk-ovact">${actRows}</div></div>
+            <div class="dk-ovp" data-ana><h2 data-explain="panel.activity">${IC.pulse} Recent activity <span class="mo" role="button" tabindex="0" data-scene="activity">View all</span></h2><div class="dk-ovact">${actRows}</div></div>
             <div class="dk-ovp"><h2 data-explain="panel.quick">${IC.grid} Quick actions</h2><div class="dk-qa">
               <button class="dk-qacard" data-scene="personal" data-tab="domain"><span class="qi" style="--a:#2552c6">${IC.shield}</span><b>Check a domain</b><span>Email security, HTTPS, certificate expiry and website headers, graded A to F.</span></button>
               <button class="dk-qacard" data-tool="emailauth"><span class="qi" style="--a:#3f78ff">${IC.link}</span><b>Stop email spoofing</b><span>See whether others can send mail as your domain, and the records to fix it.</span></button>
@@ -3453,8 +3553,9 @@ export function renderDeck(host, opts) {
       sf.onsubmit = (e) => { e.preventDefault(); const d = sf.querySelector("input").value.trim(); if (!d) return toast("Enter a domain you own"); if (isLocked("scene:surface")) { openSpaceTool("personal", "domain", d); return; } go("surface"); renderSurface(d); };
       sf.querySelector("[data-tool]").onclick = () => (isLocked("tool:codescan") ? openSpaceTool("personal", "secrets") : openTool("codescan", secLabel.codescan || "Code Scanner"));
     }
-    // onboarding checklist
+    // onboarding checklist, or the company setup that replaces it
     wireOnbCard(el, steps);
+    paintSetup();
     // role-based home focus (optional; default off)
     setupRoleFocus(el);
     // pinned tools + live system status
@@ -3542,7 +3643,7 @@ export function renderDeck(host, opts) {
       sig.hot = real.filter((e) => /^(critical|high)$/i.test(e.severity || "") && !/^(resolved|closed)$/i.test(e.status || "")).length;
       const hk = el.querySelector('[data-k="hot"] .kn'); if (hk) hk.textContent = real.length ? sig.hot.toLocaleString() : "—";
       // Nothing real to score yet: one get-started card replaces the two empty posture tiles.
-      const st = el.querySelector("#dkStart"); if (st) { st.hidden = !!real.length || !!el.querySelector("#dkFirstRun") || doms.length > 0; el.querySelectorAll('[data-k="exposure"],[data-k="hot"]').forEach((k) => { k.hidden = !real.length; }); }
+      const st = el.querySelector("#dkStart"); if (st) { st.hidden = !!real.length || !!el.querySelector("#dkFirstRun, #dkSetup[data-mode=form]") || doms.length > 0; el.querySelectorAll('[data-k="exposure"],[data-k="hot"]').forEach((k) => { k.hidden = !real.length; }); }
       kpiRow();
       recomputeExposure();
     }).catch(() => { sig.real = 0; kpiRow(); recomputeExposure(); });

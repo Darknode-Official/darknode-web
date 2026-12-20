@@ -68,3 +68,17 @@ group("role-home/roleFocus", () => {
     }
   });
 });
+
+group("role-home/owner", () => {
+  test("owner view counts serious, other and recently fixed findings in plain words", () => {
+    const fixed = Object.assign(F("f", "high", 40, { history: [{ field: "status", to: "resolved", ts: new Date(NOW - 5 * DAY).toISOString() }] }), { status: "resolved" });
+    const oldFix = Object.assign(F("g", "high", 90, { history: [{ field: "status", to: "closed", ts: new Date(NOW - 60 * DAY).toISOString() }] }), { status: "closed" });
+    const r = roleFocus([F("c", "critical", 3), F("m", "medium", 30), F("l", "low", 1), fixed, oldFix], { role: "owner", now: NOW });
+    assert.equal(r.label, "Owner");
+    assert.deepEqual(r.metrics.map((m) => [m.label, m.value]), [["Serious problems", 1], ["Other open issues", 2], ["Fixed in the last 30 days", 1]]);
+    assert.deepEqual(r.items.map((i) => i.id), ["c", "m", "l"]);
+  });
+  test("owner is offered first in View as", () => {
+    assert.equal(ROLE_IDS[0], "owner");
+  });
+});
