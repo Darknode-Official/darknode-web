@@ -4,6 +4,7 @@
 // Copyright (c) 2026 Darknode-Official. All rights reserved.
 
 import { OSV_ECOSYSTEM, detectFormat, parseLockfile } from "./core/lockfiles.js";
+import { osvMalicious, maliciousFix } from "./core/osv-malicious.js";
 
 // OSV.dev ecosystem names keyed by our internal ecosystem id, and the parsers, live in
 // core/lockfiles.js (shared with the Code Scanner and License Audit).
@@ -180,6 +181,8 @@ export function severityFromCvss(score) {
 // Summarize an OSV vulnerability object into the finding fields the UI shows.
 export function summarizeVuln(v) {
   if (!v) return null;
+  const mal = osvMalicious(v);
+  if (mal) return { id: v.id, cve: v.id, summary: String(v.summary || "Malicious package").slice(0, 300), severity: "critical", cvss: null, fixed: "", malicious: true, mal };
   const aliases = v.aliases || [];
   const cve = aliases.find((a) => /^CVE-/i.test(a)) || aliases[0] || v.id;
   const summary = String(v.summary || v.details || "").replace(/\s+/g, " ").trim().slice(0, 300);
@@ -226,7 +229,7 @@ export function autoDetectAndParse(text) {
 // Extra deduction a finding earns from exploitation signals, beyond its severity.
 export function threatWeight(f) {
   if (!f) return 0;
-  if (f.kev) return 10;                       // actively exploited — the strongest signal
+  if (f.malicious || f.kev) return 10;        // a malicious package, or actively exploited: the strongest signals
   const e = typeof f.epss === "number" ? f.epss : null;
   if (e == null) return 0;
   if (e >= 0.5) return 6;                      // very likely to be exploited soon

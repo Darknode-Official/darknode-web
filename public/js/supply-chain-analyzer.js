@@ -11,6 +11,7 @@ import {
   kevCveSet, parseEpss,
 } from "./supply-chain-engine.js";
 import { osvQuery, osvVuln, pool } from "./codescan/github.js";
+import { maliciousFix } from "./core/osv-malicious.js";
 import { acctKey } from "/js/core/account.js"; // per-account storage key
 
 // Live exploitation probability from FIRST EPSS. CORS-enabled; batched (the API
@@ -199,7 +200,8 @@ export function renderSupplyChainAnalyzer(main) {
       for (const d of deps) {
         for (const id of byDep.get(d) || []) {
           const s = details.get(id);
-          if (s) rows.push({ dep: d, f: { type: "vulnerability", severity: s.severity, cve: s.cve, id: s.id, cvss: s.cvss, desc: s.summary || s.id, fix: s.fixed ? "Upgrade to " + s.fixed : "No fixed version published" } });
+          if (s && s.malicious) rows.push({ dep: d, f: { type: "malicious", malicious: true, severity: "critical", id: s.id, cve: s.id, desc: s.summary, fix: maliciousFix(d.name, s.mal) } });
+          else if (s) rows.push({ dep: d, f: { type: "vulnerability", severity: s.severity, cve: s.cve, id: s.id, cvss: s.cvss, desc: s.summary || s.id, fix: s.fixed ? "Upgrade to " + s.fixed : "No fixed version published" } });
         }
         const ts = typosquat(d.name, d.ecosystem);
         if (ts) rows.push({ dep: d, f: { type: "typosquat", severity: "high", desc: 'Name is edit-distance ' + ts.distance + ' from the popular package "' + ts.real + '". Confirm this is the package you intend.', fix: 'Verify, or use "' + ts.real + '"' } });
@@ -254,11 +256,11 @@ export function renderSupplyChainAnalyzer(main) {
 
       if (rows.length > 0) {
         html += '<h3 style="margin:0 0 8px;font-size:.9rem">Findings (' + rows.length + ')</h3>' +
-          '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.78rem">' +
+          '<div style="overflow-x:auto"><table style="width:100%;min-width:720px;border-collapse:collapse;font-size:.78rem">' +
           '<thead><tr style="border-bottom:2px solid var(--line)">' +
           ["Package", "Version", "Severity", "Type", "Issue", "Fix"].map((h) => '<th style="padding:6px;text-align:left;color:var(--mut)">' + h + "</th>").join("") +
           "</tr></thead><tbody>";
-        rows.sort((a, b) => (sevRank(b.f.severity) + (b.f.kev ? 5 : 0)) - (sevRank(a.f.severity) + (a.f.kev ? 5 : 0)));
+        rows.sort((a, b) => (sevRank(b.f.severity) + (b.f.kev ? 5 : 0) + (b.f.malicious ? 10 : 0)) - (sevRank(a.f.severity) + (a.f.kev ? 5 : 0) + (a.f.malicious ? 10 : 0)));
         rows.forEach((r) => {
           const f = r.f, c = SEV[f.severity] || "var(--mut)";
           const ref = f.id ? '<a href="https://osv.dev/vulnerability/' + encodeURIComponent(f.id) + '" target="_blank" rel="noopener" style="color:var(--acc)">' + esc(f.cve || f.id) + "</a>" : "";
@@ -267,6 +269,7 @@ export function renderSupplyChainAnalyzer(main) {
             : r.dep.direct === false ? '<div style="font-size:.62rem;color:var(--mut);text-transform:uppercase;letter-spacing:.03em">transitive</div>' : "";
           // Exploitation badges — text colour only (no inline background chips).
           let badges = "";
+          if (f.malicious) badges += '<span style="color:' + SEV.critical + ';font-weight:700;font-size:.62rem;text-transform:uppercase;letter-spacing:.03em">Malicious package</span>';
           if (f.kev) badges += '<span style="color:' + SEV.critical + ';font-weight:700;font-size:.62rem;text-transform:uppercase;letter-spacing:.03em">Known exploited</span>';
           if (typeof f.epss === "number") {
             const pct = Math.round(f.epss * 100);
