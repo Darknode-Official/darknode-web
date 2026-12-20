@@ -36,16 +36,20 @@ export function mountSetup(slot, ctx) {
   else drawList(slot, ctx, setup);
 }
 
+/** Open the answers form on the next draw (Settings > Workspace > Company setup). */
+export function startEdit() { S.editing = true; S.error = ""; }
+
 function drawForm(slot, ctx, setup) {
   const company = (setup && setup.company) || ctx.company || "";
   const domain = (setup && setup.domain) || "";
   const stack = new Set((setup && setup.stack) || []);
+  const editing = S.editing && !!setup; // nothing saved yet: it is still the first setup
   const chips = [];
   const fromMail = isTestIdentity(ctx.user) ? "" : workDomainFromEmail(ctx.user && ctx.user.email);
   if (fromMail) chips.push(["From your email", fromMail]);
   if (ctx.checked && ctx.checked !== fromMail) chips.push(["Checked here", ctx.checked]);
   slot.innerHTML = `<div class="dk-onbd dk-setup" role="region" aria-label="Company setup">
-    <div class="dk-onbd-h"><b>${S.editing ? "Edit your setup" : "Set up your company"}</b><button type="button" class="dx dk-su-x" data-su="${S.editing ? "cancel" : "skip"}">${S.editing ? "Cancel" : "Skip for now"}</button></div>
+    <div class="dk-onbd-h"><b>${editing ? "Edit your setup" : "Set up your company"}</b><button type="button" class="dx dk-su-x" data-su="${editing ? "cancel" : "skip"}">${editing ? "Cancel" : "Skip for now"}</button></div>
     <p class="dk-su-lede">Your answers decide which checks come first. Nothing is connected or uploaded.</p>
     <form class="dk-su-form" novalidate>
       <div class="dk-su-row">
