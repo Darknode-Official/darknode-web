@@ -187,14 +187,20 @@ group("domain check: live run with injected sources", () => {
     let c = await run(["v=spf1 include:_spf.mail.test ~all"], "v=DMARC1; p=quarantine; rua=mailto:r@mail.test");
     assert.ok(/change ~all to -all/.test(c.spf.fix), c.spf.fix); assert.ok(!/Publish/.test(c.spf.fix));
     assert.ok(/p=reject/.test(c.dmarc.fix) && !/Publish/.test(c.dmarc.fix), c.dmarc.fix);
+    assert.equal(c.dmarc.enforced, true, "quarantine on all mail is enforced");
     c = await run(["v=spf1 +all"], "v=DMARC1; p=reject");
     assert.equal(c.spf.status, "fail"); assert.ok(/Replace \+all with -all/.test(c.spf.fix), c.spf.fix);
     assert.ok(/rua=mailto:/.test(c.dmarc.fix) && /^Add/.test(c.dmarc.fix), c.dmarc.fix);
+    assert.equal(c.dmarc.status, "warn"); assert.equal(c.dmarc.enforced, true, "a missing rua= warns but still rejects forged mail");
     c = await run(["v=spf1 -all", "v=spf1 include:_spf.mail.test -all"], "v=DMARC1; p=reject; pct=50; rua=mailto:r@mail.test");
     assert.ok(/Merge/.test(c.spf.fix), c.spf.fix); assert.ok(/pct=100/.test(c.dmarc.fix), c.dmarc.fix);
+    assert.equal(c.dmarc.enforced, false, "pct=50 leaves half the forged mail through");
+    c = await run(["v=spf1 -all"], "v=DMARC1; p=none; rua=mailto:r@mail.test");
+    assert.equal(c.dmarc.enforced, false, "p=none only reports");
     c = await run(null, null);
     assert.equal(c.spf.status, "fail"); assert.ok(/^Publish one TXT record/.test(c.spf.fix), c.spf.fix);
     assert.equal(c.dmarc.status, "fail"); assert.ok(/^Publish a TXT record at _dmarc\.mail\.test/.test(c.dmarc.fix), c.dmarc.fix);
+    assert.equal(c.dmarc.enforced, false);
   });
   test("HTTPS down at the site is a fail; plain-HTTP-only headers fail HSTS", async () => {
     const d = "plain.test";

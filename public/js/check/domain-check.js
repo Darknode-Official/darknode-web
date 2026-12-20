@@ -247,6 +247,11 @@ const EVAL = {
     const pol = (/\bp\s*=\s*(\w+)/i.exec(a.record || "") || [])[1];
     const r = fromAnalysis(a, "Enforced: p=" + (pol || "reject") + inherited + ".", `Publish a TXT record at _dmarc.${o.domain}, such as v=DMARC1; p=none; rua=mailto:<a mailbox you read>. Read the reports, then move to p=quarantine and p=reject.`, DMARC_FIXES);
     if (r.status !== "pass" && inherited) r.detail = r.detail.replace(/\.?$/, "") + inherited + ".";
+    // receivers act on forged mail: quarantine or reject on all of it (an inherited policy applies sp=
+    // when set). A report-only gap (no rua=) still warns above but is enforced here.
+    const tag = (k) => (new RegExp("(?:^|;)\\s*" + k + "\\s*=\\s*([^;\\s]+)", "i").exec(a.record || "") || [])[1] || "";
+    const eff = ((inherited && tag("sp")) || tag("p")).toLowerCase(), pct = tag("pct");
+    r.enforced = r.status !== "fail" && (eff === "quarantine" || eff === "reject") && (!pct || pct === "100");
     return r;
   },
   dkim(o) {
@@ -391,7 +396,7 @@ export function evaluate(obs) {
   return CHECKS.map((def) => {
     let r;
     try { r = EVAL[def.id](obs); } catch (e) { r = err("the result", msgOf(e)); }
-    return { id: def.id, group: def.group, label: def.label, weight: def.weight, tool: def.tool, status: r.status, detail: r.detail, fix: r.fix || "" };
+    return { id: def.id, group: def.group, label: def.label, weight: def.weight, tool: def.tool, status: r.status, detail: r.detail, fix: r.fix || "", ...(typeof r.enforced === "boolean" ? { enforced: r.enforced } : {}) };
   });
 }
 

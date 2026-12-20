@@ -34,6 +34,9 @@ export const LIMITS = {
   // domains a Free account may watch for its certificate, registration, email/DNS records and website, with
   // alerts by email (worker/free-watch.js enforces it); Pro and above have no domain cap
   watchDomains: { free: 1, pro: -1, team: -1, enterprise: -1 },
+  // supplier domains graded per run in the Personal space's Suppliers tab (deck/supplier-check.js);
+  // a browser-side cap, as each grade reads only public signals, like the free /check page
+  supplierDomains: { free: 3, pro: 25, team: 50, enterprise: 50 },
 };
 
 // Normalise any input into a known tier string.

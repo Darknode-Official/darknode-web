@@ -2431,7 +2431,7 @@ export function renderDeck(host, opts) {
   }
   // Native spaces; `open` = { tab, target } jumps straight to a tool (and runs it on target).
   function mountSpaceScene(id, open){
-    import("/js/deck/spaces.js?v=20261030c").then((m) => m.mountSpace(sceneEls[id], id, { open: open && open.tab ? open : null, openTool: (sec, label) => openTool(sec, label),
+    import("/js/deck/spaces.js?v=20261030c").then((m) => m.mountSpace(sceneEls[id], id, { tier: planTier, open: open && open.tab ? open : null, openTool: (sec, label) => openTool(sec, label),
       // a tab change replaces the page's link (/personal/<tab>); only while this space is what's showing
       onTab: (tab) => { if (curScene === id && sceneWork.hidden) syncUrl(scenePath(id) + (tab && tab !== "home" ? "/" + tab : ""), true); }, confirm: (msg) => (window.dnConfirm ? window.dnConfirm(msg) : Promise.resolve(false)) })).catch(() => toast("Could not load this space"));
   }
@@ -2955,6 +2955,7 @@ export function renderDeck(host, opts) {
     ...(primary ? [] : [{ type: "action", label: "Open full console", group: "Action", icon: IC.ext, run: () => exitDeck() }]),
     // the Personal / Organization space tools live in tabs, not the tool index
     { type: "action", label: "Check my domain", group: "Personal", icon: IC.radar, run: () => openSpaceTool("personal", "domain"), k: "scene:personal", kw: "website email spf dkim dmarc https headers grade dns" },
+    { type: "action", label: "Check suppliers", group: "Personal", icon: IC.nodes, run: () => openSpaceTool("personal", "suppliers"), k: "scene:personal", kw: "supplier vendor third party invoice fraud spoof dmarc domains grade" },
     { type: "action", label: "Check a link or email", group: "Personal", icon: IC.link, run: () => openSpaceTool("personal", "phish"), k: "scene:personal", kw: "phishing url suspicious scam safe lookalike spoof" },
     { type: "action", label: "Find secrets in code", group: "Personal", icon: IC.key, run: () => openSpaceTool("personal", "secrets"), k: "scene:personal", kw: "keys api passwords credentials tokens leaked repository git" },
     { type: "action", label: "Safe to share?", group: "Personal", icon: IC.eye, run: () => openSpaceTool("personal", "data"), k: "scene:personal", kw: "redact personal data pii credit card passwords leaked dlp" },
@@ -3420,7 +3421,7 @@ export function renderDeck(host, opts) {
     const fromDay = new Date(fromTs).toISOString().slice(0, 10);
     // the account's saved checks that are failing or stale, newest first
     const checks = [];
-    const TAB = { domain: "Domain check", portfolio: "Domain portfolio", certs: "Certificates", phish: "Link check", secrets: "Secret scan", data: "Data check" };
+    const TAB = { domain: "Domain check", suppliers: "Supplier check", portfolio: "Domain portfolio", certs: "Certificates", phish: "Link check", secrets: "Secret scan", data: "Data check" };
     const spaces = ["personal"].concat(isLocked("scene:enterprise") ? [] : ["enterprise"]);
     Promise.all([import("/js/deck/native/ui.js").then((m) => m.readRuns).catch(() => null), loadKevCatalog().catch(() => null)]).then(([readRuns, kev]) => {
       if (!box.isConnected) return;
