@@ -18,6 +18,7 @@ const sevRank = (s) => { const i = SEVERITY_LEVELS.indexOf(low(s)); return i < 0
 const toMs = (v) => { const n = Date.parse(v); return Number.isFinite(n) ? n : 0; };
 
 export const ROLES = [
+  { id: "owner", label: "Owner" },
   { id: "ciso", label: "CISO" },
   { id: "analyst", label: "Analyst" },
   { id: "itops", label: "IT ops" },
@@ -25,6 +26,15 @@ export const ROLES = [
 export const ROLE_IDS = ROLES.map((r) => r.id);
 
 const item = (e) => ({ id: e.id, name: cleanTitle(e) || String(e.id || ""), severity: SEVERITY_LEVELS.includes(low(e.severity)) ? low(e.severity) : "info", category: low((e.data || {}).category) });
+// When a finding was first resolved or closed (its status history), else its last update
+// when it is closed now and has no history.
+const DONE = new Set(["resolved", "closed"]);
+function fixedAt(e) {
+  const h = e && e.data && Array.isArray(e.data.history) ? e.data.history : [];
+  let best = 0;
+  for (const x of h) if (x && x.field === "status" && DONE.has(low(x.to))) { const t = toMs(x.ts); if (t && (!best || t < best)) best = t; }
+  return best || (DONE.has(low(e.status)) ? toMs(e.updatedAt) : 0);
+}
 const isVuln = (e) => low(e.type) === "vulnerability" || low((e.data || {}).category).includes("vuln");
 
 /**
@@ -43,6 +53,27 @@ export function roleFocus(entities, opts = {}) {
   const sla = (e) => slaState(e, policy, now, { kevSet });
   const kev = (e) => isKnownExploited(e, kevSet);
   const label = (ROLES.find((r) => r.id === role) || {}).label || role;
+
+  if (role === "owner") {
+    // A business owner's view: how many serious problems are open, what else is open, and
+    // what got fixed lately, in plain words. No SLA or exposure jargon.
+    const serious = open.filter((e) => /^(critical|high)$/.test(low(e.severity)));
+    const fixed = ents.filter((e) => isFinding(e) && !isOpen(e)).filter((e) => { const t = fixedAt(e); return t && t <= now && now - t <= 30 * 86400000; });
+    const ranked = open.slice().sort((a, b) =>
+      sevRank(a.severity) - sevRank(b.severity)
+      || (kev(b) ? 1 : 0) - (kev(a) ? 1 : 0)
+      || toMs(a.createdAt) - toMs(b.createdAt));
+    return {
+      role, label, lead: "What is open and what got fixed lately. Fix these first, below, lists each problem with its fix.",
+      metrics: [
+        { label: "Serious problems", value: serious.length },
+        { label: "Other open issues", value: open.length - serious.length },
+        { label: "Fixed in the last 30 days", value: fixed.length },
+      ],
+      items: ranked.slice(0, 5).map(item),
+      emptyText: "Nothing open. Check a domain or scan your code and anything wrong shows up here.",
+    };
+  }
 
   if (role === "ciso") {
     const snap = snapshot(ents, { now, policy, kevSet });
