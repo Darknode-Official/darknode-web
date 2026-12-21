@@ -2,6 +2,7 @@ import { test, group, assert } from "../harness.mjs";
 import { cleanSnapshot, accountTier, buildMonthly, MAX_FIXES } from "../../worker/monthly.js";
 import { cronJob, MONTHLY_CRON, WINBACK_CRON } from "../../worker/worker.js";
 import { unsubToken } from "../../worker/digest.js";
+import { KEYED_BY_UID } from "../../worker/account-delete.js";
 
 const NOW = Date.UTC(2027, 0, 1, 14);
 const DAY = 86400000;
@@ -42,6 +43,9 @@ group("worker/monthly summary", () => {
     assert.ok(m.text.includes("- ab.test: C (70/100), 2 failing, 1 warnings") && m.text.includes("Cyber Essentials 1 of 5 controls with a gap"));
     const t = buildMonthly({ snap: cleanSnapshot({}, NOW), now: NOW, test: true });
     assert.ok(t.subject.startsWith("[Test] ") && t.html.includes("Nothing open.") && t.html.includes("No open issues."));
+  });
+  test("deleting the account deletes the stored summary, and the data export includes it", () => {
+    assert.ok(KEYED_BY_UID.includes("summary"));
   });
   test("the 1st-of-month cron runs the monthly job; the others keep theirs", () => {
     assert.equal(MONTHLY_CRON, "0 14 1 * *");
