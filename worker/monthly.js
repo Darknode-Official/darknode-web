@@ -10,7 +10,7 @@
 // rules access; only this Worker reads and writes it with the FIREBASE_SA service account.
 // The plan is checked on every change and again before every send.
 
-import { SITE, readSA, googleToken, unsubToken, unsubSecret, fsBase, fromDoc, toFields, mail, resend } from "./digest.js";
+import { SITE, readSA, googleToken, unsubToken, unsubSecret, fsBase, fromDoc, toFields, mail, resend, testWait, testWaitMsg } from "./digest.js";
 import { userTier, planRank, featureDenied } from "./plan.js";
 
 const DAY = 86400000;
@@ -128,7 +128,7 @@ export async function handleSummary(request, env, rest, json, principal) {
     const deny = featureDenied("monthlySummary", await userTier(env.FIREBASE_PROJECT_ID, principal));
     if (rest === "prefs" && request.method === "GET") {
       const p = await readDoc(env, uid);
-      return json({ on: !!p.on && !deny, allowed: !deny, email, verified, snapshotAt: (p.snap && p.snap.at) || null, lastSent: p.lastSent || null });
+      return json({ on: !!p.on && !deny, allowed: !deny, email, verified, snapshotAt: (p.snap && p.snap.at) || null, lastSent: p.lastSent || null, testWait: testWait(p) });
     }
     if (deny) return json({ error: deny }, 403);
     if (rest === "prefs" && request.method === "POST") {
@@ -157,12 +157,12 @@ export async function handleSummary(request, env, rest, json, principal) {
       if (!(verified && email)) return json({ error: "Verify your email address first." }, 400);
       const p = await readDoc(env, uid);
       if (!p.snap) return json({ error: "Open the Deck home once with the summary on, then send a test." }, 400);
-      if (p.lastTest && Date.now() - p.lastTest < 10 * 60000) return json({ error: "A test was sent a few minutes ago. Try again in 10 minutes." }, 429);
+      if (testWait(p)) return json({ error: testWaitMsg(p) }, 429);
       const url = await unsubUrl(env, uid);
       await resend(env, "/emails", mail(env, email, uid, buildMonthly({ snap: p.snap, unsubUrl: url, test: true }), url));
       p.lastTest = Date.now();
       await writeDoc(env, uid, p);
-      return json({ ok: true, to: email });
+      return json({ ok: true, to: email, testWait: testWait(p) });
     }
     return json({ error: "Not found" }, 404);
   } catch (e) {

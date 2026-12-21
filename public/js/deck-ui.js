@@ -32,6 +32,7 @@ import { isSimulated } from "/js/core/posture.js";
 import { tierFrom, rank, planLabel, TIERS, PLAN_GROUP, PLAN_ITEM } from "/js/core/entitlements.js?v=20261029c";
 import * as findings from "/js/core/findings.js?v=20261028a";
 import { loadKevCatalog } from "/js/core/kev-feed.js?v=20261101a";
+import { kevName } from "/js/core/kev-name.js";
 import { attachExplain, EXPLAIN, explainEnabled, setExplainEnabled } from "/js/ui/explain.js?v=20261027b";
 import { startGraphSync, stopGraphSync } from "/js/graph-sync.js";
 import { storeKeyFor, activityKey } from "/js/security-graph.js"; // singleton: never version
@@ -3458,7 +3459,7 @@ export function renderDeck(host, opts) {
       const gl = !!el.querySelector("#dkGlance"), hasRuns = readRuns && spaces.some((sp) => readRuns(sp).some((r) => r && !(gl && r.tool === "domain")));
       if (!kevNew.length && !checks.length && hasRuns) { box.hidden = true; return; }
       const when = fresh ? "the last 7 days" : timeAgo(prev).replace(" ago", "") + " ago";
-      const kevRows = kevNew.slice(0, 5).map((v) => `<button class="dk-snrow" type="button" data-cve="${esc(v.cveID)}"><span class="id">${esc(v.cveID)}</span><span class="nm">${esc([v.vendorProject, v.product].filter(Boolean).join(" ") || v.vulnerabilityName)}</span>${v.knownRansomwareCampaignUse === "Known" ? '<span class="dk-kevb">Ransomware</span>' : ""}<span class="dt">${esc(v.dateAdded)}</span></button>`).join("");
+      const kevRows = kevNew.slice(0, 5).map((v) => `<button class="dk-snrow" type="button" data-cve="${esc(v.cveID)}"><span class="id">${esc(v.cveID)}</span><span class="nm">${esc(kevName(v.vendorProject, v.product) || v.vulnerabilityName)}</span>${v.knownRansomwareCampaignUse === "Known" ? '<span class="dk-kevb">Ransomware</span>' : ""}<span class="dt">${esc(v.dateAdded)}</span></button>`).join("");
       const kevCol = `<div class="dk-sncol"><h3>Added to CISA KEV <b>${kevNew.length}</b></h3>${kevRows || `<div class="dk-nempty">No new known-exploited vulnerabilities since ${fresh ? "a week ago" : "you were last here"}.</div>`}${kevNew.length > 5 ? `<span class="mo" role="button" tabindex="0" data-scene="threat">${kevNew.length - 5} more in Threat &amp; vulns</span>` : ""}</div>`;
       const ckRows = checks.slice(0, 5).map((c) => `<button class="dk-snrow" type="button" data-sp="${c.sp}" data-tab="${esc(c.r.tool)}"${c.r.tool === "domain" ? ` data-target="${esc(c.r.target || "")}"` : ""}><span class="lv ${c.bad ? (c.r.level === "bad" ? "bad" : "warn") : "old"}">${c.bad ? (c.r.level === "bad" ? "Failing" : "Warning") : "Stale"}</span><span class="nm">${esc(TAB[c.r.tool])}: ${esc(c.r.target || "")}<small>${esc(c.r.summary || "")}</small></span><span class="dt">${esc(timeAgo(c.r.at || 0))}</span></button>`).join("");
       const ckCol = `<div class="dk-sncol"><h3>Your checks${checks.length ? ` <b>${checks.length}</b>` : ""}</h3>${ckRows || (hasRuns ? `<div class="dk-nempty">Every saved check is passing and was run this week.</div>` : `<div class="dk-nempty">Save your domains in Personal and this column flags certificates about to expire and grades that slipped, each time you come back.</div><button class="dk-tibtn on" type="button" data-sp="personal" data-tab="certs">Watch my certificates</button>`)}</div>`;
@@ -4791,25 +4792,21 @@ export function renderDeck(host, opts) {
     if (!on) return;
     const paint = (v) => { on.disabled = false; on.classList.toggle("on", !!v); on.textContent = v ? "On" : "Off"; };
     const when = (d) => (d && d.snapshotAt ? "Summary updated from this Deck on " + new Date(d.snapshotAt).toLocaleDateString() + "." : "") + (d && d.lastSent ? " Last sent " + new Date(d.lastSent).toLocaleDateString() + "." : "");
-    import("/js/deck/monthly-client.js").then((m) => {
+    Promise.all([import("/js/deck/monthly-client.js"), import("/js/deck/test-button.js")]).then(([m, { testButton }]) => {
+      const test = testButton(tb, st, { send: m.sendMonthlyTest, load: m.getMonthly });
       m.getMonthly().then((d) => {
         if (!el.isConnected) return;
-        paint(d.on); m.rememberMonthly(d.on); tb.disabled = !(d.verified && d.on);
+        paint(d.on); m.rememberMonthly(d.on);
         st.textContent = d.verified ? when(d) || "See exactly what arrives in your inbox." : "Verify your email address to use the summary.";
+        test.set(d.verified && d.on, d.testWait || 0);
         if (!d.verified) on.disabled = !d.on;
       }).catch((e) => { on.textContent = "Unavailable"; st.textContent = String((e && e.message) || "Could not load the summary setting."); });
       on.onclick = () => {
         const want = !on.classList.contains("on");
         on.disabled = true; on.textContent = "Saving";
         (want ? monthlySnapshot() : Promise.resolve(null)).then((snap) => m.saveMonthly(want, snap))
-          .then((r) => { paint(r.on); tb.disabled = !r.on; toast(r.on ? "Monthly summary on. It arrives on the 1st of each month." : "Monthly summary off. Its saved copy was deleted."); st.textContent = r.on ? when(r) : "See exactly what arrives in your inbox."; })
+          .then((r) => { paint(r.on); test.set(r.on); toast(r.on ? "Monthly summary on. It arrives on the 1st of each month." : "Monthly summary off. Its saved copy was deleted."); st.textContent = r.on ? when(r) : "See exactly what arrives in your inbox."; })
           .catch((e) => { paint(!want); toast(String((e && e.message) || "Could not save")); });
-      };
-      tb.onclick = () => {
-        tb.disabled = true; tb.textContent = "Sending";
-        m.sendMonthlyTest().then((r) => { st.textContent = "Test sent to " + r.to + ". Check your inbox (and spam folder)."; })
-          .catch((e) => { st.textContent = String((e && e.message) || "Could not send the test."); })
-          .finally(() => { tb.disabled = false; tb.textContent = "Send test"; });
       };
     }).catch(() => { on.textContent = "Unavailable"; });
   }
@@ -4823,11 +4820,13 @@ export function renderDeck(host, opts) {
         : "No certificates watched yet. Add your domains in Personal, Certificates, and the digest includes them.";
     };
     const paint = (v) => { on.disabled = false; on.classList.toggle("on", !!v); on.textContent = v ? "On" : "Off"; };
-    import("/js/deck/digest-client.js").then((m) => {
+    Promise.all([import("/js/deck/digest-client.js"), import("/js/deck/test-button.js")]).then(([m, { testButton }]) => {
+      const test = testButton(tb, st, { send: m.sendDigestTest, load: m.getDigest });
       m.getDigest().then((d) => {
         if (!el.isConnected) return;
-        paint(d.on); m.rememberDigest(d.on); tb.disabled = !d.verified;
+        paint(d.on); m.rememberDigest(d.on);
         st.textContent = d.verified ? watchLine(m, d) : "Verify your email address to use the digest.";
+        test.set(d.verified, d.testWait || 0);
         if (!d.verified) on.disabled = !d.on;
       }).catch((e) => { on.textContent = "Unavailable"; st.textContent = (e && e.status === 401) ? "Sign in with your account to use the email digest." : String((e && e.message) || "Could not load the digest setting."); });
       on.onclick = () => {
@@ -4835,12 +4834,6 @@ export function renderDeck(host, opts) {
         on.disabled = true; on.textContent = "Saving";
         m.saveDigest(want).then((r) => { paint(r.on); toast(r.on ? "Weekly digest on. The first one arrives Monday." : "Weekly digest off."); st.textContent = watchLine(m); })
           .catch((e) => { paint(!want); toast(String((e && e.message) || "Could not save")); });
-      };
-      tb.onclick = () => {
-        tb.disabled = true; tb.textContent = "Sending";
-        m.sendDigestTest().then((r) => { st.textContent = "Test sent to " + r.to + ". Check your inbox (and spam folder)."; })
-          .catch((e) => { st.textContent = String((e && e.message) || "Could not send the test."); })
-          .finally(() => { tb.disabled = false; tb.textContent = "Send test"; });
       };
     }).catch(() => { on.textContent = "Unavailable"; });
   }
