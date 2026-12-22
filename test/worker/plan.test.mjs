@@ -3,7 +3,7 @@
 import { test, group, assert } from "../harness.mjs";
 import { readFileSync } from "node:fs";
 import worker from "../../worker/worker.js";
-import { GEMINI_MODELS, CLAUDE_PLAN, userTier, planDenied } from "../../worker/plan.js";
+import { GEMINI_MODELS, CLAUDE_PLAN, CLAUDE_RENAMED, userTier, planDenied } from "../../worker/plan.js";
 
 const P = (o = {}) => ({ kind: "user", uid: "u1", token: "tok", claims: {}, ...o });
 const docFetch = (tier, status = 200) => { const f = async () => { f.calls++; return { ok: status === 200, status, json: async () => (tier ? { fields: { tier: { stringValue: tier } } } : { fields: {} }) }; }; f.calls = 0; return f; };
@@ -21,10 +21,12 @@ async function chat(body, env = {}) {
 }
 
 group("worker: paid AI models", () => {
-  test("Fable 5.1, Opus 5.5 and Darknode Max need Pro; the everyday models stay free", () => {
+  test("Fable 5.1, Opus 5.6 and Darknode Max need Pro; the everyday models stay free", () => {
     assert.equal(CLAUDE_PLAN.get("claude-fable-5-1"), "pro");
-    assert.equal(CLAUDE_PLAN.get("claude-opus-5-5"), "pro");
-    assert.equal(CLAUDE_PLAN.get("claude-sonnet-5-5"), "free");
+    assert.equal(CLAUDE_PLAN.get("claude-opus-5-6"), "pro");
+    assert.equal(CLAUDE_PLAN.get("claude-sonnet-5-6"), "free");
+    assert.equal(CLAUDE_PLAN.get("claude-opus-5-5"), undefined);
+    for (const [from, to] of CLAUDE_RENAMED) assert.ok(CLAUDE_PLAN.has(to) && !CLAUDE_PLAN.has(from), from);
     assert.equal(GEMINI_MODELS.get("gemini-3.8-flash"), "pro");
     assert.equal(GEMINI_MODELS.get("gemini-3.5-flash"), "free");
     assert.equal(GEMINI_MODELS.get("gemini-3.1-pro-preview"), undefined);
@@ -68,7 +70,7 @@ group("worker: paid AI models", () => {
 
   test("webai lists the paid models with plan: pro and filters them by tier", () => {
     const src = readFileSync(new URL("../../public/js/webai.js", import.meta.url), "utf8");
-    for (const id of ["claude-fable-5-1", "claude-opus-5-5", "gemini-3.8-flash"]) assert.ok(new RegExp('id: "' + id + '"[^\\n]*plan: "pro"').test(src), id);
+    for (const id of ["claude-fable-5-1", "claude-opus-5-6", "gemini-3.8-flash"]) assert.ok(new RegExp('id: "' + id + '"[^\\n]*plan: "pro"').test(src), id);
     assert.ok(/MODELS\.filter\(\(m\) => !m\.plan/.test(src));
   });
 });

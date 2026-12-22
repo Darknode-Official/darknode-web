@@ -26,7 +26,7 @@ import { hostAllowed, ipOnCloudflare } from "./net-guard.js";
 import { readCapped } from "./body-cap.js";
 import { handleIntel } from "./intel.js";
 import { matchRoute, authenticate, authorize, attachPrincipal, rateCheck, ipCeiling, requestId, withHeaders } from "./auth.js";
-import { GEMINI_MODELS, CLAUDE_PLAN, userTier, planDenied } from "./plan.js";
+import { GEMINI_MODELS, CLAUDE_PLAN, CLAUDE_RENAMED, userTier, planDenied } from "./plan.js";
 import { chargeQuota, refundQuota, quotaMessage, takeDaily } from "./quota.js";
 import { logScan } from "./scan-log.js";
 import { handleDigest, handleUnsubscribe, runDigest } from "./digest.js";
@@ -580,7 +580,7 @@ function streamBack(upstream, isGemini, opts = {}) {
 // signed-in users only (admins only when CLAUDE_ACCESS="admin"), a per-user limit of
 // CLAUDE_PER_MIN calls a minute, a daily Claude allowance by plan (quota.js), an allow-listed model set, and capped input/output.
 // Upstream error bodies are not forwarded (they can describe the account).
-export const CLAUDE_MODELS = new Set(["claude-fable-5-1", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]);
+export const CLAUDE_MODELS = new Set(["claude-fable-5-1", "claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5"]);
 const CLAUDE_PER_MIN = 6, CLAUDE_MAX_INPUT_CHARS = 120000, CLAUDE_MAX_TOKENS = 4096;
 
 // OpenAI-style messages -> { system, messages } for the Messages API: system turns are
@@ -890,7 +890,8 @@ async function route(request, env, rid) {
       if (raw === null) return json({ error: "Request too large." }, 413); // parity with the other routes' body caps
       body = JSON.parse(raw);
     } catch (_) { return json({ error: "Invalid JSON body" }, 400); }
-    const { provider, model, messages } = body || {};
+    let { provider, model, messages } = body || {};
+    if (provider === "anthropic" && CLAUDE_RENAMED.has(model)) model = CLAUDE_RENAMED.get(model);
     if (!provider || !model || !messages) return json({ error: "Missing provider, model, or messages" }, 400);
 
     const cfg = Object.prototype.hasOwnProperty.call(PROVIDERS, provider) ? PROVIDERS[provider] : null;

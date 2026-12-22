@@ -81,15 +81,17 @@ group("worker: server-held Claude", () => {
   });
   test("no key: 503; unknown model: 400; signed out: 401; none reach Anthropic", async () => {
     const env = { ANTHROPIC_KEY: "test-key", FIREBASE_PROJECT_ID: "p1" };
-    const a = await chat(msg("claude-opus-5-5"), { FIREBASE_PROJECT_ID: "p1" });
+    const a = await chat(msg("claude-opus-5-6"), { FIREBASE_PROJECT_ID: "p1" });
     assert.equal(a.status, 503);
     const b = await chat(msg("claude-2"), env);
     assert.equal(b.status, 400);
-    const c = await chat(msg("claude-opus-5-5"), env);
+    const c = await chat(msg("claude-opus-5-6"), env);
     assert.equal(c.status, 401); assert.equal(c.body.error, "Sign in to use Claude models.");
-    const d = await chat(msg("claude-opus-5-5"), env, { Authorization: "Bearer not.a.jwt" });
+    const d = await chat(msg("claude-opus-5-6"), env, { Authorization: "Bearer not.a.jwt" });
     assert.equal(d.status, 401);
-    for (const r of [a, b, c, d]) assert.equal(r.upstreamCalls, 0);
+    const old = await chat(msg("claude-opus-5-5"), env);
+    assert.equal(old.status, 401, "a replaced 5.5 id is mapped to 5.6, not refused as unknown");
+    for (const r of [a, b, c, d, old]) assert.equal(r.upstreamCalls, 0);
     assert.ok(![a, b, c, d].some((r) => JSON.stringify(r.body).includes("test-key")));
   });
   test("the allow-list holds only current Claude ids", () => {
