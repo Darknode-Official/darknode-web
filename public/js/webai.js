@@ -524,10 +524,10 @@ ${E} .mt:hover{background:rgba(0,0,0,.06)!important;color:#1d1c1a!important}
             <div class="ai2-bar">
               <div class="ai2-bar-l">
                 <button class="ai2-tool" id="aiHistBtn" title="Show / hide chat history" aria-label="Chat history" aria-haspopup="true" aria-expanded="false" aria-controls="aiHist"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 5h12M4 10h12M4 15h8" stroke-linecap="round"/></svg></button>
-                <label class="ai2-modelwrap" title="Model">
+                <div class="ai2-modelwrap" title="Model">
                   <select class="ai2-model" id="aiModel" aria-label="AI model">${optionsHtml}</select>
                   <svg class="ai2-model-caret" viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                </label>
+                </div>
                 <button class="ai2-tool" id="aiImg" title="Attach image or text/code file" aria-label="Attach file"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13.5 8.5l-4.6 4.6a2.5 2.5 0 01-3.5-3.5l5.3-5.3a1.6 1.6 0 012.3 2.3l-5.3 5.3a.7.7 0 01-1-1l4.9-4.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                 <button class="ai2-tool" id="aiSys" title="System prompt" aria-label="System prompt"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="2.5"/><path d="M10 3v2M10 15v2M3 10h2M15 10h2M5.5 5.5l1.4 1.4M13.1 13.1l1.4 1.4M14.5 5.5l-1.4 1.4M6.9 13.1l-1.4 1.4" stroke-linecap="round"/></svg></button>
                 <button class="ai2-tool ai2-tool-txt" id="aiClear" title="Clear conversation" aria-label="Clear conversation">Clear</button>
@@ -607,10 +607,13 @@ ${E} .mt:hover{background:rgba(0,0,0,.06)!important;color:#1d1c1a!important}
   sel.onchange = () => { try { localStorage.setItem(MODEL_KEY, sel.value); } catch (_) {} const m = availableModels().find((x) => sel.value === x.provider + ":" + x.id); if (m) status.textContent = "Switched to " + m.name; updateByokHint(); };
   // Model menu drawn in the page. A native <select> popup ignores page CSS and the Deck's
   // invert filter, so it came up in raw system colours. The select stays the source of truth.
+  // The wrapper must not be a <label>: Chrome passes a click on a menu row to the select
+  // and opens the native popup right after a pick.
   (() => {
     const wrap = sel.parentElement;
     const menu = document.createElement("div");
     menu.className = "ai2-mmenu"; menu.setAttribute("role", "listbox"); menu.hidden = true;
+    menu.addEventListener("mousedown", (e) => e.preventDefault()); // headings and gaps keep it open
     wrap.appendChild(menu);
     let items = [], act = -1;
     const mark = (i) => { act = i; items.forEach((el, j) => el.classList.toggle("is-active", j === i)); if (items[i]) items[i].scrollIntoView({ block: "nearest" }); };
@@ -625,7 +628,6 @@ ${E} .mt:hover{background:rgba(0,0,0,.06)!important;color:#1d1c1a!important}
           const it = document.createElement("div");
           it.className = "ai2-mopt"; it.setAttribute("role", "option"); it.textContent = o.textContent; it.title = o.textContent;
           it.setAttribute("aria-selected", String(o.value === sel.value));
-          it.addEventListener("mousedown", (e) => e.preventDefault());
           it.addEventListener("click", () => pick(o.value));
           it.addEventListener("mousemove", () => { const j = items.indexOf(it); if (j !== act) mark(j); });
           menu.appendChild(it); items.push({ el: it, v: o.value });
