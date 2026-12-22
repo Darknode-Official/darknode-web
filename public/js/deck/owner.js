@@ -274,7 +274,7 @@ function paintInbox() {
   const errs = ib.errors ? ib.errors.slice(0, 20) : null;
   const n = (list, hot) => `<span class="n${hot && list && list.length ? " hot" : ""}">${list ? list.length : "…"}</span>`;
   host.innerHTML = `<h2>Waiting for you</h2>
-    <p class="own-note">Answer these first: each one is a person asking for something.</p>
+    <p class="own-note">Answer these first: each one is a person asking for something. New plan requests are also emailed to you within 15 minutes, at most one email an hour.</p>
     <h2 style="margin-top:10px">Plan requests ${n(ups, true)}</h2>
     ${itemsHtml(ups, ib.fail.upgrades, "No open requests.", (r) => `<div class="own-item" data-rid="${E(r.id)}" data-uid="${E(r.uid || "")}" data-tier="${E(r.tier || "")}">
       <div class="h"><b>${E(PLAN[r.tier] || r.tier || "-")}</b><span class="m">${E(r.email || r.uid || "")} · ${E(ago(tsMs(r.ts)))}</span><span class="sp"></span>
@@ -320,7 +320,7 @@ function paintWb() {
       <div><span>Next run</span><b>${next.length ? next.length + (next.length === 1 ? " person" : " people") : "No one"}</b></div>
     </div>
     ${next.length ? `<p class="own-note" style="margin-top:8px">${next.map(E).join(", ")}</p>` : ""}
-    ${runLine("Last reminder run", (w.runs || {}).winback)}${runLine("Last Monday summary run", (w.runs || {}).digest)}
+    ${runLine("Last reminder run", (w.runs || {}).winback)}${runLine("Last Monday summary run", (w.runs || {}).digest)}${runLine("Last check for plan requests", (w.runs || {}).upgrades)}
     <div class="own-row"><button class="own-btn" data-act="wbtest">Send me a test</button></div>`;
 }
 
