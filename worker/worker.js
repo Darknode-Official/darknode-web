@@ -33,6 +33,7 @@ import { handleDigest, handleUnsubscribe, runDigest } from "./digest.js";
 import { handleSummary, handleSummaryUnsubscribe, runMonthly } from "./monthly.js";
 import { handleAdminUsers } from "./admin-users.js";
 import { runJob } from "./cron-log.js";
+import { runUpgradeAlert } from "./upgrade-alert.js";
 import { runWinBack, handleAdminWinBack, handleWinBackStop, STOP_PATH as WINBACK_STOP_PATH } from "./winback.js";
 import { handleAccountDelete, handleAccountExport, handleAdminDeletions } from "./account-delete.js";
 import { handleUsage } from "./usage.js";
@@ -778,7 +779,8 @@ async function smartAsk(env, keys, contents) {
 
 export const WINBACK_CRON = "0 15 * * *";
 export const MONTHLY_CRON = "0 14 1 * *";
-export const cronJob = (cron) => (cron === WINBACK_CRON ? { name: "winback", run: runWinBack } : cron === MONTHLY_CRON ? { name: "monthly", run: runMonthly } : { name: "digest", run: runDigest });
+export const UPGRADE_CRON = "*/15 * * * *";
+export const cronJob = (cron) => (cron === WINBACK_CRON ? { name: "winback", run: runWinBack } : cron === MONTHLY_CRON ? { name: "monthly", run: runMonthly } : cron === UPGRADE_CRON ? { name: "upgrades", run: runUpgradeAlert } : { name: "digest", run: runDigest });
 
 export default {
   // A handler that throws (e.g. a JSON body of `null` on /api/intel) must not become
@@ -791,7 +793,8 @@ export default {
     return withHeaders(res, { "x-request-id": rid });
   },
   // Crons in wrangler.toml, production only: the Monday digest (DIGEST_CRON), the daily
-  // one-time reminder (WINBACK_CRON) and the monthly summary on the 1st (MONTHLY_CRON).
+  // one-time reminder (WINBACK_CRON), the monthly summary on the 1st (MONTHLY_CRON) and,
+  // every 15 minutes, new upgrade requests to the owner (UPGRADE_CRON).
   async scheduled(event, env, ctx) {
     ctx.waitUntil(runJob(cronJob(event.cron), env));
   },

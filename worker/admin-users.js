@@ -17,8 +17,8 @@ export function authUserRow(u) {
   };
 }
 
-// Every Firebase Auth account as authUserRow rows. Throws on a failed page.
-export async function listAuthAccounts(env, token, doFetch = fetch, retryMs = 800) {
+// Every Firebase Auth account, one `row(account)` each. Throws on a failed page.
+export async function listAuthAccounts(env, token, doFetch = fetch, retryMs = 800, row = authUserRow) {
   const users = [];
   let next = "";
   for (let page = 0; page < 20; page++) { // 20 x 1000 accounts
@@ -28,7 +28,7 @@ export async function listAuthAccounts(env, token, doFetch = fetch, retryMs = 80
     if (r.status === 429 || r.status >= 500) { await new Promise((ok) => setTimeout(ok, retryMs)); r = await doFetch(url, { headers: { Authorization: "Bearer " + token } }); }
     if (!r.ok) throw new Error("Firebase Auth listing failed (HTTP " + r.status + ").");
     const d = await r.json().catch(() => ({}));
-    for (const u of d.users || []) users.push(authUserRow(u));
+    for (const u of d.users || []) users.push(row(u));
     next = d.nextPageToken || "";
     if (!next) break;
   }
