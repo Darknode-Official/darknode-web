@@ -130,8 +130,8 @@ const DEFAULT_MODEL_ID = "gemini-3.5-flash";
 // for anyone else, so hiding them here is only about not offering what won't work.
 const CLAUDE_MODELS = [
   { id: "claude-fable-5-1", name: "Claude Fable 5.1", provider: "anthropic", group: "Claude", sub: "most capable, Pro plan", plan: "pro" },
-  { id: "claude-opus-5-5", name: "Claude Opus 5.5", provider: "anthropic", group: "Claude", sub: "Pro plan", plan: "pro" },
-  { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5", provider: "anthropic", group: "Claude", sub: "sign-in" },
+  { id: "claude-opus-5-6", name: "Claude Opus 5.6", provider: "anthropic", group: "Claude", sub: "Pro plan", plan: "pro" },
+  { id: "claude-sonnet-5-6", name: "Claude Sonnet 5.6", provider: "anthropic", group: "Claude", sub: "sign-in" },
   { id: "claude-haiku-5-5", name: "Claude Haiku 5.5", provider: "anthropic", group: "Claude", sub: "fastest, sign-in" },
 ];
 
@@ -416,14 +416,15 @@ function inDesktopApp() {
 
 export function renderAI(main) {
   const models = availableModels();
-  const saved = (() => { try { return localStorage.getItem(MODEL_KEY) || ""; } catch (_) { return ""; } })();
+  // A saved Claude 5.5 choice carries over to its 5.6 successor (worker/plan.js CLAUDE_RENAMED).
+  const saved = (() => { try { return localStorage.getItem(MODEL_KEY) || ""; } catch (_) { return ""; } })().replace(/claude-(opus|sonnet)-5-5$/, "claude-$1-5-6");
   // If the user picked a provider in DarkDeck ("Use in Darknode AI"), prefer it.
   const prefProv = (() => { try { return localStorage.getItem("dn_ai_pref_provider") || ""; } catch (_) { return ""; } })();
   const defaultModel = models.find((m) => (m.provider + ":" + m.id) === saved)
     || models.find((m) => m.id === saved)  // back-compat: older builds stored id only
     || (prefProv && models.find((m) => m.provider === prefProv && m.group === "Connected"))
     // The desktop app defaults to Claude (Darknode's server key; signed-in, plan-gated as on the web).
-    || (inDesktopApp() && (models.find((m) => m.id === "claude-opus-5-5") || models.find((m) => m.id === "claude-sonnet-5-5")))
+    || (inDesktopApp() && (models.find((m) => m.id === "claude-opus-5-6") || models.find((m) => m.id === "claude-sonnet-5-6")))
     || models.find((m) => m.id === DEFAULT_MODEL_ID)
     || models[0];
 

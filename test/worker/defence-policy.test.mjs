@@ -35,7 +35,7 @@ group("worker: defence policy on every provider", () => {
     assert.ok(body.includes("Darknode policy"));
   });
   test("Claude gets the policy in its system block, ahead of the client's text", () => {
-    const b = toClaudeBody("claude-sonnet-5-5", withDefencePolicy([{ role: "system", content: "client" }, { role: "user", content: "hi" }]));
+    const b = toClaudeBody("claude-sonnet-5-6", withDefencePolicy([{ role: "system", content: "client" }, { role: "user", content: "hi" }]));
     assert.ok(b.system.startsWith(DEFENCE_POLICY));
     assert.ok(b.system.includes("client"));
     assert.equal(b.messages.length, 1);
