@@ -13,6 +13,8 @@
 // Pure builders (buildDigest, certRows, validatePrefs, unsubToken) are unit-tested; the rest is
 // thin REST plumbing.
 
+import { kevName } from "../public/js/core/kev-name.js";
+
 export const SITE = "https://darknode.ai";
 export const FROM = "Darknode <digest@darknode.ai>"; // also the sender of watch alerts (worker/alert-email.js)
 const DAY = 86400000;
@@ -22,6 +24,11 @@ const DOMAIN_RE = /^(?=.{1,253}$)(?!-)[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63})+$/;
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 // ---- pure ------------------------------------------------------------------------------
+
+// One test email per 10 minutes. ms left before another may be sent, 0 when it may go now.
+const TEST_WAIT = 10 * 60000;
+export const testWait = (p, now = Date.now()) => (p && p.lastTest ? Math.min(TEST_WAIT, Math.max(0, p.lastTest + TEST_WAIT - now)) : 0);
+export const testWaitMsg = (p, now = Date.now()) => { const m = Math.ceil(testWait(p, now) / 60000); return "A test was sent a few minutes ago. Try again in " + m + " minute" + (m === 1 ? "" : "s") + "."; };
 
 // Clean what a client sends. -> { ok, prefs } | { ok:false, error }
 export function validatePrefs(body, prev = {}) {
@@ -91,7 +98,7 @@ export function buildDigest({ kev = [], prefs = {}, now = Date.now(), unsubUrl =
   }
   t.push("ADDED TO CISA KNOWN EXPLOITED VULNERABILITIES THIS WEEK (" + week.length + ")");
   if (!week.length) t.push("None this week.");
-  for (const v of week.slice(0, 15)) t.push("- " + v.cve + " " + [v.vendor, v.product].filter(Boolean).join(" ") + (v.ransomware ? " [used in ransomware]" : "") + " (added " + v.dateAdded + (v.dueDate ? ", federal patch deadline " + v.dueDate : "") + ")");
+  for (const v of week.slice(0, 15)) t.push("- " + v.cve + " " + kevName(v.vendor, v.product) + (v.ransomware ? " [used in ransomware]" : "") + " (added " + v.dateAdded + (v.dueDate ? ", federal patch deadline " + v.dueDate : "") + ")");
   if (week.length > 15) t.push("...and " + (week.length - 15) + " more: " + SITE + "/threat");
   t.push("", "Open the Deck: " + SITE + "/overview", "", "You get this because you turned on the weekly digest in Darknode settings.", "Unsubscribe: " + unsubUrl);
 
@@ -123,7 +130,7 @@ export function buildDigest({ kev = [], prefs = {}, now = Date.now(), unsubUrl =
   rows += head("Newly exploited vulnerabilities", week.length, "Added to CISA's Known Exploited Vulnerabilities catalog in the last 7 days");
   rows += week.length
     ? `<tr><td><table role="presentation" width="100%" cellspacing="0" cellpadding="0">${week.slice(0, 15).map((v) =>
-        `<tr><td style="padding:11px 0;border-top:1px solid #eceae4"><div style="font:600 14px/1.4 ${F};color:#1d1c1a">${esc([v.vendor, v.product].filter(Boolean).join(" ")) || esc(v.cve)}${v.ransomware ? "&nbsp; " + pill("used in ransomware", true) : ""}</div><div style="margin-top:2px;font:13px/1.5 ${F};color:#86837c"><a href="https://nvd.nist.gov/vuln/detail/${encodeURIComponent(v.cve)}" style="color:#2552c6;text-decoration:none;font-family:${MONO}">${esc(v.cve)}</a> &middot; added ${esc(v.dateAdded)}${v.dueDate ? " &middot; federal patch deadline " + esc(v.dueDate) : ""}</div></td></tr>`).join("")}</table></td></tr>` +
+        `<tr><td style="padding:11px 0;border-top:1px solid #eceae4"><div style="font:600 14px/1.4 ${F};color:#1d1c1a">${esc(kevName(v.vendor, v.product)) || esc(v.cve)}${v.ransomware ? "&nbsp; " + pill("used in ransomware", true) : ""}</div><div style="margin-top:2px;font:13px/1.5 ${F};color:#86837c"><a href="https://nvd.nist.gov/vuln/detail/${encodeURIComponent(v.cve)}" style="color:#2552c6;text-decoration:none;font-family:${MONO}">${esc(v.cve)}</a> &middot; added ${esc(v.dateAdded)}${v.dueDate ? " &middot; federal patch deadline " + esc(v.dueDate) : ""}</div></td></tr>`).join("")}</table></td></tr>` +
       (week.length > 15 ? `<tr><td style="padding:12px 0 0;font:13px ${F}"><a href="${SITE}/threat" style="color:#2552c6;font-weight:600">See ${week.length - 15} more in the Deck</a></td></tr>` : "")
     : `<tr><td style="padding:11px 0;border-top:1px solid #eceae4;font:13px/1.5 ${F};color:#56544f">None this week.</td></tr>`;
   const date = new Date(now).toISOString().slice(0, 10);
@@ -237,7 +244,7 @@ export async function handleDigest(request, env, rest, json, principal) {
   try {
     if (rest === "prefs" && request.method === "GET") {
       const p = await readPrefs(env, uid);
-      return json({ on: !!p.on, email, verified, domains: p.domains || [], certs: (p.certs || []).length, certsAt: p.certsAt || null, lastSent: p.lastSent || null });
+      return json({ on: !!p.on, email, verified, domains: p.domains || [], certs: (p.certs || []).length, certsAt: p.certsAt || null, lastSent: p.lastSent || null, testWait: testWait(p) });
     }
     if (rest === "prefs" && request.method === "POST") {
       let body; try { body = JSON.parse(await request.text()); } catch (_) { return json({ error: "Invalid JSON body" }, 400); }
@@ -252,13 +259,13 @@ export async function handleDigest(request, env, rest, json, principal) {
     if (rest === "test" && request.method === "POST") {
       if (!(verified && email)) return json({ error: "Verify your email address first." }, 400);
       const p = await readPrefs(env, uid);
-      if (p.lastTest && Date.now() - p.lastTest < 10 * 60000) return json({ error: "A test was sent a few minutes ago. Try again in 10 minutes." }, 429);
+      if (testWait(p)) return json({ error: testWaitMsg(p) }, 429);
       const url = await unsubUrl(env, uid);
       const d = buildDigest({ kev: await loadKev().catch(() => []), prefs: p, unsubUrl: url, test: true });
       await resend(env, "/emails", mail(env, email, uid, d, url));
       p.lastTest = Date.now();
       await writePrefs(env, uid, p);
-      return json({ ok: true, to: email });
+      return json({ ok: true, to: email, testWait: testWait(p) });
     }
     return json({ error: "Not found" }, 404);
   } catch (e) {
