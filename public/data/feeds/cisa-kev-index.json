@@ -1,8 +1,8 @@
 {
- "updated": "2026-12-22T12:50:34.687Z",
+ "updated": "2026-12-23T12:29:24.867Z",
  "source": "CISA KEV (full catalog index)",
- "catalogVersion": "2026.12.18",
- "count": 1861,
+ "catalogVersion": "2026.12.22",
+ "count": 1863,
  "data": [
   {
    "cve": "CVE-2002-0367",
@@ -8628,6 +8628,11 @@
    "dueDate": "2026-12-13"
   },
   {
+   "cve": "CVE-2026-138442",
+   "dateAdded": "2026-12-22",
+   "dueDate": "2026-12-25"
+  },
+  {
    "cve": "CVE-2026-139934",
    "dateAdded": "2026-12-04",
    "dueDate": "2026-12-07"
@@ -8657,6 +8662,11 @@
    "cve": "CVE-2026-144435",
    "dateAdded": "2026-12-09",
    "dueDate": "2026-12-23"
+  },
+  {
+   "cve": "CVE-2026-145459",
+   "dateAdded": "2026-12-22",
+   "dueDate": "2026-12-25"
   },
   {
    "cve": "CVE-2026-145693",

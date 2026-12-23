@@ -1,10 +1,28 @@
 {
- "updated": "2026-12-22T12:50:34.755Z",
+ "updated": "2026-12-23T12:29:24.925Z",
  "source": "CISA KEV (last 14 days)",
- "catalogVersion": "2026.12.18",
- "since": "2026-12-08",
- "count": 48,
+ "catalogVersion": "2026.12.22",
+ "since": "2026-12-09",
+ "count": 50,
  "data": [
+  {
+   "cve": "CVE-2026-138442",
+   "vendor": "ServiceNow",
+   "product": "ServiceNow AI Platform",
+   "name": "ServiceNow AI Platform Unsafe Reflection Vulnerability",
+   "dateAdded": "2026-12-22",
+   "dueDate": "2026-12-25",
+   "ransomware": false
+  },
+  {
+   "cve": "CVE-2026-145459",
+   "vendor": "Apple",
+   "product": "iOS and iPadOS",
+   "name": "Apple iOS and iPadOS SQL Injection Vulnerability",
+   "dateAdded": "2026-12-22",
+   "dueDate": "2026-12-25",
+   "ransomware": false
+  },
   {
    "cve": "CVE-2026-152070",
    "vendor": "Acronis",

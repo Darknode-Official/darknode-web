@@ -1,14 +1,36 @@
 {
- "updated": "2026-12-22T12:50:34.618Z",
+ "updated": "2026-12-23T12:29:24.803Z",
  "source": "CISA KEV",
  "count": 500,
  "data": [
+  {
+   "cve": "CVE-2026-138442",
+   "vendor": "ServiceNow",
+   "product": "ServiceNow AI Platform",
+   "name": "ServiceNow AI Platform Unsafe Reflection Vulnerability",
+   "description": "ServiceNow AI Platform contains a use of externally-controlled input to select classes or code (“unsafe reflection”) vulnerability that allows an unauthenticated remote attacker to bypass script sandbox restrictions and execute arbitrary code on an affected instance.",
+   "dateAdded": "2026-12-22",
+   "dueDate": "2026-12-25",
+   "action": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
+   "ransomware": "Unknown"
+  },
+  {
+   "cve": "CVE-2026-145459",
+   "vendor": "Apple",
+   "product": "iOS and iPadOS",
+   "name": "Apple iOS and iPadOS SQL Injection Vulnerability",
+   "description": "Apple iOS and iPadOS contain a SQL injection vulnerability in MobileBackup in which processing a maliciously crafted SQLite database during backup may lead to arbitrary code execution.",
+   "dateAdded": "2026-12-22",
+   "dueDate": "2026-12-25",
+   "action": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
+   "ransomware": "Unknown"
+  },
   {
    "cve": "CVE-2026-152070",
    "vendor": "Acronis",
    "product": "Acronis Backup",
    "name": "Acronis Backup Improper Authorization Vulnerability",
-   "description": "Acronis Backup plugin for cPanel & WHM contains an improper authorization vulnerability in the system log collectioon that allows for local privilege escalation.",
+   "description": "Acronis Backup plugin for cPanel & WHM contains an improper authorization vulnerability in the system log collection that allows for local privilege escalation.",
    "dateAdded": "2026-12-18",
    "dueDate": "2027-01-01",
    "action": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
@@ -198,7 +220,7 @@
    "description": "\"Vercel Next.js contains an improper authorization vulnerability that could allow an attacker to bypass authorization checks when an application relies on Next.js middleware to enforce them. This could allow unauthorized access to protected application resources.",
    "dateAdded": "2026-12-16",
    "dueDate": "2026-12-19",
-   "action": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+   "action": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
    "ransomware": "Unknown"
   },
   {
@@ -1856,7 +1878,7 @@
    "vendor": "Kludex",
    "product": "Starlette",
    "name": "Kludex Starlette HTTP Request/Response Smuggling Vulnerability",
-   "description": "Kludex Starlette contains a HTTP request/response smuggling vulnerability that could allow attackers to inject paths into the host part, prepending the actual path leading to issues such as authentication bypass when the authentication depends on the reconstructed URL’s path. This vulnerability could be chaned with CVE-2026-42271.",
+   "description": "Kludex Starlette contains a HTTP request/response smuggling vulnerability that could allow attackers to inject paths into the host part, prepending the actual path leading to issues such as authentication bypass when the authentication depends on the reconstructed URL’s path. This vulnerability could be chained with CVE-2026-42271.",
    "dateAdded": "2026-09-02",
    "dueDate": "2026-09-16",
    "action": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
@@ -3130,7 +3152,7 @@
   {
    "cve": "CVE-2026-20122",
    "vendor": "Cisco",
-   "product": "Catalyst SD-WAN Manger",
+   "product": "Catalyst SD-WAN Manager",
    "name": "Cisco Catalyst SD-WAN Manager Incorrect Use of Privileged APIs Vulnerability",
    "description": "Cisco Catalyst SD-WAN Manager contains an incorrect use of privileged APIs vulnerability due to improper file handling on the API interface of an affected system. An attacker could exploit this vulnerability by uploading a malicious file on the local file system. A successful exploit could allow the attacker to overwrite arbitrary files on the affected system and gain vmanage user privileges.",
    "dateAdded": "2026-04-20",
@@ -4539,7 +4561,7 @@
    "cve": "CVE-2025-54236",
    "vendor": "Adobe",
    "product": "Commerce and Magento",
-   "name": "Adobe Commerce and Magento Improper Input Validation Vulnerability",
+   "name": "Adobe Commerce and Magento Improper Input Validation Vulnerability",
    "description": "Adobe Commerce and Magento Open Source contain an improper input validation vulnerability that could allow an attacker to take over customer accounts through the Commerce REST API.",
    "dateAdded": "2025-10-24",
    "dueDate": "2025-11-14",
@@ -5088,9 +5110,9 @@
   {
    "cve": "CVE-2025-8876",
    "vendor": "N-able",
-   "product": "N-Central",
-   "name": "N-able N-Central Command Injection Vulnerability",
-   "description": "N-able N-Central contains a command injection vulnerability via improper sanitization of user input.",
+   "product": "N-central",
+   "name": "N-able N-central Command Injection Vulnerability",
+   "description": "N-able N-central contains a command injection vulnerability via improper sanitization of user input.",
    "dateAdded": "2025-08-13",
    "dueDate": "2025-08-20",
    "action": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
@@ -5099,9 +5121,9 @@
   {
    "cve": "CVE-2025-8875",
    "vendor": "N-able",
-   "product": "N-Central",
-   "name": "N-able N-Central Insecure Deserialization Vulnerability",
-   "description": "N-able N-Central contains an insecure deserialization vulnerability that could lead to command execution.",
+   "product": "N-central",
+   "name": "N-able N-central Insecure Deserialization Vulnerability",
+   "description": "N-able N-central contains an insecure deserialization vulnerability that could lead to command execution.",
    "dateAdded": "2025-08-13",
    "dueDate": "2025-08-20",
    "action": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
@@ -5478,28 +5500,6 @@
    "description": "Microsoft Windows contains an external control of file name or path vulnerability that could allow an attacker to execute code from a remote WebDAV location specified by the WorkingDirectory attribute of Internet Shortcut files.",
    "dateAdded": "2025-06-10",
    "dueDate": "2025-07-01",
-   "action": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
-   "ransomware": "Unknown"
-  },
-  {
-   "cve": "CVE-2025-24016",
-   "vendor": "Wazuh",
-   "product": "Wazuh Server",
-   "name": "Wazuh Server Deserialization of Untrusted Data Vulnerability",
-   "description": "Wazuh contains a deserialization of untrusted data vulnerability that allows for remote code execution on Wazuh servers.",
-   "dateAdded": "2025-06-10",
-   "dueDate": "2025-07-01",
-   "action": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
-   "ransomware": "Unknown"
-  },
-  {
-   "cve": "CVE-2024-42009",
-   "vendor": "Roundcube",
-   "product": "Webmail",
-   "name": "RoundCube Webmail Cross-Site Scripting Vulnerability",
-   "description": "RoundCube Webmail contains a cross-site scripting vulnerability. This vulnerability could allow a remote attacker to steal and send emails of a victim via a crafted e-mail message that abuses a Desanitization issue in message_body() in program/actions/mail/show.php.",
-   "dateAdded": "2025-06-09",
-   "dueDate": "2025-06-30",
    "action": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
    "ransomware": "Unknown"
   }
