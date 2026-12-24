@@ -38,6 +38,9 @@ export const ROUTES = [
   // proof of domain ownership for the tools that send many requests (ownership.js)
   { id: "ownership", prefix: "/api/ownership/", methods: ["GET", "POST"], auth: "user" },
   { id: "account-delete", path: "/api/account/delete", methods: ["POST"], auth: "user" },
+  // our own verification and password reset emails (auth-email.js)
+  { id: "account-verify-email", path: "/api/account/verify-email", methods: ["POST"], auth: "user" },
+  { id: "account-reset-password", path: "/api/account/reset-password", methods: ["POST"], auth: "none" },
   { id: "account-export", path: "/api/account/export", methods: ["GET"], auth: "user" },
   { id: "admin-deletions", path: "/api/admin/deletions", methods: ["GET", "POST"], auth: "user", role: "admin" },
   { id: "admin-users", path: "/api/admin/users", methods: ["GET"], auth: "user", role: "admin" },
