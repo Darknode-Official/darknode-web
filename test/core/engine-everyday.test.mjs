@@ -427,7 +427,7 @@ group("everyday: round 9", () => {
     assert.ok(/2026-04-03/.test(ask("when is good friday 2026")), "good friday");
     assert.ok(/Sunday, \d{4}-05-\d{2}/.test(ask("when is mothers day")), "mothers day");
     assert.ok(/US date/.test(ask("when is thanksgiving this year")), "US note");
-    assert.ok(/12-25/.test(ask("when is christmas")) && /in \d+ days|today/.test(ask("when is christmas")), "days until");
+    assert.ok(/12-25/.test(ask("when is christmas")) && /in \d+ days?|today|tomorrow/.test(ask("when is christmas")), "days until");
     assert.ok(/2028-02-29/.test(ask("when is leap day")), "leap day");
   });
   test("weekdays and weekends of a year are counted", () => {

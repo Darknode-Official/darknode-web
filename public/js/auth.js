@@ -48,7 +48,7 @@ import { collection as fbCollection, addDoc as fbAddDoc, serverTimestamp as fbSe
 import {
   onAuthStateChanged, signInWithRedirect, signInWithPopup, getRedirectResult, signOut,
   createUserWithEmailAndPassword, signInWithEmailAndPassword, signInWithCredential, GoogleAuthProvider,
-  sendEmailVerification, sendPasswordResetEmail, reload
+  reload
 } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-auth.js";
 import {
   doc, getDoc, setDoc, serverTimestamp
@@ -313,6 +313,7 @@ import {
 } from "/js/cyber.js";
 let _learnHub = null;
 async function loadLearnHub() { if (!_learnHub) { _learnHub = await import("/js/learn-hub.js?v=20261017f"); } return _learnHub; }
+import { sendVerification, sendReset } from "/js/auth-email.js?v=1";
 import { emailConfigured, sendCode, sendLoginAlert, genCode, hashCode, deviceInfo } from "/js/notify.js?v=20261017d";
 import { initSaved } from "/js/saved.js";
 import(/* preload */ "/js/shell-bridge.js").then(m => {
@@ -534,10 +535,8 @@ try {
 } catch (_) {}
 
 // Password-reset "continue" target: bring users back to Darknode after they
-// finish. NOTE: the email's sender name ("Darknode"), the link domain
-// (sentinel-b4194.firebaseapp.com → darknode.ai) and a button-style template
-// are set in the Firebase console (Authentication → Templates + a custom
-// action domain), not here — this only controls where the reset returns to.
+// finish. Used only when Firebase sends the email itself; normally the Worker
+// does (js/auth-email.js, worker/auth-email.js).
 const RESET_ACS = { url: (location.hostname === "localhost" || location.hostname === "127.0.0.1") ? location.origin + "/" : "https://darknode.ai/", handleCodeInApp: false };
 
 const errText = (e) => {
@@ -910,9 +909,9 @@ function renderAuth(mode = "signin") {
           const code = genCode();
           await setDoc(doc(db, "users", cred.user.uid), { email, codeVerified: false, pendingCodeHash: await hashCode(code), pendingCodeExp: Date.now() + 10 * 60 * 1000 }, { merge: true });
           const r = await sendCode(email, code, "");
-          if (!r.ok) { await sendEmailVerification(cred.user); }
+          if (!r.ok) { await sendVerification(cred.user); }
         } else {
-          await sendEmailVerification(cred.user);
+          await sendVerification(cred.user);
         }
       } else {
         try { sessionStorage.setItem("sw_fresh_signin", "1"); } catch (_) {}
@@ -927,7 +926,7 @@ function renderAuth(mode = "signin") {
   on("forgot", async () => {
     const email = document.getElementById("email").value.trim();
     if (!email) return err("Enter your email above first, then click Forgot password.");
-    try { await sendPasswordResetEmail(auth, email, RESET_ACS); err(""); document.getElementById("err").className = "auth-ok"; document.getElementById("err").textContent = "Password reset email sent — check your inbox."; }
+    try { await sendReset(email, RESET_ACS); err(""); document.getElementById("err").className = "auth-ok"; document.getElementById("err").textContent = "If that address has an account, a reset link is on its way. Check your inbox and spam folder."; }
     catch (e) { err(errText(e)); }
   });
   // Browser: swap in Google's FedCM button, and offer the One Tap bubble once.
@@ -959,7 +958,7 @@ function renderVerify(user) {
     else document.getElementById("err").textContent = "Still not verified — check the link in your email.";
   };
   document.getElementById("resend").onclick = async () => {
-    try { await sendEmailVerification(user); document.getElementById("err").className = "auth-ok"; document.getElementById("err").textContent = "Sent again."; }
+    try { await sendVerification(user); document.getElementById("err").className = "auth-ok"; document.getElementById("err").textContent = "Sent again."; }
     catch (e) { document.getElementById("err").textContent = errText(e); }
   };
 }
@@ -1675,7 +1674,7 @@ claude mcp add darknode -- node ~/darknode-cli/darknode.js mcp</code></pre>
     const out = main.querySelector("#set-out"); if (out) out.onclick = () => doLogout();
     const tour = main.querySelector("#set-tour"); if (tour) tour.onclick = () => startTour(tourSteps(isOwner));
     const pwBtn = main.querySelector("#set-pw");
-    if (pwBtn) pwBtn.onclick = async () => { pwBtn.disabled = true; try { await sendPasswordResetEmail(auth, user.email, RESET_ACS); showToast("Password reset link sent to " + user.email, "success"); } catch (e) { showToast(errText(e), "error"); } finally { pwBtn.disabled = false; } };
+    if (pwBtn) pwBtn.onclick = async () => { pwBtn.disabled = true; try { await sendReset(user.email, RESET_ACS); showToast("Password reset link sent to " + user.email, "success"); } catch (e) { showToast(errText(e), "error"); } finally { pwBtn.disabled = false; } };
     const codeInput = main.querySelector("#nexus-code");
     if (codeInput) {
       const note = main.querySelector("#nexus-code-note");

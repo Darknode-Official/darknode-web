@@ -36,6 +36,7 @@ import { runJob } from "./cron-log.js";
 import { runUpgradeAlert } from "./upgrade-alert.js";
 import { runWinBack, handleAdminWinBack, handleWinBackStop, STOP_PATH as WINBACK_STOP_PATH } from "./winback.js";
 import { handleAccountDelete, handleAccountExport, handleAdminDeletions } from "./account-delete.js";
+import { handleVerifyEmail, handleResetPassword } from "./auth-email.js";
 import { handleUsage } from "./usage.js";
 import { handleOwnership, ownedBy } from "./ownership.js";
 import { decideFetch, decideRedirect, redirectMethod, isProbePath, PAGE_BUDGET } from "./fetch-guard.js";
@@ -786,10 +787,10 @@ export default {
   // A handler that throws (e.g. a JSON body of `null` on /api/intel) must not become
   // Cloudflare's HTML 1101 page with no CORS headers: answer JSON 500, no stack.
   // Every response carries x-request-id so a client report can be matched to logs.
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const rid = requestId(request);
     let res;
-    try { res = await route(request, env, rid); } catch (_) { res = json({ error: "Internal error." }, 500); }
+    try { res = await route(request, env, rid, ctx); } catch (_) { res = json({ error: "Internal error." }, 500); }
     return withHeaders(res, { "x-request-id": rid });
   },
   // Crons in wrangler.toml, production only: the Monday digest (DIGEST_CRON), the daily
@@ -830,7 +831,7 @@ async function handleClientError(request, rid) {
 // Set on the first request: Workers return 0 from Date.now() at module load.
 let STARTED = 0;
 
-async function route(request, env, rid) {
+async function route(request, env, rid, ctx) {
     if (!STARTED) STARTED = Date.now();
     if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
     // Reject disallowed browser origins before anything else, so a hostile page
@@ -881,6 +882,8 @@ async function route(request, env, rid) {
       case "usage": return handleUsage(request, env, json, principal);
       case "ownership": return handleOwnership(request, env, rest, json, principal);
       case "account-delete": return handleAccountDelete(request, env, json, principal);
+      case "account-verify-email": return handleVerifyEmail(request, env, json, principal);
+      case "account-reset-password": return handleResetPassword(request, env, json, ip, ctx);
       case "account-export": return handleAccountExport(request, env, json, principal);
       case "admin-deletions": return handleAdminDeletions(request, env, json);
       case "ingest": return handleIngest(request, env, rest, json, "ingest");

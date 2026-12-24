@@ -28,7 +28,7 @@ group("engine: reads through typos", () => {
   });
   test("many kinds of slip", () => {
     const cases = [["calcualte 15 percnt of 240", /36/], ["waht is the sqaure root of 144", /12/], ["is 97 prmie", /97 is prime/],
-      ["sovle x^2 - 5x + 6 = 0", /x = 2/], ["convrt 5 kilometrs to mils", /3\.10685/], ["how mnay days untill christmas", /days until/], ["waht is recurison", /calls itself/]];
+      ["sovle x^2 - 5x + 6 = 0", /x = 2/], ["convrt 5 kilometrs to mils", /3\.10685/], ["how mnay days untill christmas", /days? until|today/], ["waht is recurison", /calls itself/]];
     for (const [q, re] of cases) assert.ok(re.test(text(E.respond(q, model))), q + " -> " + text(E.respond(q, model)).slice(0, 80));
   });
   test("a content transform fixes the command but keeps the user's words", () => {
