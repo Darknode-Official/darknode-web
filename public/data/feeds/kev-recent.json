@@ -1,10 +1,46 @@
 {
- "updated": "2026-12-23T12:29:24.925Z",
+ "updated": "2026-12-24T12:38:15.343Z",
  "source": "CISA KEV (last 14 days)",
- "catalogVersion": "2026.12.22",
- "since": "2026-12-09",
- "count": 50,
+ "catalogVersion": "2026.12.23",
+ "since": "2026-12-10",
+ "count": 48,
  "data": [
+  {
+   "cve": "CVE-2026-156442",
+   "vendor": "Quantum",
+   "product": "CatDV",
+   "name": "Quantum CatDV Server Improper Neutralization of Special Elements used in an SQL Command Vulnerability",
+   "dateAdded": "2026-12-23",
+   "dueDate": "2026-12-26",
+   "ransomware": false
+  },
+  {
+   "cve": "CVE-2026-156441",
+   "vendor": "Quantum",
+   "product": "CatDV",
+   "name": "Quantum CatDV Server Missing Authentication for Critical Function Vulnerability",
+   "dateAdded": "2026-12-23",
+   "dueDate": "2026-12-26",
+   "ransomware": false
+  },
+  {
+   "cve": "CVE-2026-125615",
+   "vendor": "Six Apart",
+   "product": "Movable Type",
+   "name": "Six Apart Movable Type OS Command Injection Vulnerability",
+   "dateAdded": "2026-12-23",
+   "dueDate": "2026-12-26",
+   "ransomware": false
+  },
+  {
+   "cve": "CVE-2026-144980",
+   "vendor": "Six Apart",
+   "product": "Movable Type",
+   "name": "Six Apart Movable Type Observable Discrepancy Vulnerability",
+   "dateAdded": "2026-12-23",
+   "dueDate": "2026-12-26",
+   "ransomware": false
+  },
   {
    "cve": "CVE-2026-138442",
    "vendor": "ServiceNow",
@@ -399,60 +435,6 @@
    "name": "Microsoft Windows Improper Resolution of Path Equivalence Vulnerability",
    "dateAdded": "2026-12-10",
    "dueDate": "2026-12-13",
-   "ransomware": false
-  },
-  {
-   "cve": "CVE-2026-23871",
-   "vendor": "Meta Platforms",
-   "product": "WhatsApp",
-   "name": "Meta Platforms WhatsApp Improper Input Validation Vulnerability",
-   "dateAdded": "2026-12-09",
-   "dueDate": "2026-12-23",
-   "ransomware": false
-  },
-  {
-   "cve": "CVE-2026-52910",
-   "vendor": "Linux",
-   "product": "Kernel",
-   "name": "Linux Kernel BPF Reuseport Race Condition Vulnerability",
-   "dateAdded": "2026-12-09",
-   "dueDate": "2026-12-12",
-   "ransomware": false
-  },
-  {
-   "cve": "CVE-2026-142748",
-   "vendor": "Microsoft",
-   "product": ".NET Framework",
-   "name": "Microsoft .NET Framework Code Injection Vulnerability",
-   "dateAdded": "2026-12-09",
-   "dueDate": "2026-12-12",
-   "ransomware": true
-  },
-  {
-   "cve": "CVE-2026-145717",
-   "vendor": "F5",
-   "product": "BIG-IP APM",
-   "name": "F5 BIG-IP APM Improper Neutralization of Directives in Dynamically Evaluated Code ('Eval Injection') Vulnerability",
-   "dateAdded": "2026-12-09",
-   "dueDate": "2026-12-12",
-   "ransomware": false
-  },
-  {
-   "cve": "CVE-2026-144435",
-   "vendor": "F5",
-   "product": "AI Guardrails and Red Team",
-   "name": "F5 AI Guardrails and Red Team Server-Side Request Forgery Vulnerability",
-   "dateAdded": "2026-12-09",
-   "dueDate": "2026-12-23",
-   "ransomware": false
-  },
-  {
-   "cve": "CVE-2026-131530",
-   "vendor": "Cisco",
-   "product": "Secure Email Gateway",
-   "name": "Cisco Secure Email Gateway Improper Neutralization of Directives in Dynamically Evaluated Code Vulnerability",
-   "dateAdded": "2026-12-09",
-   "dueDate": "2026-12-12",
    "ransomware": false
   }
  ]
