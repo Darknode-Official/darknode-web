@@ -1,9 +1,9 @@
 {
- "updated": "2026-12-24T12:38:15.343Z",
+ "updated": "2026-12-25T12:24:19.515Z",
  "source": "CISA KEV (last 14 days)",
  "catalogVersion": "2026.12.23",
- "since": "2026-12-10",
- "count": 48,
+ "since": "2026-12-11",
+ "count": 44,
  "data": [
   {
    "cve": "CVE-2026-156442",
@@ -399,42 +399,6 @@
    "name": "Vite Improper Encoding or Escaping of Output Vulnerability",
    "dateAdded": "2026-12-11",
    "dueDate": "2026-12-14",
-   "ransomware": false
-  },
-  {
-   "cve": "CVE-2026-136858",
-   "vendor": "JetBrains",
-   "product": "TeamCity",
-   "name": "JetBrains TeamCity Authorization Bypass Through User-Controlled Key Vulnerability",
-   "dateAdded": "2026-12-10",
-   "dueDate": "2026-12-13",
-   "ransomware": false
-  },
-  {
-   "cve": "CVE-2026-147577",
-   "vendor": "Fortinet",
-   "product": "FortiAnalyzer and FortiManager",
-   "name": "Fortinet FortiAnalyzer and FortiManager Improper Authentication Vulnerability",
-   "dateAdded": "2026-12-10",
-   "dueDate": "2026-12-13",
-   "ransomware": false
-  },
-  {
-   "cve": "CVE-2026-0342",
-   "vendor": "Palo Alto Networks",
-   "product": "PAN-OS",
-   "name": "Palo Alto PAN-OS Improper Verification of Cryptographic Signature Vulnerability",
-   "dateAdded": "2026-12-10",
-   "dueDate": "2026-12-24",
-   "ransomware": false
-  },
-  {
-   "cve": "CVE-2026-105519",
-   "vendor": "Microsoft",
-   "product": "Windows",
-   "name": "Microsoft Windows Improper Resolution of Path Equivalence Vulnerability",
-   "dateAdded": "2026-12-10",
-   "dueDate": "2026-12-13",
    "ransomware": false
   }
  ]
