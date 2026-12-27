@@ -1148,9 +1148,6 @@ html.crt body::after{content:"";position:fixed;inset:0;pointer-events:none;z-ind
 .app-foot-ver{font-size:.7rem;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
 
 /* Nexus CLI pairing-code row (Settings) */
-.nexus-code-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:100%}
-.nexus-code-row input{flex:1;min-width:140px;max-width:340px;padding:.4rem .6rem;border:1px solid var(--line);border-radius:8px;background:var(--card2);color:var(--txt);font-size:.8rem;overflow:hidden;text-overflow:ellipsis}
-.nexus-code-row .btn{padding:.35rem .7rem;font-size:.78rem}
 
 /* ================= polish layer — advanced micro-interactions ================= */
 /* :where() keeps specificity 0 so existing rules always win; this only ADDS
@@ -3287,7 +3284,7 @@ html{scroll-behavior:smooth;scroll-padding-top:80px;overscroll-behavior-y:none}
 input,textarea,select,
 .tk-f,.tk-in,.tk-search,
 .ai-input,.ai-sel,.ai-key-input,
-.lh-inp,.nexus-code-row input{
+.lh-inp{
   background:var(--card2);border:1px solid var(--line);color:var(--txt);
   border-radius:var(--ctrl-radius);padding:.5rem .75rem;
   font-family:inherit;font-size:.85rem;
@@ -3302,7 +3299,7 @@ input:hover,textarea:hover,select:hover,
 input:focus,textarea:focus,select:focus,
 .tk-f:focus,.tk-in:focus,.tk-search:focus,
 .ai-input:focus,.ai-sel:focus,.ai-key-input:focus,
-.lh-inp:focus,.nexus-code-row input:focus{
+.lh-inp:focus{
   outline:none;border-color:var(--acc);
   box-shadow:var(--ctrl-focus);
 }
