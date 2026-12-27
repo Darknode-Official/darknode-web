@@ -44,14 +44,14 @@ const NEXUS_REPO = "https://github.com/Darknode-Official/darknode-cli";
 const NEXUS_CMD = PUBLISHED.npm ? "nexus" : "node darknode.js nexus";
 const CLI_CLONE = "git clone " + NEXUS_REPO + " && cd darknode-cli && node darknode.js";
 const APP_EDITIONS = [
-  { name: "Netinstall", tag: "lightest · ~110 MB", desc: "Just the app. Every tool auto-configures itself the first time you launch it — nothing pre-downloaded.", steps: ["Install the .deb / AppImage / .exe from the Builds tab.", "Open any tool — Darknode sets it up on first use."] },
-  { name: "Slim", tag: "recommended", desc: "The app plus the essential toolset: asset discovery and web checks.", steps: ["Install the app from the Builds tab.", `curl -sL ${SITE}/arsenal.sh | bash -s -- recon web`] },
-  { name: "Full", tag: "everything + AI", desc: "The app, the defensive toolset (all 6 categories), and local AI models.", steps: ["Install the app from the Builds tab.", `curl -sL ${SITE}/arsenal.sh | bash`, "Local AI (Ollama + models) is set up automatically on first launch."] },
+  { name: "App only", tag: "recommended", desc: "The Deck and its native tools. The port scanner and the DNS, WHOIS and TLS checks are built in, so there is nothing else to install.", steps: ["Install the build for your system from the list above."] },
+  { name: "Essential tools", tag: "Debian and Ubuntu", desc: "The app plus the asset discovery and web checking tools it can drive.", steps: ["Install the app.", `curl -sL ${SITE}/arsenal.sh | bash -s -- recon web`] },
+  { name: "Full toolset", tag: "Debian and Ubuntu", desc: "The app plus the whole defensive toolset: all six categories.", steps: ["Install the app.", `curl -sL ${SITE}/arsenal.sh | bash`] },
 ];
 const CLI_EDITIONS = [
-  { name: "git clone", tag: "tiny · ~300 KB", desc: "Clone the source and run with Node — no 52 MB binary on disk, and git pull keeps it current. Needs Node 18+.", steps: ["git clone https://github.com/Darknode-Official/darknode-cli && cd darknode-cli && node darknode.js"] },
+  { name: "git clone", tag: "about 6 MB", desc: "Clone the source and run it with Node 18 or newer. git pull keeps it current.", steps: ["git clone https://github.com/Darknode-Official/darknode-cli && cd darknode-cli && node darknode.js"] },
   { name: "Compact", need: "cliBinaries", tag: "standalone · ~52 MB", desc: "The self-contained binary — Node bundled in, no dependencies, runs on its own. Grab it from the Builds tab.", steps: ["Download the CLI binary from the Builds tab — it just runs."] },
-  { name: "Pro", tag: "full toolset", desc: "The CLI (either way above) plus the defensive toolset it can drive (nmap, nuclei, testssl, Wireshark, forensics and cloud audit tools).", steps: [`curl -sL ${SITE}/arsenal.sh | bash`] },
+  { name: "CLI + toolset", tag: "Debian and Ubuntu", desc: "The CLI plus the defensive toolset it can drive (nmap, nuclei, testssl, Wireshark, forensics and cloud audit tools).", steps: [`curl -sL ${SITE}/arsenal.sh | bash`] },
 ];
 
 const edCard = (e) => `
@@ -64,16 +64,16 @@ const edCard = (e) => `
 export function renderDownloads(main) {
   main.innerHTML = `
     <h1 class="pg-h1">Downloads</h1>
-    <p class="muted pg-sub">The desktop app and terminal edition go far beyond the web Deck &mdash; a native port scanner, DNS/WHOIS/TLS recon, subdomain enumeration, a code workbench, live terminals, an autonomous AI agent, and auto-configuring tools.</p>
+    <p class="muted pg-sub">The desktop app runs the Deck in its own window and adds what a browser cannot do: a port scanner and DNS, WHOIS and TLS checks for domains you have proven you own, live terminals and a VM runner. The terminal edition has the toolkit and the Nexus coding agent.</p>
     <p style="margin:-6px 0 14px"><button class="btn ghost" data-sec="dlguide">Not sure which to download? Read the full guide &rarr;</button></p>
     <div class="dl-hero-grid">
     <div class="card dl-hero" style="border-color:color-mix(in srgb,var(--acc) 45%,transparent)">
       <h2 class="pg-h2" style="margin:0 0 6px">Nexus &mdash; AI coding agent</h2>
-      <p class="muted" style="font-size:.85rem;margin:0 0 10px">A terminal AI coder (like Claude Code) built into the CLI: it edits files and runs commands using the AI engine you choose &mdash; local models through Ollama (nothing leaves your machine) or a cloud engine such as Claude. Install the CLI, then run <code data-cmd>${NEXUS_CMD}</code>.</p>
+      <p class="muted" style="font-size:.85rem;margin:0 0 10px">A coding agent for the terminal, built into the CLI. It edits files and runs commands with the AI engine you choose: local models through Ollama, where nothing leaves your machine, or a cloud engine. Install the CLI, then run <code data-cmd>${NEXUS_CMD}</code>.</p>
       <div class="dl-feat">
         <div class="dl-feat-i"><b>Edits your code</b><span>Reads, writes and refactors files across the repo, then runs the commands to verify.</span></div>
-        <div class="dl-feat-i"><b>Local or cloud models</b><span>The Ollama engine runs fully on your machine with no API cost. The Claude engine is a cloud service: your prompts and code go to Anthropic.</span></div>
-        <div class="dl-feat-i"><b>Live terminals</b><span>Spawns real shells, port scans, recon and build steps under your control.</span></div>
+        <div class="dl-feat-i"><b>Local or cloud models</b><span>The Ollama engine runs fully on your machine with no API cost. A cloud engine sends your prompts and code to its provider.</span></div>
+        <div class="dl-feat-i"><b>Live terminals</b><span>Runs real shells, builds and tests under your control.</span></div>
         <div class="dl-feat-i"><b>MCP-aware</b><span>Wire the Darknode MCP server so any MCP client can drive the toolset.</span></div>
       </div>
       <div class="btns" style="flex-wrap:wrap;gap:8px;margin-top:12px">
@@ -93,7 +93,7 @@ export function renderDownloads(main) {
       <div id="dlBuilds" class="dl-builds"><p class="muted" style="margin:0">Loading the latest builds…</p></div>
     </div>
     <h2 class="pg-h2" style="margin-top:24px">2 · Choose a setup edition</h2>
-    <p class="muted" style="font-size:.85rem;margin:-6px 0 12px">Same installer, different amount of tooling. Pick how much you want set up, then run the command after installing.</p>
+    <p class="muted" style="font-size:.85rem;margin:-6px 0 12px">The same program, with more or fewer external tools beside it. The toolset script needs Debian or Ubuntu.</p>
     ${PUBLISHED.desktopApp ? `<h3 class="pg-h3" style="margin:0 0 8px">Desktop app</h3>
     <div class="ed-grid">${APP_EDITIONS.map(edCard).join("")}</div>` : ``}
     <h3 class="pg-h3" style="margin:22px 0 8px">Terminal edition (CLI)</h3>
@@ -176,31 +176,31 @@ const dlDoc = (d) => `
 
 const APP_DOCS = [
   { title: "Desktop app — Debian / Ubuntu installer", os: "Linux", fmt: ".deb",
-    what: "The full Darknode desktop application packaged as a native <code>.deb</code>. Installs into <code>/opt/Darknode</code>, adds a menu entry, and wires up the AI Assistant, VM runner, recon tools and live terminals.",
+    what: "The full Darknode desktop application packaged as a native <code>.deb</code>. Installs into <code>/opt/Darknode</code>, adds a menu entry, and includes the Deck, the native network checks, the VM runner and live terminals.",
     best: "you run Debian, Ubuntu, Kali, Pop!_OS or any apt-based distro and want a normal installed app with a launcher icon.",
-    req: "64-bit Linux (x86-64), apt, ~250&nbsp;MB free. Local AI features use Ollama, which the Darknode CLI installs for you.",
+    req: "64-bit Linux (x86-64), apt, about 400&nbsp;MB free. Local AI is optional and uses <a href='https://ollama.com/download' target='_blank' rel='noopener'>Ollama</a>. The VM runner needs QEMU.",
     steps: [ { t: "Download the .deb from the Builds tab, then install it (pulls in any missing system libraries):", cmd: `sudo apt install ./darknode-app_*_amd64.deb` }, { t: "Launch it from your app menu, or from a terminal:", cmd: `darknode-app` } ],
     note: "Updating later? Just <code>sudo apt install ./&lt;newer&gt;.deb</code> over the top — settings are preserved.",
     trouble: "If it won't open, run <code>darknode-app</code> in a terminal to see the error. A sandbox error on some kernels is fixed by launching with <code>darknode-app --no-sandbox</code>. Missing-AI replies mean Ollama isn't running: <code>ollama serve</code>." },
   { title: "Desktop app — AppImage (portable)", os: "Linux", fmt: "AppImage",
     what: "A single self-contained file that runs the desktop app without installing anything. Nothing is written to system directories — delete the file and it's gone.",
     best: "you can't or don't want to use apt (non-Debian distro, no root, a USB stick, or just trying it out).",
-    req: "64-bit Linux with FUSE (present on most desktops), ~250&nbsp;MB free.",
+    req: "64-bit Linux with FUSE, about 150&nbsp;MB free.",
     steps: [ { t: "Download the AppImage, make it executable, then run it:", cmd: `chmod +x Darknode-*.AppImage && ./Darknode-*.AppImage` } ],
-    note: "It does not auto-update — grab a newer AppImage when you want the latest.",
+    note: "The app tells you when a newer version is out. It does not replace itself: download the new AppImage.",
     trouble: "\"FUSE\" error? Install it (<code>sudo apt install libfuse2</code>) or extract-and-run with <code>./Darknode-*.AppImage --appimage-extract-and-run</code>." },
   { title: "Desktop app — Windows installer", os: "Windows", fmt: ".exe",
     what: "The standard Windows installer (NSIS). Sets up the app, a Start-menu shortcut and an uninstaller.",
     best: "you're on Windows 10 or 11 and want the graphical app.",
-    req: "Windows 10/11 64-bit. Local AI features use Ollama, which the Darknode CLI installs for you.",
+    req: "Windows 10 or 11, 64-bit, about 400&nbsp;MB free. Local AI is optional and uses <a href='https://ollama.com/download' target='_blank' rel='noopener'>Ollama</a>.",
     steps: [ { t: "Download and double-click the installer from the Builds tab (named Darknode-Setup-&lt;version&gt;.exe), then follow the prompts." }, { t: "Launch “Darknode” from the Start menu." } ],
-    trouble: "SmartScreen may warn on a new unsigned build — choose “More info → Run anyway”. It's the same binary published on GitHub Releases." },
+    trouble: "The build is not signed, so SmartScreen may warn: choose “More info”, then “Run anyway”. Only do this for a file you downloaded from our GitHub Releases." },
   { title: "Desktop app — macOS (.dmg)", os: "macOS", fmt: ".dmg · Apple Silicon and Intel",
-    what: "The Darknode desktop app as a native macOS <code>.dmg</code>. One universal build runs natively on Apple Silicon (M1 and later) and on Intel Macs. Same AI Assistant, VM runner, recon tools and live terminals as every other platform.",
-    best: "you're on macOS 12+ and want the graphical app.",
-    req: "macOS 12 (Monterey) or newer, ~300&nbsp;MB free. Local AI uses Ollama (<code>brew install ollama</code>).",
-    steps: [ { t: "Download the .dmg from the Builds tab, open it, and drag Darknode to Applications:", cmd: `open Darknode-*.dmg` }, { t: "First launch: right-click the app → Open (unsigned build) to clear Gatekeeper once." } ],
-    note: "Built with <code>npm run dist:mac</code> from source on a Mac if a signed release isn't posted yet.",
+    what: "The Darknode desktop app as a native macOS <code>.dmg</code>. One universal build runs natively on Apple Silicon (M1 and later) and on Intel Macs. It has the same features as the other platforms.",
+    best: "you're on a Mac and want the graphical app.",
+    req: "macOS 13 (Ventura) or newer, about 700&nbsp;MB free. Local AI is optional and uses Ollama (<code>brew install ollama</code>).",
+    steps: [ { t: "Download the .dmg from the Builds tab, open it, and drag Darknode to Applications:", cmd: `open Darknode-*.dmg` }, { t: "The build is not signed, so macOS blocks the first launch. Open it once, then go to System Settings, Privacy &amp; Security, and choose Open Anyway." } ],
+    note: "On macOS 14 and older you can right-click the app and choose Open instead.",
     trouble: "\"App is damaged / can't be opened\" (Gatekeeper on an unsigned build): <code>xattr -dr com.apple.quarantine /Applications/Darknode.app</code>, then open it." },
 ];
 
@@ -231,12 +231,12 @@ const CLI_DOCS = [
     req: "Node.js 18 or newer, npm.",
     steps: [ { t: "Install globally:", cmd: `npm install -g darknode-cli` }, { t: "Run the AI coder:", cmd: `nexus` } ],
     note: "Update anytime with <code>npm update -g darknode-cli</code>." },
-  { title: "Nexus / CLI — from source (git clone)", os: "Any", fmt: "~300 KB + Node",
-    what: "Run the CLI straight from source with Node. Tiny footprint, and <code>git pull</code> keeps it current.",
-    best: "you already have Node 18+ and want the smallest download or plan to tweak the code.",
+  { title: "Nexus / CLI — from source (git clone)", os: "Any", fmt: "about 6 MB + Node",
+    what: "Run the CLI straight from source with Node. There is nothing to build, and <code>git pull</code> keeps it current.",
+    best: "you want Nexus or the command-line toolkit. This is how the CLI is installed today.",
     req: "Node.js 18 or newer, git.",
     steps: [ { t: "Clone and run:", cmd: `git clone https://github.com/Darknode-Official/darknode-cli && cd darknode-cli && node darknode.js nexus --tui` } ],
-    note: "Update anytime with <code>git pull</code> — no re-download." },
+    note: "Update anytime with <code>git pull</code>." },
 ];
 
 export function renderDownloadDocs(main) {
@@ -247,26 +247,25 @@ export function renderDownloadDocs(main) {
     <div class="card" style="max-width:760px;margin-bottom:16px">
       <h2 class="pg-h2" style="margin:0 0 8px">Which one should I get?</h2>
       <div style="overflow-x:auto"><table class="cmp-table"><tbody>
-        ${PUBLISHED.desktopApp ? `<tr><td>I want a normal app with a window &amp; icon</td><td class="yes">Desktop app</td><td>.deb (Ubuntu/Kali) · AppImage (any Linux) · .exe (Windows) · .dmg (macOS)</td></tr>` : ``}
+        ${PUBLISHED.desktopApp ? `<tr><td>I want a normal app with a window &amp; icon</td><td class="yes">Desktop app</td><td>.deb (Debian, Ubuntu) · AppImage (any Linux) · .exe (Windows) · .dmg (macOS)</td></tr>` : ``}
         <tr><td>I want the AI coding agent (Nexus) in my terminal</td><td class="yes">Terminal edition (CLI)</td><td>${PUBLISHED.cliBinaries ? "Linux · Windows · macOS (ARM + Intel)" : "run from source with Node 18+"}</td></tr>
         ${PUBLISHED.npm ? `<tr><td>I want the quickest install on any OS</td><td class="yes">npm install</td><td><code>npm i -g darknode-cli</code> &mdash; works everywhere Node runs</td></tr>` : ``}
         ${PUBLISHED.cliBinaries ? `<tr><td>I'm on a server / headless box</td><td class="yes">CLI Linux binary</td><td>no GUI, no Node needed</td></tr>` : ``}
         ${PUBLISHED.desktopApp ? `<tr><td>I can't use apt / want zero install</td><td class="yes">AppImage</td><td>one file, just run it</td></tr>` : ``}
-        <tr><td>I already have Node and want the smallest download</td><td class="yes">git clone</td><td>~300&nbsp;KB, <code>git pull</code> to update</td></tr>
-      </tbody></table></div>
-      <p class="muted" style="font-size:.82rem;margin:10px 0 0">The desktop app and the CLI share the same toolkit. The difference is the interface: a window vs. your terminal. You can run both.</p>
+              </tbody></table></div>
+      <p class="muted" style="font-size:.82rem;margin:10px 0 0">You can install both. The desktop app is the Deck in a window; the CLI is the toolkit and Nexus in your terminal.</p>
     </div>
 
     ${PUBLISHED.desktopApp ? `<h2 class="pg-h2">Desktop app</h2>
-    <p class="muted" style="font-size:.85rem;margin:-4px 0 12px">A graphical app: AI Assistant, VM lab runner, recon &amp; exploitation tools, live terminals.</p>
+    <p class="muted" style="font-size:.85rem;margin:-4px 0 12px">The Deck in its own window, plus native network checks for domains you own, a VM runner and live terminals.</p>
     ${APP_DOCS.map(dlDoc).join("")}` : ``}
 
     <h2 class="pg-h2" style="margin-top:22px">Terminal edition &amp; Nexus</h2>
-    <p class="muted" style="font-size:.85rem;margin:-4px 0 12px">The full toolkit plus <b>Nexus</b> &mdash; the AI coding agent with a live token/cost meter, <code>/undo</code> checkpoints, and a hybrid local+cloud engine. Run <code data-cmd>${NEXUS_CMD}</code> after installing.</p>
+    <p class="muted" style="font-size:.85rem;margin:-4px 0 12px">The toolkit plus <b>Nexus</b>, the coding agent with a live cost meter and <code>/undo</code> checkpoints. Run <code data-cmd>${NEXUS_CMD}</code> after installing.</p>
     ${CLI_DOCS.filter((d) => !d.need || PUBLISHED[d.need]).map(dlDoc).join("")}
 
     <h2 class="pg-h2" style="margin-top:22px">Setup editions (how much tooling)</h2>
-    <p class="muted" style="font-size:.85rem;margin:-4px 0 12px">After you install the CLI${PUBLISHED.desktopApp ? " or the app" : ""}, pick how much of the external toolset to provision. Same program &mdash; just more tools set up.</p>
+    <p class="muted" style="font-size:.85rem;margin:-4px 0 12px">After you install the CLI${PUBLISHED.desktopApp ? " or the app" : ""}, you can add external tools it can drive. The script needs Debian or Ubuntu.</p>
     ${PUBLISHED.desktopApp ? `<h3 class="pg-h3" style="margin:0 0 8px">Desktop app</h3>
     <div class="ed-grid">${APP_EDITIONS.map(edCard).join("")}</div>` : ``}
     <h3 class="pg-h3" style="margin:22px 0 8px">Terminal edition (CLI)</h3>
@@ -275,10 +274,10 @@ export function renderDownloadDocs(main) {
     <h2 class="pg-h2" style="margin-top:22px">After you install</h2>
     <div class="card" style="max-width:760px">
       <ol class="ed-steps">
-        ${PUBLISHED.desktopApp ? `<li><b>Desktop app:</b> open it and pick a tool &mdash; anything not present auto-configures on first use.</li>` : ``}
-        <li><b>CLI:</b> scaffold a project with <code data-cmd>nexus init</code>, then start the agent with <code data-cmd>nexus</code>.</li>
-        <li><b>For free/local AI:</b> the Darknode CLI installs Ollama + local models for you on setup &mdash; then just <code data-cmd>nexus --engine ollama</code>.</li>
-        <li><b>For the strongest AI:</b> install the Claude Code CLI and log in — Nexus then uses the <code>claude</code> engine by default and shows your real token cost per turn. Without it, Nexus defaults to free local models.</li>
+        ${PUBLISHED.desktopApp ? `<li><b>Desktop app:</b> open it and sign in with the same account you use on the website.</li>` : ``}
+        <li><b>CLI:</b> start the agent with <code data-cmd>${NEXUS_CMD}</code>. To add project context, run <code data-cmd>${NEXUS_CMD} init</code> first.</li>
+        <li><b>For free/local AI:</b> run <code data-cmd>${NEXUS_CMD} setup</code> to install Ollama and the local models (on Windows it points you to the Ollama download), then <code data-cmd>${NEXUS_CMD} --engine ollama</code>.</li>
+        <li><b>For a cloud engine:</b> install and log in to the agent you already use (Claude Code, Gemini CLI, Codex, OpenCode or Aider), then pick it in Nexus with <code>/engine</code>.</li>
       </ol>
     </div>
 

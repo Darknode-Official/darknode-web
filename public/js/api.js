@@ -1,8 +1,8 @@
-// Darknode API page. The HOSTED REST API does not exist yet (it ships with the workspace
-// ingest API), so this page says so and issues no keys. What does work today is the
-// self-hosted server in the Darknode CLI (darknode-cli lib/cli/api-server.js, started with
-// `darknode api start`); the endpoints, request bodies and response fields below are the
-// ones that server actually implements.
+// Darknode API page. Two things exist: the hosted findings API (worker/ingest.js), whose
+// keys are created in the Deck under API & Ingest, and the self-hosted server in the
+// Darknode CLI (darknode-cli lib/cli/api-server.js, started with `darknode api start`).
+// The endpoints, request bodies and response fields below are the ones that server
+// actually implements.
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -27,11 +27,8 @@ const ENDPOINTS = [
   { path: "/api/v1/encode", desc: "Encode or decode: base64, hex, url, base32, base58, rot13",
     reqBody: { data: "hello world", operation: "encode", format: "base64" },
     returns: "result, format, operation" },
-  { path: "/api/v1/generate/payload", desc: "Reverse-shell payloads for a language with your LHOST/LPORT filled in",
-    reqBody: { language: "python", lhost: "10.10.14.1", lport: 4444 },
-    returns: "type, language, lhost, lport, output" },
   { path: "/api/v1/ai/ask", desc: "Ask the Nexus AI engine (needs an AI provider configured in the CLI)",
-    reqBody: { question: "How do I test for blind SQL injection?" },
+    reqBody: { question: "How do I fix a SQL injection in a Node query?" },
     returns: "answer, engine" },
 ];
 
@@ -43,11 +40,12 @@ const curlFor = (path, body) => `curl -X POST ${BASE}${path} \\
 export async function renderAPI(main, user) {
   main.innerHTML = `
     <h1 class="pg-h1">Darknode API</h1>
-    <p class="muted pg-sub">The hosted REST API is not available yet &mdash; it ships with the workspace ingest API. The same endpoints run today on your own machine with the Darknode CLI.</p>
+    <p class="muted pg-sub">Send findings from your pipeline to your Darknode workspace, or run the API server from the Darknode CLI on your own machine.</p>
 
     <div class="panel">
-      <div class="panel-h"><h2 class="pg-h2" style="margin:0">Hosted API</h2><span class="muted" style="font-size:.82rem">Not available yet</span></div>
-      <p style="font-size:.88rem;line-height:1.7;margin:0">There is no hosted endpoint and there are no hosted API keys yet; they ship with the workspace ingest API. Until then, run the self-hosted server below. It needs no Darknode account.</p>
+      <div class="panel-h"><h2 class="pg-h2" style="margin:0">Findings API (hosted)</h2></div>
+      <p style="font-size:.88rem;line-height:1.7;margin:0">A CI job or scanner can post SARIF, CycloneDX, Darknode's Finding JSON or a native scanner export (Nessus, Trivy, Snyk and others) to your workspace. The Deck adds the results to your findings. Create a key in the Deck under Security Operations, API &amp; Ingest; that page has your endpoint and a ready-made GitHub Actions step. It is part of the Team plan and up.</p>
+      <p style="font-size:.88rem;line-height:1.7;margin:10px 0 0">The self-hosted server below is separate and needs no Darknode account.</p>
     </div>
 
     <div class="panel" style="margin-top:16px">
@@ -57,7 +55,7 @@ export async function renderAPI(main, user) {
         <button class="api-code-copy" data-copy="quickstart">Copy</button>
         <pre><code id="quickstart"># Get the Darknode CLI (Node 18+)
 git clone https://github.com/Darknode-Official/darknode-cli
-cd darknode-cli &amp;&amp; npm install
+cd darknode-cli
 
 # Start the API server. Every request must send the token (if you set none, the server makes one and prints it).
 export DARKNODE_API_TOKEN="choose-a-long-secret"
@@ -121,8 +119,8 @@ ${esc(curlFor(ENDPOINTS[0].path, ENDPOINTS[0].reqBody))}</code></pre>
 
     <div class="panel" style="margin-top:16px">
       <div class="panel-h"><h2 class="pg-h2" style="margin:0">Authentication (self-hosted)</h2></div>
-      <p style="font-size:.88rem;line-height:1.7">The server checks the <code>X-API-Key</code> header only when it was started with <code>DARKNODE_API_TOKEN</code> set; a missing or wrong key then returns <code>401</code>. Without the variable it accepts every request.</p>
-      <p style="font-size:.85rem;line-height:1.7;margin-top:10px">It listens on all interfaces (0.0.0.0), so always set a token on a machine other hosts can reach.</p>
+      <p style="font-size:.88rem;line-height:1.7">Every request must send the token in the <code>X-API-Key</code> header; a missing or wrong one returns <code>401</code>. The token is the value of <code>DARKNODE_API_TOKEN</code>. If you did not set it, the server makes one and prints it when it starts.</p>
+      <p style="font-size:.85rem;line-height:1.7;margin-top:10px">It listens on 127.0.0.1 only, so other machines cannot reach it unless you start it with <code>--host 0.0.0.0</code>.</p>
     </div>
   `;
 

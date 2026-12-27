@@ -1,6 +1,6 @@
 # Secret Exposure & Backend Leak Scanner — master plan
 
-**Status:** PLAN ONLY (not built). 2026-10-13.
+**Status:** Built and live in the Deck (route `leakprobe`, `public/js/dataprotect/`). Written 2026-10-13 as the plan, kept for the design.
 **Working name:** LEAKPROBE (route `leakprobe`).
 **One line:** Point it at a web property you own; it proves whether a real secret
 (your Gemini API key, any token) is reachable from the browser, and whether the

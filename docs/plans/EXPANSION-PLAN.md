@@ -5,7 +5,8 @@
 > must be real, tested, non-duplicated source that makes the product do more or
 > do it better. We divide the work by **systems**, not by arbitrary line targets.
 
-Last updated: 2026-09-24
+Written 2026-09-24. Historical: the numbers and phases below describe that date. Later work is in
+[`../releases/`](../releases/) and [`DECK-BUSINESS-TOOLS.md`](DECK-BUSINESS-TOOLS.md).
 
 ---
 

@@ -10,7 +10,9 @@
 > provably correct beats a large one that is occasionally wrong. We would rather
 > ship ten engines we can defend line-by-line than a hundred we cannot.
 
-Last updated: 2026-10-11 · Status: PLAN (nothing here is built yet unless noted)
+Written 2026-10-11 as a plan. Status (2026-12-26): partly built. Live today: the code scanner
+(`public/js/codescan/`), dependency, licence, IaC, Kubernetes and API-spec checks, and the data
+protection tools. The financial-records family was dropped: the site covers cybersecurity only.
 
 ---
 

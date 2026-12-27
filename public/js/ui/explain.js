@@ -17,21 +17,16 @@ const LS_OFF = "dn_explain";
 
 export const EXPLAIN = {
   // ---- Plans ----
-  "plan.free": { title: "Free", body: "The full browser toolbox at no cost, for solo practitioners and evaluation. Data stays local to this browser. This is your current tier.", src: "Preview pricing — checkout is not live yet." },
-  "plan.pro": { title: "Pro", body: "For professionals who need saved history, unlimited exports, cloud sync and priority access to Darknode AI.", src: "Preview pricing — checkout is not live yet." },
-  "plan.team": { title: "Team", body: "Shared workspaces with roles, integrations and Google SSO.", src: "Preview pricing — checkout is not live yet." },
-  "plan.enterprise": { title: "Enterprise", body: "Self-hosted or private deployment, SAML SSO and SCIM, a compliance pack with DPA, and a dedicated support SLA. Priced per engagement.", src: "Contact sales — mailto link." },
+  "plan.free": { title: "Free", body: "Quick Checks, the Personal space, the live vulnerability feed, one watched domain with email alerts and the Darknode assistant. Findings stay in this browser.", src: "Preview pricing — checkout is not live yet." },
+  "plan.pro": { title: "Pro", body: "Adds the Exposure and Application Security tools, saved findings and reports, cloud sync, monitors for more domains, deadline clocks and the paid AI models.", src: "Preview pricing — checkout is not live yet." },
+  "plan.team": { title: "Team", body: "Adds the Organization space, the identity and security-operations tools, and shared workspaces with roles and an audit log.", src: "Preview pricing — checkout is not live yet." },
+  "plan.enterprise": { title: "Enterprise", body: "Adds the Risk & Resilience and Compliance tools, private deployment, a compliance pack with DPA, and dedicated support. Single sign-on is on the roadmap.", src: "Contact sales — mailto link." },
   // ---- Overview KPIs ----
   "kpi.hot": { title: "Open critical and high", body: "How many critical or high severity findings in your security graph are still open (not resolved or closed). These drive most of the exposure score. Shows a dash until you have real findings.", src: "Your security graph. Sample and simulated data is excluded." },
   "kpi.exposure": { title: "Your exposure", body: "How exposed this workspace looks, from 0 to 100 (higher is worse). Every open finding adds weight by severity, more if it is known-exploited, internet-facing, old or overdue; fixing or accepting a finding lowers it. Shows a dash until you have real findings.", src: "Your security graph. Sample and simulated data is excluded." },
-  "kpi.climate": { title: "Threat climate", body: "Global vulnerability pressure, the same for every customer: 60% is the share of the newest CVEs rated critical or high, 40% is the size of the CISA Known Exploited catalog. It does not describe your systems.", src: "NVD (latest 30 CVEs) and CISA KEV, fetched live." },
-  "kpi.tools": { title: "Tools available", body: "The number of tools in the Darknode catalog you can open from the Tool Library or Ctrl K search.", src: "The built-in tool catalog." },
-  "kpi.graph": { title: "Graph entities", body: "Assets, findings, indicators and other records your tools have written to the security graph. Simulated and sample entities are not counted.", src: "The security graph in this browser." },
-  "kpi.cve": { title: "New CVEs", body: "Vulnerabilities published to the National Vulnerability Database in the last 7 days.", src: "NVD, fetched live." },
-  "kpi.kev": { title: "Known exploited (KEV)", body: "Vulnerabilities that CISA has confirmed are being exploited in the wild. If one affects you, patch it first.", src: "CISA Known Exploited Vulnerabilities catalog, fetched live." },
 
   // ---- Navigation scenes ----
-  "scene.overview": { title: "Security Overview", body: "Your home page: exposure, global threat climate, connected integrations, pinned tools and recent activity in one place." },
+  "scene.overview": { title: "Security Overview", body: "Your home page: your exposure, what to fix first, deadlines, recent activity, and what is being exploited outside your network." },
   "scene.personal": { title: "Personal space", body: "Security checks for an individual or small site owner, built into the Deck: grade your domain and email setup, check a link or email you received, scan your code for leaked secrets, check text before you share it, and watch certificate expiry.", src: "Live public DNS, HTTP and certificate-transparency lookups; code and text are scanned in your browser." },
   "scene.enterprise": { title: "Organization space", body: "Organization-wide checks built into the Deck: grade the whole domain portfolio, track the certificate fleet, triage reported phishing with a log, sweep repositories for credentials and review exports for regulated data.", src: "Live public DNS, HTTP and certificate-transparency lookups; files are scanned in your browser." },
   "scene.plans": { title: "Plans & billing", body: "Compare the Darknode plans — Free, Pro, Team and Enterprise — and what each includes. Preview pricing; checkout is not live yet.", src: "Preview pricing." },
@@ -54,7 +49,6 @@ export const EXPLAIN = {
   "scene.tools": { title: "Tool Library", body: "Every Darknode tool, grouped by category. Star a tool to pin it to your overview." },
   "scene.toolkit": { title: "Toolkit", body: "Quick in-browser utilities: encoders, hashes, converters and calculators. Nothing is sent to a server." },
   "scene.assistant": { title: "AI Assistant", body: "Chat with Darknode AI to triage a CVE, draft a runbook, explain a finding or review a config." },
-  "scene.admin": { title: "Admin", body: "Owner-only controls: users, bans, announcements and platform settings." },
   "scene.owner": { title: "Owner", body: "Owner only. Whether people come back: sign-ups, how many returned on another day, weekly cohorts and the days each person used the Deck. Then the people list, the requests waiting for an answer (plan upgrades, account deletions, feedback, errors), the site banner and the ban list." },
   "scene.settings": { title: "Settings", body: "Your account, appearance and preferences." },
   "scene.team": { title: "Team", body: "Members and roles for the active team workspace. Add people by the user id they share with you, set their role (owner, admin, analyst, responder or viewer), and review the append-only membership log. Roles are enforced server-side; your personal workspace has no members." },
@@ -127,7 +121,6 @@ export const EXPLAIN = {
 
   // ---- Overview panels ----
   "panel.pins": { title: "Pinned tools", body: "Tools you starred for one-click access. Pin from the Tool Library or Ctrl K search." },
-  "panel.system": { title: "System status", body: "Whether each data source the command center relies on is live right now." },
   "panel.integrations": { title: "Integrations", body: "How many of the available providers you have connected, and which ones." },
   "panel.activity": { title: "Recent activity", body: "The latest events in this workspace. Entries marked Sample came from simulations or demos and do not affect your metrics." },
   "panel.quick": { title: "Quick actions", body: "Common starting points. Each opens the real tool." },

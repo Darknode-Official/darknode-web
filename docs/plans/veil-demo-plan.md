@@ -1,7 +1,7 @@
 # Veil — a next-generation privacy overlay (demo-area plan)
 
 Codename **VEIL** · *Verifiable Encrypted Isolation Layer*
-Status: PROPOSAL / not built · Placement: gated **Labs** demo area, never the main page.
+Status: demo built (`public/js/labs/veil.js`, route `veil`), not listed in the Deck · Placement: gated **Labs** demo area, never the main page.
 
 ---
 
