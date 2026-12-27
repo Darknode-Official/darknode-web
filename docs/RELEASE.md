@@ -8,22 +8,23 @@ work becomes a deploy.
 
 | Branch | Purpose | Lifetime |
 |---|---|---|
-| `main` | What is live. Only release merges land here. | permanent |
-| `release/YYYY-MM-DD` | One release candidate. Every branch going out in that deploy is merged into it. | until merged to main |
-| `fix/*`, `feat/*` | One topic each, branched from `main` (or from the open release when it depends on it). | deleted once its release merges |
+| `main` | What is live, or approved to go live. Also receives the automated feed refreshes and the release record after each deploy. | permanent |
+| `fix/*`, `feat/*`, `docs/*` | One topic each, branched from `main`, merged through its own pull request. | deleted once merged |
+| `release/YYYY-MM-DD` | Used when several topics go out together and need testing as one, or locally to run the release check. | until merged or deployed |
 | `archive/*` (tags) | Old unmerged work kept for reference. Not branches, so they don't clutter `git branch`. | permanent |
 
 Rules:
-- One topic per branch. Never commit to `main` directly.
-- At most one open `release/*` branch at a time. New work after a release is cut goes on the next one.
+- One topic per branch. Only the feed refresh and the release record go to `main` without a pull request.
+- At most one open `release/*` branch at a time.
+- Merge pull requests one at a time, with a merge commit, after CI is green.
 - Push only to `origin`, never `def`. No Co-Authored-By or AI trailers.
-- After a release merges, delete its topic branches and their worktrees (`git worktree remove`).
+- After a merge, delete its topic branches and their worktrees (`git worktree remove`).
 
 ## Steps
 
 1. **Build each change** on its own topic branch and run `docs/SHIP-CHECKLIST.md` for it.
-2. **Cut the release.** `git switch -c release/YYYY-MM-DD origin/main`, merge each topic branch, and resolve conflicts there (not on `main`).
-3. **Gate.** `npm run release:check` must print `READY`. It checks:
+2. **Open a pull request** for each topic. If several must be tested together, cut `git switch -c release/YYYY-MM-DD origin/main` and merge them there first.
+3. **Gate.** `npm run release:check` must print `READY`. It refuses to run on `main`, so run it on the topic or release branch; `-- --base <last release tag>` compares against what is live. It checks:
    - the branch, and that the tree is clean;
    - `node --check` on every changed file;
    - secrets, native dialogs and emoji on added lines;
@@ -32,8 +33,8 @@ Rules:
 
    Then do the browser pass from checklist step 7: a non-owner Free user, desktop and 390px wide.
 4. **Ask the owner** to merge and deploy. Nothing below happens without a yes.
-5. **Preview.** Open the PR from `release/*` to `main`; the Preview workflow posts a channel URL. Check sign-in (Google popup and email), the Deck, two or three changed tools, and the browser console on the preview.
-6. **Deploy, in this order**, so each layer is ready for the next:
+5. **Preview.** The Preview workflow posts a channel URL on the pull request once the `FIREBASE_SERVICE_ACCOUNT` secret is set; without it, use `npx firebase hosting:channel:deploy <name> --only sentinel-b4194 --expires 7d`. Check sign-in (Google popup and email), the Deck, two or three changed tools, and the browser console on the preview.
+6. **Merge, then deploy from the merged commit**, only the layers that changed, in this order, so each is ready for the next:
    1. Firestore and Storage rules: `npx firebase deploy --only firestore:rules,storage`. If the admin claim logic changed, run `scripts/set-admin.mjs` first.
    2. Worker staging, then production: `cd worker && npx wrangler deploy --env staging`, smoke-test it, then `npx wrangler deploy --env=""`.
    3. Hosting: `npx firebase deploy --only hosting`. It builds `dist/` first.
@@ -41,8 +42,8 @@ Rules:
    - `curl https://darknode.ai/build.json` matches the build hash from step 3.
    - Security headers are present: `curl -sI https://darknode.ai/ | grep -i content-security`.
    - Sign in, open the Deck and one changed tool.
-8. **Merge and record.**
-   - Merge the PR, tag `vYYYY.MM.DD` on the merge commit, and push the tag.
+8. **Record.**
+   - Tag `vYYYY.MM.DD` on the merge commit (add `b`, `c`… for more releases on the same day) and push the tag.
    - Add `docs/releases/YYYY-MM-DD.md` (template below).
    - Delete the merged topic branches.
 
@@ -67,6 +68,6 @@ Build: <hash>   Worker: <version id>   Tag: vYYYY.MM.DD
 
 ## Other repos
 
-`darknode-cli`, `darknode-app` and `darknode-os` follow the same branch model and
-the same no-trailer rule. Each runs its own `npm test` (and CI) before merge. A web
+`darknode-cli`, `darknode-app` and `darknode-os` use the same branches, pull requests and
+no-trailer rule. Each runs its own `npm test` (and CI) before merge. A web
 release that depends on a CLI or app change names that branch in its record.

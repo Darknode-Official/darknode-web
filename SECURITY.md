@@ -1,41 +1,40 @@
-# Scope, ethics, and responsible use
+# Security policy
 
-Sentinel packages security tooling — port scanning, payload/reverse-shell
-generators, recon utilities, and links to offensive tools — into one console.
-That is powerful, and it comes with responsibility.
+## Report a vulnerability
 
-## The one hard rule
+Email **security@darknode.ai**. Please don't open a public issue or post details until
+we have fixed the problem.
 
-**Only use Sentinel against systems you own or have explicit, written permission
-to test.** Unauthorized scanning, exploitation, or access is illegal in most
-places and can cause real harm.
+Include what you can of:
 
-## Ground rules
+- the page, endpoint, repository or version affected;
+- the steps to reproduce it, and what an attacker could do with it;
+- whether you want to be credited.
 
-- **Authorization first.** A signed scope or written permission before any active
-  testing — scanning, brute-forcing, or exploitation.
-- **Stay in scope.** Touch only the hosts, ports, and applications you were
-  authorized to test.
-- **Minimize impact.** Prefer non-destructive techniques. No denial-of-service, no
-  data destruction.
-- **Protect what you find.** Handle credentials, PII, and findings securely; report
-  and delete responsibly.
-- **Know the law.** You are responsible for complying with the laws that apply to
-  you and your target.
+Use your own account and your own data when you test. Don't open other people's data,
+don't degrade the service, and don't run automated scans or load tests against
+darknode.ai or its API. If you come across someone else's data, stop and tell us.
 
-## No target? Practice legally
+The same contact is published at
+[darknode.ai/.well-known/security.txt](https://darknode.ai/.well-known/security.txt), and
+the rules for using Darknode are in the
+[Acceptable Use Policy](https://darknode.ai/acceptable-use).
 
-Use purpose-built labs instead of live systems:
-[TryHackMe](https://tryhackme.com/) · [Hack The Box](https://www.hackthebox.com/) ·
-[PortSwigger Web Security Academy](https://portswigger.net/web-security) ·
-[OWASP](https://owasp.org/)
+## What this covers
 
-## Reporting a problem
+- the website and the Deck at darknode.ai (this repository);
+- the Cloudflare Worker behind them (`worker/`);
+- the Firestore and Storage rules (`firebase/`).
 
-Found a security issue in Sentinel itself? Contact the maintainer privately rather
-than filing a public issue with exploit details.
+The desktop app, the CLI and Nexus, and the GitHub Action live in their own repositories
+in the [Darknode-Official](https://github.com/Darknode-Official) organization. Report
+problems in those to the same address.
 
----
+Only the version that is live on darknode.ai is supported. Older commits and releases do
+not get fixes.
 
-*This is a personal learning project built by a student, provided as-is with no warranty. The author is not responsible for misuse. Use it to
-learn, to defend, and to test only what you are allowed to test.*
+## Using Darknode responsibly
+
+Darknode is defensive: it finds weaknesses so they can be fixed. Use it only on systems
+you own or have written permission to assess. Tools that send many requests to a target
+ask for proof that you control it first.

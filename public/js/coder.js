@@ -1,6 +1,6 @@
 // Nexus — showcase page for `nexus`, the terminal AI coding agent built
 // into the Darknode CLI: multi-engine (Claude Code, Gemini, Codex, OpenCode, Aider, local Ollama), private,
-// git-native, security-aware, single dependency-free binary.
+// git-native, security-aware, no dependencies beyond Node.
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -17,7 +17,7 @@ const FEATURES = [
   ["/agents", "Parallel sub-agents", "Fan independent tasks out across the engine at once — <code>/agents a ;; b ;; c</code>.", ""],
   ["MCP", "MCP + hooks", "Connect MCP servers from <code>.nexus/mcp.json</code>; run shell hooks on prompt/tool/stop events.", ""],
   ["tools", "Full device access", "Local agent can read/write/edit files, run any shell command, search &amp; find, fetch URLs, inspect the system and manage the filesystem.", ""],
-  ["/secrets", "Security toolkit", "Built-in secret scanner, <b>/scan</b> port scanner, plus recon &amp; exploitation in the desktop app.", ""],
+  ["/secrets", "Security toolkit", "A secret scanner for your repository, and <b>/scan</b>, a port scan of this machine or a domain you have proven you own.", ""],
   ["overnight", "Overnight autonomy", "Plans a big goal into tasks, executes, verifies and checkpoints so it can run for hours and resume.", ""],
 ];
 
@@ -59,7 +59,7 @@ export function renderCliCoder(main) {
     <section class="nx-hero">
       <span class="nx-badge">nexus · terminal AI agent</span>
       <h1 class="nx-title">Code with cloud and local AI —<br>on your terms.</h1>
-      <p class="nx-sub">Nexus is a single dependency-free binary that drives six engines (<b>Claude Code</b>, <b>Gemini</b>, <b>Codex</b>, <b>OpenCode</b>, <b>Aider</b> and your <b>local</b> Ollama models) from one terminal UI. It reads &amp; writes files, runs commands, checkpoints every change, shows your real cost live, and keeps your secrets off the cloud.</p>
+      <p class="nx-sub">Nexus runs on Node with no other dependencies and drives six engines (<b>Claude Code</b>, <b>Gemini</b>, <b>Codex</b>, <b>OpenCode</b>, <b>Aider</b> and your <b>local</b> Ollama models) from one terminal UI. It reads &amp; writes files, runs commands, checkpoints every change, shows your real cost live, and keeps your secrets off the cloud.</p>
       <div class="nx-cta">
         <!-- NPM_SUSPENDED: restore <code>npm i -g darknode-cli</code> here when the npm account is back -->
         <pre class="code-block cta-cmd"><button class="cb-copy">copy</button><code>git clone https://github.com/Darknode-Official/darknode-cli &amp;&amp; cd darknode-cli &amp;&amp; node darknode.js nexus</code></pre>
@@ -70,7 +70,7 @@ export function renderCliCoder(main) {
     </section>
 
     <h2 class="nx-h2">Why Nexus</h2>
-    <p class="nx-lead">Everything Claude Code does — plus the things only a multi-engine, local-first, security-native agent can.</p>
+    <p class="nx-lead">What you get from one agent that can drive any of six engines, cloud or local.</p>
     <div class="nx-grid">
       ${FEATURES.map((f) => `
         <div class="nx-feat">
@@ -124,11 +124,11 @@ node darknode.js nexus --tui -e ollama   # drive a 100% local, private agent</co
 
     <h2 class="nx-h2">Autonomous runs</h2>
     <p class="nx-lead">Give Nexus a big goal; it plans, executes, verifies and checkpoints so it can run for hours and resume.</p>
-    <pre class="code-block"><button class="cb-copy">copy</button><code>nexus run "build a REST API with tests" --engine hybrid
-nexus overnight "refactor and fix all failing tests" --until 07:00
-nexus agents "add tests" "write docs" "fix lint"   # parallel
-nexus run --resume                                 # continue where it left off</code></pre>
-    <p class="muted" style="margin-top:16px">Prefer a GUI? The same agent — plus recon, exploitation and VM-lab tools — lives in the <button class="linklike" data-sec="downloads">desktop app</button>'s Assistant.</p>`;
+    <pre class="code-block"><button class="cb-copy">copy</button><code>node darknode.js nexus run "build a REST API with tests" --engine hybrid
+node darknode.js nexus overnight "refactor and fix all failing tests" --until 07:00
+node darknode.js nexus agents "add tests" "write docs" "fix lint"   # parallel
+node darknode.js nexus run --resume   # continue where it left off</code></pre>
+    <p class="muted" style="margin-top:16px">Prefer a window? The <button class="linklike" data-sec="downloads">desktop app</button> has an assistant, live terminals and a VM runner.</p>`;
 
   main.querySelectorAll(".cb-copy").forEach((b) => b.addEventListener("click", () => {
     const code = b.parentElement.querySelector("code");

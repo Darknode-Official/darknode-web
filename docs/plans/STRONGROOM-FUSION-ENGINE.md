@@ -1,7 +1,8 @@
 # STRONGROOM — Cyber-Financial Fusion Engine (Master Plan)
 
 > Codename **STRONGROOM** (the hardened vault room of a bank). Placeholder — rename like any
-> Darknode flagship. Status: **PLAN ONLY**. Nothing in this document is built yet.
+> Darknode flagship. Status (2026-12-26): **a first version is live** as Payment Fraud in the
+> Deck (route `strongroom`, `public/js/strongroom/engine.js`). The rest of this plan is not built.
 > Companion to [`ENGINE-MASTERPLAN.md`](./ENGINE-MASTERPLAN.md): that plan is the deterministic
 > *analysis* platform (code SAST, SCA, secrets, cloud, financial forensics). STRONGROOM is the
 > *detection & prevention* platform that sits on top of it and fuses two worlds that every
