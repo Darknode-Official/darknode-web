@@ -197,7 +197,7 @@ node darknode.js nexus init                 # optional: scaffold .nexus/ project
       <p style="color:var(--mut,#94a3b8);font-size:.9rem">Email <strong>security@darknode.ai</strong> with the details and the steps to reproduce. Please do not open a public issue or share the details until it is fixed.</p>`;
 
     case 'license': return `
-      <p style="color:var(--mut,#94a3b8);font-size:.9rem">The Darknode suite is proprietary — all rights reserved by the author. No license to use, copy, modify, or distribute is granted. The software is provided "as is", without warranty of any kind.</p>`;
+      <p style="color:var(--mut,#94a3b8);font-size:.9rem">Darknode is proprietary software; all rights are reserved. You may use the website under the <a href="/terms">Terms of Service</a>, and download and run the desktop app and the CLI (with Nexus) free of charge, for personal or business use, under the LICENSE file each one comes with. You may not redistribute or sell them. Everything is provided "as is", without warranty of any kind.</p>`;
 
     case 'changelog': return `
       <div style="display:flex;flex-direction:column;gap:14px">

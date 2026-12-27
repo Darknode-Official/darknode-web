@@ -2846,7 +2846,9 @@ export function renderDeck(host, opts) {
   // pages read ?cool=1 and inject their cool stylesheet. Kept iframes are rebuilt when
   // it changes so the skin applies without a manual reload.
   function coolOn(){ try { return localStorage.getItem("dn_cool_ui") === "1"; } catch (_) { return false; } }
-  function frameSrc(sec){ return "/" + sec + "?embed=1&ink=1" + (coolOn() ? "&cool=1" : ""); }
+  // a /docs#doc-<tab> link opens that tab; read now, because the boot rewrites the address bar
+  const docsHash = /^#doc-[\w-]+$/.test(location.hash) ? location.hash : "";
+  function frameSrc(sec){ return "/" + sec + "?embed=1&ink=1" + (coolOn() ? "&cool=1" : "") + (sec === "docs" ? docsHash : ""); }
   function reloadToolsForCool(){
     live.forEach((f, sec) => { f.dataset.ready = ""; f.classList.remove("in"); f.src = frameSrc(sec); });
     toast("Cool tool UI " + (coolOn() ? "on" : "off"));

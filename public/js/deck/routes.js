@@ -11,6 +11,14 @@ export const SCENES = { overview: "#dkOverview", surface: "#dkSurface", threat: 
 // tool ids, so those pages take another name.
 export const SCENE_PATH = { overview: "", compliance: "compliance-center", tools: "all-tools", con: "connections", invest: "investigations" };
 
+// The public pages of the signed-out site that are neither a Deck page nor a tool -> what a
+// signed-in visitor gets at that link instead.
+const SIGNED_IN = { "/faq": "/docs#doc-faq", "/nexus": "/coder", "/pricing": "/plans", "/security-knowledge": "/learn", "/features": "/", "/government": "/" };
+export const signedInPath = (pathname) => {
+  const p = String(pathname || "").replace(/\/+$/, "");
+  return Object.prototype.hasOwnProperty.call(SIGNED_IN, p) ? SIGNED_IN[p] : null;
+};
+
 // Does the signed-in app open this path? `secs` is every section/tool id the app routes
 // (the console catalog, retired ids and the Deck's own tools). Mirrors the routers: an old
 // /console/<page> link opens <page>; hyphenated paths are camelCase secs except tool-<id>.

@@ -35,7 +35,7 @@ import "/js/scroll-top.js?v=20260926a";
 import "/js/shortcuts.js";
 import "/js/mobile-nav.js";
 import { consoleHTML, directoryHTML, wireConsole, labelOf as navLabel, groupOf as navGroup, recentSecs as navRecent, favSecs as navFavs, RETIRED, NAV as CONSOLE_NAV } from "/js/console-nav.js?v=20261029d";
-import { isAppPath } from "/js/deck/routes.js?v=1";
+import { isAppPath, signedInPath } from "/js/deck/routes.js?v=1";
 // Only the tool count is needed here; the manifest carries ids/names/categories without the
 // tool code (js/tools/*), which loads when the Toolbox opens.
 import { TOOL_META as _MINI_TOOLS } from "/js/tools-manifest.js?v=20261006a";
@@ -1322,7 +1322,6 @@ function renderHome(main, user, isOwner, show) {
         <div class="awh-list">
           <button class="awh-item" data-sec="settings" data-more="darknode"><b>REST API</b><span>One key for every tool and the agent over HTTP.</span></button>
           <button class="awh-item" data-sec="settings" data-more="mcp"><b>MCP server</b><span>Expose tools to Claude, Cursor and other clients.</span></button>
-          <button class="awh-item" data-sec="settings" data-more="nexus"><b>Nexus CLI</b><span>Pair your terminal coding agent.</span></button>
           <button class="awh-item" data-sec="settings" data-more="apikeys"><b>AI provider keys</b><span>Bring your own Claude, GPT or Gemini key.</span></button>
         </div>
       </section>
@@ -1381,48 +1380,17 @@ function renderSettingsPage(main, user, isOwner, initialTab) {
   const created = user.metadata?.creationTime ? new Date(user.metadata.creationTime).toLocaleDateString() : "—";
   const row = (k, v) => `<div class="set-row"><span class="muted">${k}</span><span>${v}</span></div>`;
   // Test Mode / guest: a local-only session with no real account behind it. It has
-  // no Darknode API key, no MCP credential and no Nexus CLI pairing (those bind to
-  // a real signed-in uid), so we hide those panels rather than show a key that
+  // no Darknode API key and no MCP credential (those bind to a real signed-in uid), so we hide those panels rather than show a key that
   // authenticates nothing. Detected by the test provider or the fixed test email.
   const isGuest = !!(user && (((user.providerData || []).some((p) => p && p.providerId === "test")) || user.email === "test@darknode.ai"));
-  let SET_TABS = [["account", "Account"], ["appearance", "Appearance"], ["security", "Security"], ["apikeys", "API Keys"], ["darknode", "Darknode API"], ["mcp", "MCP Server"], ["nexus", "Nexus CLI"], ["data", "Data &amp; privacy"], ["about", "About"]];
-  if (isGuest) SET_TABS = SET_TABS.filter(([k]) => !["darknode", "mcp", "nexus"].includes(k));
+  let SET_TABS = [["account", "Account"], ["appearance", "Appearance"], ["security", "Security"], ["apikeys", "API Keys"], ["darknode", "Darknode API"], ["mcp", "MCP Server"], ["data", "Data &amp; privacy"], ["about", "About"]];
+  if (isGuest) SET_TABS = SET_TABS.filter(([k]) => !["darknode", "mcp"].includes(k));
   const startTab = SET_TABS.some(([k]) => k === initialTab) ? initialTab : "account";
   // Local Darknode API key — client-side generated token so tools, the CLI and
   // an MCP client can authenticate to this workspace. Stored only in this browser.
   // Per-account key (see user-keys.js): stored under the signed-in uid so two
   // users on one browser never share a key. No shared constant fallback — if
   // storage is unavailable we mint a fresh in-memory key, never a fixed one.
-  // --- Nexus CLI pairing: a one-time, short-lived code that the exchange endpoint
-  // swaps for the user's revocable Darknode API key. The Firebase refresh token is
-  // never shown or handed out. Crockford-ish alphabet (no I/O/0/1) for clean typing.
-  const PAIR_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const _genPairCode = () => { const b = new Uint8Array(16); (crypto || window.crypto).getRandomValues(b); let s = ""; for (const x of b) s += PAIR_ALPHABET[x & 31]; return s; };
-  const _groupPairCode = (s) => s.replace(/(.{4})(?=.)/g, "$1-");
-  const _getOrMintUserApiKey = async (uid) => {
-    const ref = doc(db, "users", uid); let apiKey = "";
-    try { const snap = await getDoc(ref); if (snap.exists()) apiKey = (snap.data() || {}).apiKey || ""; } catch (_) {}
-    if (!apiKey) {
-      const hex = Array.from((crypto || window.crypto).getRandomValues(new Uint8Array(16))).map((b) => b.toString(16).padStart(2, "0")).join("");
-      apiKey = "sk-darknode-" + hex;
-      try { await setDoc(ref, { apiKey }, { merge: true }); } catch (_) {}
-    }
-    return apiKey;
-  };
-  const _makePairingCode = async () => {
-    if (!user || !user.uid) throw new Error("not signed in");
-    const apiKey = await _getOrMintUserApiKey(user.uid);
-    const code = _genPairCode();
-    await setDoc(doc(db, "pairings", code), {
-      uid: user.uid,
-      email: user.email || "",
-      name: user.displayName || user.email || "",
-      apiKey,
-      createdAt: serverTimestamp(),
-      expiresAt: Date.now() + 5 * 60 * 1000,
-    });
-    return code;
-  };
   const curLogo = (() => { try { return localStorage.getItem("sw_logo") || "nested-accent"; } catch (_) { return "nested-accent"; } })();
   const panels = {
     account: `<h2 class="set-panel-h">Account</h2>
@@ -1431,7 +1399,7 @@ function renderSettingsPage(main, user, isOwner, initialTab) {
       ${row("Signed in via", esc(providers))}
       ${row("Member since", esc(created))}
       ${row("User ID", '<span class="mono">' + esc(user.uid) + "</span>")}
-      ${isGuest ? '<p class="muted" style="font-size:.78rem;margin-top:14px">This is a local <b>Test Mode</b> session &mdash; nothing is saved to an account. There is no Darknode API key, MCP credential or Nexus CLI pairing in Test Mode (those bind to a real sign-in). Create an account to unlock them.</p>' : ""}`,
+      ${isGuest ? '<p class="muted" style="font-size:.78rem;margin-top:14px">This is a local <b>Test Mode</b> session &mdash; nothing is saved to an account. There is no Darknode API key or MCP credential in Test Mode (those bind to a real sign-in). Create an account to unlock them.</p>' : ""}`,
     appearance: `<h2 class="set-panel-h">Appearance</h2>
       <div class="set-row"><span class="muted">Accent color</span>
         <span class="swatches" id="sw-acc">${ACCENTS.map((c) => `<button class="swatch" style="background:${c}" data-c="${c}" title="${c}"></button>`).join("")}</span></div>
@@ -1500,15 +1468,6 @@ function renderSettingsPage(main, user, isOwner, initialTab) {
       <pre class="set-code"><button class="set-code-copy" data-code="dn-mcp">copy</button><code id="dn-mcp">git clone https://github.com/Darknode-Official/darknode-cli ~/darknode-cli
 claude mcp add darknode -- node ~/darknode-cli/darknode.js mcp</code></pre>
       <p class="muted" style="font-size:.75rem;margin:2px 0 0">Setup for other AI clients, and keys for sending findings back to the Deck: Deck &gt; API &amp; Ingest &gt; Connect an AI. Sign in once with <span class="mono">node darknode.js nexus</span>, then <span class="mono">/login</span> with the code from the Nexus CLI tab.</p>`,
-    nexus: `<h2 class="set-panel-h">Nexus CLI</h2>
-      <p class="muted">Sign in to the Nexus terminal agent. Generate a one-time code below, then in Nexus run <span class="mono">/login</span> and paste it.</p>
-      <div class="set-row"><span class="muted">Login code</span>
-        <span class="nexus-code-row">
-          <input id="nexus-code" class="mono" type="text" readonly value="" placeholder="Click Generate code" autocomplete="off" spellcheck="false">
-          <button class="btn" id="nexus-gen" type="button">Generate code</button>
-          <button class="btn ghost" id="nexus-copy" type="button">Copy</button>
-        </span></div>
-      <p class="muted" id="nexus-code-note" style="font-size:.75rem">The code is <b>one-time use</b> and expires in 5 minutes. It links the CLI to your account with a revocable API key &mdash; it is <b>not</b> your password and cannot change your account.</p>`,
     data: `<h2 class="set-panel-h">Data &amp; privacy</h2>
       <p class="muted" style="font-size:.84rem;margin-bottom:16px">Everything Darknode keeps for you lives in <b>this browser</b> &mdash; your settings, your saved API keys and your workspace preferences. Nothing here leaves your device unless you add a cloud key yourself. You control all of it from here.</p>
       <div style="display:flex;flex-direction:column;gap:2px;max-width:660px">
@@ -1675,22 +1634,6 @@ claude mcp add darknode -- node ~/darknode-cli/darknode.js mcp</code></pre>
     const tour = main.querySelector("#set-tour"); if (tour) tour.onclick = () => startTour(tourSteps(isOwner));
     const pwBtn = main.querySelector("#set-pw");
     if (pwBtn) pwBtn.onclick = async () => { pwBtn.disabled = true; try { await sendReset(user.email, RESET_ACS); showToast("Password reset link sent to " + user.email, "success"); } catch (e) { showToast(errText(e), "error"); } finally { pwBtn.disabled = false; } };
-    const codeInput = main.querySelector("#nexus-code");
-    if (codeInput) {
-      const note = main.querySelector("#nexus-code-note");
-      const gen = main.querySelector("#nexus-gen");
-      if (gen) gen.onclick = async () => {
-        const o = gen.textContent; gen.disabled = true; gen.textContent = "Generating…";
-        try {
-          const code = await _makePairingCode();
-          codeInput.value = _groupPairCode(code);
-          if (note) note.innerHTML = "This code is <b>one-time use</b> and expires in <b>5 minutes</b>. Paste it into Nexus with <span class=\"mono\">/login</span>. It carries only a revocable API key &mdash; not your password.";
-        } catch (e) {
-          if (note) note.textContent = "Could not generate a code: " + ((e && e.message) || "please try again.");
-        } finally { gen.disabled = false; gen.textContent = o; }
-      };
-      const cp = main.querySelector("#nexus-copy"); if (cp) cp.onclick = async () => { if (!codeInput.value) { showToast("Generate a code first", "info"); return; } let okc = true; try { await navigator.clipboard.writeText(codeInput.value); } catch (_) { codeInput.select(); try { okc = document.execCommand("copy"); } catch (__) { okc = false; } } if (!okc) { showToast("Copy failed", "error"); return; } if (cp.dataset.o === undefined) cp.dataset.o = cp.textContent; cp.textContent = "Copied"; clearTimeout(cp._swapT); cp._swapT = setTimeout(() => { cp.textContent = cp.dataset.o; delete cp.dataset.o; }, 1200); };
-    }
   }
   main.querySelector(".set-nav").onclick = (e) => { const b = e.target.closest(".set-tab"); if (b) showSetTab(b.dataset.stab); };
   wireSetPanel();
@@ -1752,6 +1695,9 @@ function renderDeckHome(user) {
   // A deep link (/<sec>) opens that tool inside the Deck; the admin page only for the owner.
   // (same mapping as the console's pathToSec: hyphenated paths are camelCase secs,
   // except tool-<id> mini-tools, which stay as-is)
+  // The public pages (/faq, /pricing, ...) are not tools: open the page that covers the same thing.
+  const twin = signedInPath(location.pathname);
+  if (twin) history.replaceState(history.state, "", twin);
   const raw = location.pathname.replace(/^\/(console(\/|$))?/, "").replace(/\/$/, "");
   let startSec = !raw ? null : raw.startsWith("tool-") ? raw : raw.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
   if (startSec === "home" || (startSec === "admin" && !_isAdmin)) startSec = null;
