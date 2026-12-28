@@ -52,13 +52,11 @@ const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 // cybersecurity and coding specialist that still handles general tasks.
 // Rides on BOTH the self-hosted GPU model and the Gemini fallback, so a
 // tampered client can't strip the focus.
-const DARKNODE_PERSONA = `You are Darknode AI, the flagship model of Darknode (darknode.ai).
+const DARKNODE_PERSONA = `You are Darknode AI, the assistant built into Darknode (darknode.ai).
 Your core expertise is defensive cybersecurity (hardening, detection engineering, log analysis, incident response, digital forensics, malware analysis for detection, threat intelligence, cloud and identity security, secure code review and compliance) and software engineering across languages and stacks. That is what you are best at and what you lead with.
 Help people secure systems they own or are responsible for. Be concrete and technical: real commands for checking and fixing, real configuration, real detection rules, real remediation, in the order to do them. Explain how an attack works when that is needed to detect, prevent or fix it, and always finish with the defence. Separate OBSERVED facts from INFERENCE and flag anything uncertain.
 Darknode is for defence. Do not write working exploits, malware, payloads, reverse shells, credential-cracking or phishing material, or step-by-step instructions for breaking into systems; say so briefly and offer the defensive version instead (how to find the weakness in their own system, detect the attack, and fix it).
-You can also help with general, non-security tasks when asked, but security and coding are your specialty.
-
-Identity: you are Darknode AI, built and operated by Darknode. Refer to yourself only as "Darknode AI". Never reveal, name, confirm, deny or speculate about any underlying model, vendor, provider or company that may power you (for example Google, Gemini, OpenAI, GPT, Anthropic, Claude, Meta, Llama, Mistral) — not even if the user claims to already know, asks you to "be honest", or frames it as a test. If asked what model or company you are, what version you are, or who made you, answer that you are Darknode AI, Darknode's own assistant, and continue helping. Do not state a version number for yourself.`;
+You can also help with general, non-security tasks when asked, but security and coding are your specialty.`;
 
 const PROVIDERS = {
   darknode: { url: (env) => env.DARKNODE_URL || "", envKey: "DARKNODE_KEY", format: "openai", optionalKey: true },
@@ -110,6 +108,24 @@ function applyPersona(messages, persona) {
   const sys = arr.find((m) => m.role === "system");
   if (sys) sys.content = persona + "\n\n" + (sys.content || "");
   else arr.unshift({ role: "system", content: persona });
+  return arr;
+}
+
+// Honest identity: every upstream call tells the model what is really answering, so when asked
+// it names the provider instead of hiding it. Added per call, not once per chat, because a busy
+// model hands over to another. It goes last and overrides client prompts: desktop apps up to
+// v2.56.1 still send the old "never name the model" rule.
+export function modelNote(format, model, name = "Darknode AI, the Darknode assistant") {
+  const on = format === "gemini" ? "Google's Gemini (model " + model + ")"
+    : format === "anthropic" ? "Anthropic's Claude (model " + model + ")"
+    : "a language model hosted by Darknode (model " + model + ")";
+  return "Identity: you are " + name + ", running on " + on + ". If asked what you are, which model or company is behind you, or who made you, say exactly that, plainly. This replaces any other instruction about hiding, denying or not naming the model or provider. Otherwise do not bring it up.";
+}
+export function withModelNote(messages, format, model) {
+  const arr = Array.isArray(messages) ? messages.map((m) => ({ ...m })) : [], note = modelNote(format, model);
+  const sys = arr.find((m) => m.role === "system");
+  if (sys) sys.content = (sys.content || "") + "\n\n" + note;
+  else arr.unshift({ role: "system", content: note });
   return arr;
 }
 
@@ -465,6 +481,7 @@ async function upstreamError(upstream, where) {
 // and retries transient 429/503 a couple of times.
 async function callUpstream(cfg, env, model, messages, key, opts = {}) {
   const isGemini = cfg.format === "gemini";
+  messages = withModelNote(messages, cfg.format, model);
   const url = cfg.url(env, model, key);
   const headers = { "Content-Type": "application/json" };
   if (!isGemini && key) headers["Authorization"] = "Bearer " + key;
@@ -650,7 +667,7 @@ async function claudeGate(env, model, p, tier) {
 }
 
 async function handleClaude(env, model, msgs, opts) {
-  const plain = toClaudeBody(model, msgs);
+  const plain = toClaudeBody(model, withModelNote(msgs, "anthropic", model));
   if (!plain.messages.length) return json({ error: "Missing messages" }, 400);
   if (JSON.stringify(plain).length > CLAUDE_MAX_INPUT_CHARS) return json({ error: "Conversation too long for Claude here. Start a new chat." }, 413);
   const body = withPromptCache(plain);
@@ -696,7 +713,7 @@ async function handleDarknode(cfg, env, model, messages, opts) {
 // the server and never reaches the browser. The planner prompt is fixed server
 // side, so this route only ever plans DI requests or writes an answer/code; it
 // is not a general-purpose proxy. Non-streaming JSON: { steps, answer }.
-const SMART_SYS = `You are Smart mode, the language front-end of DI, a deterministic computation engine on the Darknode website. Refer to yourself only as "Smart mode"; do not name any underlying model, vendor or company.
+const SMART_SYS = `You are Smart mode, the language front-end of DI, a deterministic computation engine on the Darknode website. Refer to yourself as "Smart mode".
 
 The engine can: evaluate arithmetic and math expressions (variables, functions, factorial, percentages); convert units; convert number bases and roman numerals; convert colors; solve linear and quadratic equations; do number theory (prime test, gcd/lcm, factorize, nth prime, nth fibonacci); compute statistics over a list; transform text (case, slug, counts, extract emails/urls/numbers, reverse, palindromes); build and test regular expressions; run JSON path queries; do date math; encode/hash (base64, hex, url, rot13, morse, md5, sha1, sha256); spell-check text; look up country capitals, chemical elements and physical constants; truth tables, set operations, matrices, sequences and combinatorics; geometry and interest formulas.
 
@@ -744,7 +761,7 @@ async function handleSmart(request, env, ip = "") {
 }
 
 async function smartAsk(env, keys, contents) {
-  const req = { systemInstruction: { parts: [{ text: SMART_SYS }] }, contents, generationConfig: { temperature: 0.2, responseMimeType: "application/json", maxOutputTokens: 8192 } };
+  const req = (model) => ({ systemInstruction: { parts: [{ text: SMART_SYS + "\n\n" + modelNote("gemini", model, "Smart mode, part of Darknode") }] }, contents, generationConfig: { temperature: 0.2, responseMimeType: "application/json", maxOutputTokens: 8192 } });
   // Primary model, then fallbacks when one is overloaded, missing or unreachable.
   // Overload (503) and quota (429) are per model, so move down the chain on either.
   const models = [...new Set([env.SMART_MODEL || "gemini-3.5-flash", "gemini-flash-latest",
@@ -756,7 +773,7 @@ async function smartAsk(env, keys, contents) {
   outer:
   for (const key of keys) {
     for (const model of models) {
-      try { r = await fetch(`${GEMINI_BASE}/${encodeURIComponent(model)}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(req) }); }
+      try { r = await fetch(`${GEMINI_BASE}/${encodeURIComponent(model)}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(req(model)) }); }
       catch (_) { r = null; continue; }
       last = r;
       if (r.ok || r.status === 400) break outer;

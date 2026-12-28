@@ -21,7 +21,7 @@ async function chat(body, env = {}) {
 }
 
 group("worker: paid AI models", () => {
-  test("Fable 5.1, Opus 5.6 and Darknode Max need Pro; the everyday models stay free", () => {
+  test("Fable 5.1, Opus 5.6 and Gemini 3.8 Flash need Pro; the everyday models stay free", () => {
     assert.equal(CLAUDE_PLAN.get("claude-fable-5-1"), "pro");
     assert.equal(CLAUDE_PLAN.get("claude-opus-5-6"), "pro");
     assert.equal(CLAUDE_PLAN.get("claude-sonnet-5-6"), "free");

@@ -263,7 +263,7 @@ export function renderEngine(main) {
   function updateHint() {
     if (!hintEl) return;
     if (!smartOn()) { hintEl.textContent = "Deterministic: exact, verified, on-device. No AI."; return; }
-    hintEl.textContent = "Smart mode (online): understands open-ended requests and writes code; DI still computes and verifies what it can.";
+    hintEl.textContent = "Smart mode (online, runs on Google Gemini): understands open-ended requests and writes code; DI still computes and verifies what it can.";
   }
 
   // restore saved mode
