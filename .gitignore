@@ -27,3 +27,7 @@ BUILDLOG.md
 
 # release build output (scripts/build.mjs; firebase deploys this)
 dist/
+
+# encrypted backups (scripts/backup.mjs) never belong in the repo
+*.dnbak
+*.dnbak.part

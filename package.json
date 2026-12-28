@@ -7,7 +7,9 @@
   "scripts": {
     "test": "node test/run.mjs",
     "loc": "bash scripts/loc.sh",
-    "release:check": "node scripts/release-check.mjs"
+    "release:check": "node scripts/release-check.mjs",
+    "backup": "node scripts/backup.mjs",
+    "backup:test": "node scripts/backup.mjs test"
   },
   "license": "SEE LICENSE IN LICENSE"
 }
