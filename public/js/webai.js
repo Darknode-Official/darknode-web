@@ -206,6 +206,31 @@ async function streamGemini(model, messages, onToken, signal) {
 // identical to the direct OpenAI-compat one.
 // opts.auth sends the signed-in user's Firebase ID token (server-key models that
 // spend real credits); their errors come from the server verbatim.
+// Has the signed-in user verified their email since signing in? If so, get a token that says so.
+async function freshlyVerified() {
+  try {
+    const { auth } = await import("/js/firebase.js?v=20261021a");
+    await auth.currentUser.reload();
+    if (!auth.currentUser.emailVerified) return false;
+    await auth.currentUser.getIdToken(true);
+    return true;
+  } catch (_) { return false; }
+}
+// Accounts made with GitHub never pass the sign-up verification screen, so offer the email here.
+function offerVerify(out) {
+  const b = document.createElement("button");
+  b.className = "btn"; b.style.marginLeft = "10px"; b.textContent = "Send verification email";
+  b.onclick = async () => {
+    b.disabled = true;
+    try {
+      const [{ auth }, m] = await Promise.all([import("/js/firebase.js?v=20261021a"), import("/js/auth-email.js?v=1")]);
+      await m.sendVerification(auth.currentUser);
+      b.textContent = "Sent. Open the link in it, then ask again.";
+    } catch (_) { b.disabled = false; b.textContent = "Could not send. Try again"; }
+  };
+  out.appendChild(b);
+}
+
 async function streamProxy(provider, model, messages, onToken, signal, opts = {}) {
   let r;
   const headers = { "Content-Type": "application/json" };
@@ -224,6 +249,15 @@ async function streamProxy(provider, model, messages, onToken, signal, opts = {}
   } catch (e) {
     if (e.name === "AbortError") throw e;
     throw new Error("Can't reach the Darknode AI service. Add your own API key in Settings → API Keys to use this model directly.");
+  }
+  // The server gives Claude and the signed-in allowance to verified emails only. A sign-in made
+  // before the address was verified says "unverified" for up to an hour: refresh it, once.
+  if (r.status === 403 && token) {
+    const d = await r.clone().json().catch(() => null);
+    if (d && d.code === "verify_email") {
+      if (!opts.refreshed && await freshlyVerified()) return streamProxy(provider, model, messages, onToken, signal, { ...opts, refreshed: true });
+      throw Object.assign(new Error(d.error), { code: d.code });
+    }
   }
   if (opts.auth && !r.ok) { let msg = ""; try { msg = (await r.json()).error || ""; } catch (_) {} throw new Error(msg || ("AI service " + r.status)); }
   if (r.status === 404) throw new Error("The free AI service isn't available here yet. Add your own API key in Settings → API Keys, or run the app with the AI proxy deployed.");
@@ -923,7 +957,7 @@ ${E} .mt:hover{background:rgba(0,0,0,.06)!important;color:#1d1c1a!important}
       // run's, so don't push the partial reply onto (or persist) the wrong chat.
       if (e.name === "AbortError" && myCtrl.discarded) { /* dropped on purpose */ }
       else if (e.name === "AbortError") { history.push({ role: "assistant", content: acc || "", stopped: true }); persist(); renderMessages(); }
-      else { if (!out || !out.isConnected) out = appendStreaming(); out.innerHTML = `<span class="err">Error: ${esc(e.message)}</span>`; status.textContent = "Error — " + e.message; }
+      else { if (!out || !out.isConnected) out = appendStreaming(); out.innerHTML = `<span class="err">Error: ${esc(e.message)}</span>`; if (e.code === "verify_email") offerVerify(out); status.textContent = "Error — " + e.message; }
     } finally { busy = false; ctrl = null; setSend(false); const b = $("#aiMsg"); if (b) b.focus(); }
   }
   async function send(overrideText) {

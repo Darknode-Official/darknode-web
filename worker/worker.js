@@ -25,9 +25,11 @@ import { handleKeys, handleIngest } from "./ingest.js";
 import { hostAllowed, ipOnCloudflare } from "./net-guard.js";
 import { readCapped } from "./body-cap.js";
 import { handleIntel } from "./intel.js";
-import { matchRoute, authenticate, authorize, attachPrincipal, rateCheck, ipCeiling, requestId, withHeaders } from "./auth.js";
+import { matchRoute, authenticate, authorize, attachPrincipal, rateCheck, ipCeiling, requestId, withHeaders, ipBucket } from "./auth.js";
 import { GEMINI_MODELS, CLAUDE_PLAN, CLAUDE_RENAMED, GEMINI_RENAMED, userTier, planDenied } from "./plan.js";
-import { chargeQuota, refundQuota, quotaMessage, takeDaily } from "./quota.js";
+import { aiCaller, chargeQuota, refundQuota, quotaMessage, takeDaily } from "./quota.js";
+import { holdSpend, textTokens, claudeCost, claudeMax, geminiCost, geminiMax } from "./spend.js";
+import { sendSpendAlert } from "./spend-alert.js";
 import { logScan } from "./scan-log.js";
 import { handleDigest, handleUnsubscribe, runDigest } from "./digest.js";
 import { handleSummary, handleSummaryUnsubscribe, runMonthly } from "./monthly.js";
@@ -411,6 +413,8 @@ function toOpenAiBody(model, messages) {
   return { model, messages: msgs, stream: true };
 }
 
+// The longest answer, thinking included. Without a limit one reply could run to 65,000 tokens.
+const GEMINI_MAX_TOKENS = 8192;
 function toGeminiBody(messages, useSearch, thinkingBudget) {
   const sys = (messages || []).find((m) => m.role === "system");
   const contents = (messages || []).filter((m) => m.role !== "system").map((m) => {
@@ -419,14 +423,14 @@ function toGeminiBody(messages, useSearch, thinkingBudget) {
     parts.push({ text: m.content || "Describe this image." });
     return { role: m.role === "assistant" ? "model" : "user", parts };
   });
-  const body = { contents };
+  const body = { contents, generationConfig: { maxOutputTokens: GEMINI_MAX_TOKENS } };
   if (sys && sys.content) body.systemInstruction = { parts: [{ text: sys.content }] };
   if (useSearch) body.tools = [{ google_search: {} }];
   // Newer Gemini Flash models run a "thinking" pass by default that adds several
   // seconds before the first token — too slow for conversational chat. A budget of
   // 0 turns it off; a negative budget means "omit this and let the model decide".
   if (typeof thinkingBudget === "number" && thinkingBudget >= 0) {
-    body.generationConfig = { thinkingConfig: { thinkingBudget } };
+    body.generationConfig.thinkingConfig = { thinkingBudget };
   }
   return body;
 }
@@ -505,7 +509,7 @@ async function callUpstream(cfg, env, model, messages, key, opts = {}) {
     try { upstream = await fetch(url, { method: "POST", headers, body: build(), signal: ac.signal }); }
     catch (e) { if (!ac.signal.aborted) throw e; upstream = new Response(JSON.stringify({ error: { message: "the model did not answer in time" } }), { status: 504 }); }
     finally { clearTimeout(to); }
-    if (upstream.status === 504) break;
+    if (upstream.status === 504) { if (opts.onTimeout) opts.onTimeout(model); break; }
     // Google Search grounding is a paid-tier feature: free keys reject it with
     // 400/403 or 429 (RESOURCE_EXHAUSTED). Drop the tool and retry plain so the
     // answer still comes back; it activates automatically on a grounding-capable key.
@@ -516,7 +520,32 @@ async function callUpstream(cfg, env, model, messages, key, opts = {}) {
     if (upstream.ok || !retriable) break;
     await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
   }
-  return { upstream, isGemini };
+  return { upstream, isGemini, model };
+}
+
+const spendDenied = (h) => withHeaders(json({ error: h.error, code: h.code }, h.status), { "Retry-After": String(h.retryAfter) });
+const warnOwner = (env) => (info) => sendSpendAlert(env, info);
+const IMAGE_TOKENS = 1600;
+
+// A Gemini chat on the owner's key, inside the daily cap (spend.js).
+async function geminiChat(env, model, msgs, key, opts, where) {
+  const search = geminiSearchOn(env, msgs);
+  const input = textTokens(msgs.map((m) => (m && m.content) || "").map((c) => (typeof c === "string" ? c : JSON.stringify(c))).join("\n")) + 200
+    + IMAGE_TOKENS * msgs.reduce((x, m) => x + ((m && m.images && m.images.length) || 0), 0);
+  const hold = await holdSpend(env, opts.ctx, "gemini", geminiMax(input, GEMINI_MAX_TOKENS, search), warnOwner(env));
+  if (!hold.ok) return spendDenied(hold);
+  // Google may still bill the input of a call we gave up waiting for.
+  let extra = 0;
+  const onTimeout = (m) => { extra += geminiCost(m, { promptTokenCount: input }); };
+  let r;
+  try { r = await callGemini(env, model, msgs, key, { search, onTimeout }); }
+  catch (e) { await hold.settle(extra); throw e; }
+  if (!r.upstream.ok || !r.upstream.body) {
+    await hold.settle(extra);
+    return r.upstream.ok ? json({ error: "The AI model didn't answer. Try again in a moment." }, 502) : upstreamError(r.upstream, where);
+  }
+  const onEnd = (u, chars) => hold.settle(extra + geminiCost(r.model, { ...u, promptTokenCount: u.promptTokenCount ?? input, candidatesTokenCount: Math.max(u.candidatesTokenCount || 0, u.done ? 0 : Math.ceil(chars / 3)) }));
+  return streamBack(r.upstream, true, { ...opts, onEnd });
 }
 
 // Normalize any upstream (OpenAI passthrough or Gemini) to OpenAI SSE, collect
@@ -532,6 +561,11 @@ function streamBack(upstream, isGemini, opts = {}) {
   const sources = new Set();
   const cite = !!opts.cite;
   const fetched = opts.fetchedSources || [];
+  // What the answer used, for the spending cap. opts.onEnd(usage, chars) runs once, however the
+  // stream ends; usage.done means the provider's own final count was seen.
+  let usage = {}, chars = 0, over = false;
+  const searches = new Set();
+  const end = async () => { if (over) return; over = true; if (opts.onEnd) await opts.onEnd({ ...usage, searches: searches.size }, chars); };
   const emitFooter = (controller) => {
     if (cite) {
       const all = [];
@@ -548,8 +582,10 @@ function streamBack(upstream, isGemini, opts = {}) {
       let n = 0;
       const controller = { enqueue: (x) => { n++; ctrl.enqueue(x); }, close: () => ctrl.close() };
       while (n === 0) {
-        const { done, value } = await reader.read();
+        let done, value;
+        try { ({ done, value } = await reader.read()); } catch (e) { await end(); throw e; }
         if (done) {
+          await end();
           if (passthrough && buf.trim() && buf.trim() !== "data: [DONE]") controller.enqueue(enc.encode(buf));
           emitFooter(controller); controller.close(); return;
         }
@@ -567,6 +603,9 @@ function streamBack(upstream, isGemini, opts = {}) {
             // blocks, pings and usage events are dropped.
             try {
               const j = JSON.parse(payload);
+              const used = j.type === "message_start" ? j.message && j.message.usage : j.type === "message_delta" ? j.usage : null;
+              if (used) { for (const k in used) if (used[k] != null) usage[k] = used[k]; usage.done = j.type === "message_delta"; }
+              if (j.type === "content_block_delta" && j.delta) chars += (j.delta.text || j.delta.thinking || "").length;
               if (j.type === "content_block_delta" && j.delta && j.delta.type === "text_delta" && j.delta.text) controller.enqueue(enc.encode(sseChunk(j.delta.text)));
               else if (j.type === "error") controller.enqueue(enc.encode(sseChunk("\n\n[Claude error: " + String((j.error && j.error.message) || "stream failed").slice(0, 200) + "]")));
               // A refusal ends the message with stop_reason "refusal" and no text block,
@@ -578,6 +617,9 @@ function streamBack(upstream, isGemini, opts = {}) {
               const j = JSON.parse(payload);
               const cand = j.candidates && j.candidates[0];
               const parts = cand && cand.content && cand.content.parts;
+              if (j.usageMetadata) usage = { ...j.usageMetadata, done: !!(cand && cand.finishReason) };
+              for (const q of (cand && cand.groundingMetadata && cand.groundingMetadata.webSearchQueries) || []) searches.add(q);
+              if (parts) parts.forEach((p) => { chars += (p.text || "").length; });
               if (parts) parts.forEach((p) => { if (p.text) controller.enqueue(enc.encode(sseChunk(p.text))); });
               const ch = cand && cand.groundingMetadata && cand.groundingMetadata.groundingChunks;
               if (Array.isArray(ch)) ch.forEach((c) => { const u = c && c.web && c.web.uri; if (u) sources.add(u); });
@@ -588,7 +630,7 @@ function streamBack(upstream, isGemini, opts = {}) {
         }
       }
     },
-    cancel() { try { reader.cancel(); } catch (_) {} },
+    async cancel() { try { reader.cancel().catch(() => {}); } catch (_) {} await end(); },
   });
   return new Response(stream, { headers: SSE_HEADERS });
 }
@@ -657,6 +699,7 @@ export const claudeStream = (upstream, opts = {}) => streamBack(upstream, false,
 async function claudeGate(env, model, p, tier) {
   if (!env.ANTHROPIC_KEY) return json({ error: "Claude is not configured on this deployment." }, 503);
   if (!CLAUDE_MODELS.has(model)) return json({ error: "Unknown Claude model." }, 400);
+  if (p.unverified) return json({ error: "Verify your email to use Claude models.", code: "verify_email" }, 403);
   if (p.kind !== "user") return json({ error: "Sign in to use Claude models." }, 401);
   if (env.CLAUDE_ACCESS === "admin" && !(p.claims && p.claims.admin === true)) return json({ error: "Claude models are limited to administrators on this deployment." }, 403);
   const planMsg = planDenied(CLAUDE_PLAN.get(model) || "pro", tier);
@@ -671,6 +714,9 @@ async function handleClaude(env, model, msgs, opts) {
   if (!plain.messages.length) return json({ error: "Missing messages" }, 400);
   if (JSON.stringify(plain).length > CLAUDE_MAX_INPUT_CHARS) return json({ error: "Conversation too long for Claude here. Start a new chat." }, 413);
   const body = withPromptCache(plain);
+  const input = textTokens(JSON.stringify(plain));
+  const hold = await holdSpend(env, opts.ctx, "claude", claudeMax(model, input, CLAUDE_MAX_TOKENS), warnOwner(env));
+  if (!hold.ok) return spendDenied(hold);
   let upstream;
   const ac = new AbortController(), to = setTimeout(() => ac.abort(), 30000);
   try {
@@ -678,14 +724,20 @@ async function handleClaude(env, model, msgs, opts) {
       method: "POST", signal: ac.signal, body: JSON.stringify(body),
       headers: { "Content-Type": "application/json", "x-api-key": env.ANTHROPIC_KEY, "anthropic-version": env.ANTHROPIC_VERSION || "2023-06-01" },
     });
-  } catch (_) { return json({ error: ac.signal.aborted ? "Claude did not answer in time." : "Could not reach Claude." }, 504); }
+  } catch (_) {
+    await hold.settle(ac.signal.aborted ? claudeMax(model, input, 0) : 0); // the input may be billed all the same
+    return json({ error: ac.signal.aborted ? "Claude did not answer in time." : "Could not reach Claude." }, 504);
+  }
   finally { clearTimeout(to); }
   if (!upstream.ok || !upstream.body) {
+    await hold.settle(0);
     const st = upstream.status;
     const msg = st === 429 ? "Claude is busy or out of credits. Try again later." : st === 529 ? "Claude is overloaded. Try again shortly." : st === 401 || st === 403 ? "Claude is temporarily unavailable." : "Claude request failed (" + st + ").";
     return json({ error: msg }, st === 401 || st === 403 ? 503 : st >= 400 && st < 600 ? st : 502);
   }
-  return claudeStream(upstream, opts);
+  const onEnd = (u, chars) => hold.settle(u.input_tokens == null ? claudeMax(model, input, Math.ceil(chars / 3))
+    : claudeCost(model, { ...u, output_tokens: Math.max(u.output_tokens || 0, u.done ? 0 : Math.ceil(chars / 3)) }));
+  return claudeStream(upstream, { ...opts, onEnd });
 }
 
 // Flagship Darknode: self-hosted GPU model while DARKNODE_URL is set; the moment
@@ -702,10 +754,7 @@ async function handleDarknode(cfg, env, model, messages, opts) {
   const gKey = env.GEMINI_KEY || env.GEMINI_KEY_2;
   if (!gKey) { console.warn("darknode: GPU offline and no GEMINI_KEY fallback"); return json({ error: "This model is not available right now. Pick another model." }, 503); }
   const gModel = env.GEMINI_FALLBACK_MODEL || GEMINI_FALLBACKS[0];
-  const { upstream, isGemini } = await callGemini(env, gModel, msgs, gKey, { search: geminiSearchOn(env, msgs) });
-  if (!upstream.ok) return upstreamError(upstream, "darknode/gemini");
-  if (!upstream.body) return json({ error: "The AI model didn't answer. Try again in a moment." }, 502);
-  return streamBack(upstream, isGemini, opts);
+  return geminiChat(env, gModel, msgs, gKey, opts, "darknode/gemini");
 }
 
 // ---- Smart mode for the DI tab (/api/smart) --------------------------------
@@ -728,7 +777,7 @@ Rules:
 
 ` + DEFENCE_POLICY;
 
-async function handleSmart(request, env, ip = "") {
+async function handleSmart(request, env, ip = "", ctx) {
   // Try the dedicated Smart key first, then the shared Gemini key, so one valid
   // Google key keeps Smart mode working even when SMART_KEY is stale or unset.
   const keys = [...new Set([env.SMART_KEY, env.GEMINI_KEY, env.GEMINI_KEY_2].filter(Boolean))];
@@ -752,29 +801,37 @@ async function handleSmart(request, env, ip = "") {
   // allowance (quota.js): per account when signed in, else per IP. Failures are refunded.
   const who = await authenticate(request, env);
   if (who.status === 403) return json({ error: who.error }, 403);
-  const asker = who.principal && who.principal.kind === "user" ? who.principal : { kind: "anonymous" };
+  const asker = aiCaller(who.principal);
   const quota = await chargeQuota(env, asker, ip, "messages", asker.kind === "user" ? await userTier(env.FIREBASE_PROJECT_ID, asker) : "free");
   if (quota && !quota.ok) return withHeaders(json({ error: quotaMessage("messages", quota), code: "quota" }, 429), { "Retry-After": String(quota.resetIn) });
-  const res = await smartAsk(env, keys, contents);
+  const tokens = textTokens(SMART_SYS + JSON.stringify(contents)) + 200;
+  const hold = await holdSpend(env, ctx, "gemini", geminiMax(tokens, GEMINI_MAX_TOKENS), warnOwner(env));
+  const meter = { cost: 0, input: tokens };
+  let res;
+  if (!hold.ok) res = spendDenied(hold);
+  else try { res = await smartAsk(env, keys, contents, meter); } finally { await hold.settle(meter.cost); }
   if (quota && res.status >= 400) await refundQuota(env, asker, ip, "messages");
   return res;
 }
 
-// Every text part in a finished Gemini event stream, in order.
-function geminiParts(sse) {
-  return sse.split("\n").filter((l) => l.startsWith("data:")).flatMap((l) => {
-    const c = (JSON.parse(l.slice(5)).candidates || [])[0];
+// A finished Gemini event stream: every text part in order, and the final usage count.
+function readGemini(sse) {
+  let usage = null;
+  const parts = sse.split("\n").filter((l) => l.startsWith("data:")).flatMap((l) => {
+    const j = JSON.parse(l.slice(5)), c = (j.candidates || [])[0];
+    if (j.usageMetadata) usage = j.usageMetadata;
     return (c && c.content && c.content.parts) || [];
   });
+  return { parts, usage };
 }
 
-async function smartAsk(env, keys, contents) {
-  const req = (model) => ({ systemInstruction: { parts: [{ text: SMART_SYS + "\n\n" + modelNote("gemini", model, "Smart mode, part of Darknode") }] }, contents, generationConfig: { temperature: 0.2, responseMimeType: "application/json", maxOutputTokens: 8192 } });
+async function smartAsk(env, keys, contents, meter) {
+  const req = (model) => ({ systemInstruction: { parts: [{ text: SMART_SYS + "\n\n" + modelNote("gemini", model, "Smart mode, part of Darknode") }] }, contents, generationConfig: { temperature: 0.2, responseMimeType: "application/json", maxOutputTokens: GEMINI_MAX_TOKENS } });
   // Primary model, then fallbacks when one is overloaded, missing or unreachable.
   // Overload (503) and quota (429) are per model, so move down the chain on either.
   const models = [...new Set([env.SMART_MODEL || "gemini-3.6-flash",
     env.SMART_FALLBACK_MODEL || "gemini-flash-lite-latest", "gemini-3.1-flash-lite", "gemini-flash-latest"])];
-  let r = null, last = null;
+  let r = null, last = null, answered = "";
   // Walk keys x models: a per-model fault (404 retired / 429 quota / 503 overload)
   // moves to the next model; a bad key (401/403) moves to the next key; a 400 is a
   // request fault no retry can fix, so stop.
@@ -787,9 +844,13 @@ async function smartAsk(env, keys, contents) {
       if ((STALLED.get("smart:" + model) || 0) > Date.now()) continue;
       const ac = new AbortController(), to = setTimeout(() => ac.abort(), 20000);
       try { r = await fetch(`${GEMINI_BASE}/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, { signal: ac.signal, method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(req(model)) }); }
-      catch (_) { r = null; if (ac.signal.aborted) STALLED.set("smart:" + model, Date.now() + STALL_SKIP_MS); continue; }
+      catch (_) {
+        r = null;
+        if (ac.signal.aborted) { STALLED.set("smart:" + model, Date.now() + STALL_SKIP_MS); meter.cost += geminiCost(model, { promptTokenCount: meter.input }); }
+        continue;
+      }
       finally { clearTimeout(to); }
-      last = r;
+      last = r; answered = model;
       if (r.ok || r.status === 400) break outer;
       if (r.status === 401 || r.status === 403) break;
     }
@@ -798,7 +859,10 @@ async function smartAsk(env, keys, contents) {
   if (!r) return json({ error: "Smart mode could not be reached. Try again in a moment." }, 502);
   if (r.status === 429) return json({ error: "Smart mode is busy right now. Wait a few seconds and try again." }, 429);
   if (!r.ok) return json({ error: "Smart mode had a problem (" + r.status + "). Try again, or turn Smart mode off." }, 502);
-  let parts; try { parts = geminiParts(await r.text()); } catch (_) { return json({ error: "Smart mode returned an unreadable response." }, 502); }
+  // Until the real count is read, assume the full price of an answer.
+  const before = meter.cost;
+  meter.cost += geminiCost(answered, { promptTokenCount: meter.input, candidatesTokenCount: GEMINI_MAX_TOKENS });
+  let parts; try { const g = readGemini(await r.text()); parts = g.parts; if (g.usage) meter.cost = before + geminiCost(answered, g.usage); } catch (_) { return json({ error: "Smart mode returned an unreadable response." }, 502); }
   const text = parts.filter((p) => !p.thought).map((p) => p.text || "").join("").trim();
   if (!text) return json({ error: "Smart mode returned an empty response. Try rephrasing." }, 502);
   let parsed = null;
@@ -871,7 +935,7 @@ async function route(request, env, rid, ctx) {
     const origin = request.headers.get("Origin");
     const { pathname } = new URL(request.url);
     if (!originAllowed(origin) && pathname !== STOP_PATH && pathname !== WINBACK_STOP_PATH) return json({ error: "Origin not allowed" }, 403);
-    const ip = request.headers.get("cf-connecting-ip") || "unknown";
+    const ip = ipBucket(request.headers.get("cf-connecting-ip"));
     const limited = (wait) => withHeaders(json({ error: "Rate limit exceeded — slow down and retry shortly." }, 429), { "Retry-After": String(wait) });
     // The route table (auth.js) declares what each path needs; enforce it here.
     const hit = matchRoute(pathname, request.method);
@@ -895,7 +959,7 @@ async function route(request, env, rid, ctx) {
       case "health": return handleHealth(env);
       case "client-errors": return handleClientError(request, rid);
       case "fetch": return handleFetch(request, env);
-      case "smart": return handleSmart(request, env, ip);
+      case "smart": return handleSmart(request, env, ip, ctx);
       case "intel": return handleIntel(request, json);
       case "vault": return handleVault(request, env, rest, json);
       case "graph": return handleGraph(request, env, rest, json);
@@ -939,7 +1003,7 @@ async function route(request, env, rid, ctx) {
     // per IP. A bad or expired token counts as not signed in; a suspended account is refused.
     const who = await authenticate(request, env);
     if (who.status === 403) return json({ error: who.error }, 403);
-    const chatter = who.principal && who.principal.kind === "user" ? who.principal : { kind: "anonymous" };
+    const chatter = aiCaller(who.principal);
     const chatTier = chatter.kind === "user" ? await userTier(env.FIREBASE_PROJECT_ID, chatter) : "free";
 
     // Refuse what can be refused before anything is counted: an unknown model or a
@@ -951,6 +1015,7 @@ async function route(request, env, rid, ctx) {
       const need = GEMINI_MODELS.get(model);
       if (!need) return json({ error: "Unknown model: " + String(model).slice(0, 60) + ". Pick another model." }, 400);
       if (need !== "free") {
+        if (chatter.unverified) return json({ error: "Verify your email to use this model.", code: "verify_email" }, 403);
         if (chatter.kind !== "user") return json({ error: "Sign in to use this model.", code: "plan_required" }, 401);
         const planMsg = planDenied(need, chatTier);
         if (planMsg) return json({ error: planMsg, code: "plan_required" }, 403);
@@ -982,7 +1047,7 @@ async function route(request, env, rid, ctx) {
       let msgs = messages, fetchedSources = [];
       try { const e = await enrichWithWeb(messages); msgs = e.messages; fetchedSources = e.sources; } catch (_) { msgs = messages; }
       msgs = withDefencePolicy(applyCiteDirective(msgs, cite));
-      const opts = { cite, fetchedSources };
+      const opts = { cite, fetchedSources, ctx };
 
       if (provider === "darknode") return await settle(await handleDarknode(cfg, env, model, msgs, opts));
       if (provider === "anthropic") return await settle(await handleClaude(env, model, msgs, opts));
@@ -994,9 +1059,8 @@ async function route(request, env, rid, ctx) {
       // only when the question actually looks time-sensitive (see geminiSearchOn):
       // fast for the common case, grounded when recency matters. GEMINI_SEARCH="1"
       // forces it on, "0" off.
-      const { upstream, isGemini } = provider === "gemini"
-        ? await callGemini(env, model, msgs, key, { search: geminiSearchOn(env, msgs) })
-        : await callUpstream(cfg, env, model, msgs, key, {});
+      if (provider === "gemini") return await settle(await geminiChat(env, model, msgs, key, opts, "chat/gemini"));
+      const { upstream, isGemini } = await callUpstream(cfg, env, model, msgs, key, {});
       if (!upstream.ok) return settle(await upstreamError(upstream, "chat/" + provider));
       if (!upstream.body) return settle(json({ error: "The AI model didn't answer. Try again in a moment." }, 502));
       return streamBack(upstream, isGemini, opts);

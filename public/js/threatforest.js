@@ -369,7 +369,7 @@ async function runAI(p) {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ provider: "gemini", model: "gemini-3.6-flash", messages: [{ role: "system", content: sys }, { role: "user", content: user }] }),
     });
-    if (!r.ok || !r.body) throw new Error("AI service " + r.status);
+    if (!r.ok || !r.body) { const d = await r.json().catch(() => null); throw new Error((d && d.error) || "AI service " + r.status); }
     const reader = r.body.getReader(), dec = new TextDecoder(); let buf = "";
     for (;;) {
       const { done, value } = await reader.read(); if (done) break;
@@ -383,7 +383,7 @@ async function runAI(p) {
     }
     if (!S.ai) S.ai = "The AI service returned no content. The deterministic findings above are complete on their own.";
   } catch (e) {
-    S.ai = "AI deep-dive unavailable (" + (e && e.message ? e.message : "offline") + "). The deterministic analysis above is complete without it.";
+    S.ai = "AI deep-dive unavailable: " + String(e && e.message ? e.message : "offline").replace(/\.$/, "") + ". The deterministic analysis above is complete without it.";
     if (out) { out.style.display = ""; out.textContent = S.ai; }
   }
   S.aiBusy = false;

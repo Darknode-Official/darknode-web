@@ -346,7 +346,7 @@ export function renderAdversaryAI(main) {
           messages: [{ role: 'system', content: ADV_SYS }, { role: 'user', content: prompt }],
         }),
       });
-      if (!r.ok || !r.body) throw new Error('AI backend returned HTTP ' + r.status);
+      if (!r.ok || !r.body) { var d = await r.json().catch(function () { return null; }); throw new Error((d && d.error) || 'AI backend returned HTTP ' + r.status); }
 
       var reader = r.body.getReader();
       var dec = new TextDecoder();
@@ -377,8 +377,8 @@ export function renderAdversaryAI(main) {
       if (!analysisText) throw new Error('The AI backend returned no content.');
     } catch (e) {
       if (e && e.name === 'AbortError') { analysisBusy = false; return; }
-      analysisError = 'Analysis unavailable: ' + ((e && e.message) ? e.message : 'the AI backend is unreachable') +
-        '. Check your connection or try again — no analysis is shown rather than fabricated results.';
+      analysisError = 'Analysis unavailable: ' + String((e && e.message) ? e.message : 'the AI backend is unreachable').replace(/\.$/, '') +
+        '. No analysis is shown rather than fabricated results.';
       advToast('AI Defense Planner: AI backend unreachable', 'error');
     } finally {
       if (!(abortCtl && abortCtl.signal && abortCtl.signal.aborted)) analysisBusy = false;

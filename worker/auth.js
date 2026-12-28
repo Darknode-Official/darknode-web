@@ -9,6 +9,7 @@
 import { verifyIdToken } from "./vault-auth.js";
 import { isSuspended } from "./gate.js";
 import { takeQuota } from "./quota.js";
+import { spendOp } from "./spend.js";
 import { scanLogOp } from "./scan-log.js";
 
 // auth: "none" (anyone, the token is not even read), "user" (Firebase ID token),
@@ -145,6 +146,18 @@ export class WindowLimiter {
 
 const local = new WindowLimiter();
 
+// The address a caller is counted under. An IPv6 customer gets a whole /64 (or more) and can
+// use a new address for every request, so IPv6 callers are counted by /64.
+export function ipBucket(ip) {
+  const s = String(ip || "").trim().toLowerCase();
+  if (!s.includes(":")) return s || "unknown";
+  if (s.includes(".")) return s.slice(s.lastIndexOf(":") + 1); // ::ffff:192.0.2.1
+  const [head, tail] = s.split("::"), part = (x) => (x ? x.split(":") : []);
+  const h = part(head), t = part(tail);
+  const all = tail === undefined ? h : [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill("0"), ...t];
+  return all.slice(0, 4).map((x) => (parseInt(x, 16) || 0).toString(16)).join(":") + "::/64";
+}
+
 export function principalKey(p, ip) {
   if (p.kind === "user") return "u:" + p.uid;
   if (p.kind === "key") return "k:" + p.keyId;
@@ -179,6 +192,11 @@ export class RateLimiterDO {
       const day = /^\d{4}-\d{2}-\d{2}$/.test(u.searchParams.get("day") || "") ? u.searchParams.get("day") : new Date().toISOString().slice(0, 10);
       const lim = Math.max(1, Math.min(100000, parseInt(u.searchParams.get("limit"), 10) || 1));
       const out = await takeQuota(this.storage, day, lim, u.searchParams.get("refund") === "1");
+      return new Response(JSON.stringify(out), { headers: { "Content-Type": "application/json" } });
+    }
+    // The day's AI spending (spend.js): one object for Claude and one for Gemini.
+    if (u.pathname === "/spend") {
+      const out = await spendOp(this.storage, await request.json());
       return new Response(JSON.stringify(out), { headers: { "Content-Type": "application/json" } });
     }
     // The scan log (scan-log.js) also keeps its rows here, in one object per account.
