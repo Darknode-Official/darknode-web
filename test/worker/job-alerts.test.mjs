@@ -38,10 +38,11 @@ group("job alerts", () => {
     assert.equal((await calls(() => runJob({ name: "winback", run: async () => ({ skipped: "WINBACK_CRON is not on" }) }, { HEARTBEAT_URL: URL_ }))).length, 0);
   });
   test("a job that throws, or whose record can't be saved, is reported; a dead monitor breaks nothing", async () => {
-    // no FIREBASE_SA: saving the record fails, the ping still goes out
-    const threw = pings(await calls(() => runJob({ name: "digest", run: async () => { throw new Error("boom"); } }, { HEARTBEAT_URL: URL_ })));
+    // saving the record fails, the ping still goes out
+    const noStore = (u) => new Response("OK", { status: u.startsWith("https://hc-ping.com/") ? 200 : 500 });
+    const threw = pings(await calls(() => runJob({ name: "digest", run: async () => { throw new Error("boom"); } }, { HEARTBEAT_URL: URL_ }), noStore));
     assert.equal(threw[0].url, URL_ + "digest/fail"); assert.equal(threw[0].body, "boom");
-    const unsaved = pings(await calls(() => runJob({ name: "digest", run: async () => ({ sent: 1 }) }, { HEARTBEAT_URL: URL_ })));
+    const unsaved = pings(await calls(() => runJob({ name: "digest", run: async () => ({ sent: 1 }) }, { HEARTBEAT_URL: URL_ }), noStore));
     assert.equal(unsaved[0].url, URL_ + "digest/fail"); assert.ok(unsaved[0].body.includes("could not be recorded"));
     await calls(() => runJob({ name: "digest", run: async () => ({ sent: 1 }) }, { HEARTBEAT_URL: URL_ }), () => { throw new Error("down"); });
   });
