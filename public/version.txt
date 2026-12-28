@@ -10,7 +10,7 @@ version changes for everything else.
 -------------------------------------------------------------------------------
 DARKNODE WEB  (darknode.ai)
 -------------------------------------------------------------------------------
-Current: v2026.12.28d
+Current: v2026.12.28e
 
 The website and the Deck are released continuously, so releases are named by date.
 What changed is in the Docs, under Changelog.
