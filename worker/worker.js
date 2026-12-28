@@ -641,7 +641,7 @@ function streamBack(upstream, isGemini, opts = {}) {
 // signed-in users only (admins only when CLAUDE_ACCESS="admin"), a per-user limit of
 // CLAUDE_PER_MIN calls a minute, a daily Claude allowance by plan (quota.js), an allow-listed model set, and capped input/output.
 // Upstream error bodies are not forwarded (they can describe the account).
-export const CLAUDE_MODELS = new Set(["claude-fable-5-1", "claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5"]);
+export const CLAUDE_MODELS = new Set(["claude-fable-5-2", "claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5"]);
 const CLAUDE_PER_MIN = 6, CLAUDE_MAX_INPUT_CHARS = 120000, CLAUDE_MAX_TOKENS = 4096;
 
 // OpenAI-style messages -> { system, messages } for the Messages API: system turns are
