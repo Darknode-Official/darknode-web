@@ -1,5 +1,6 @@
 // Darknode AI — unified multi-provider assistant.
 import { availableTools, runTool } from "/js/integrations/connect.js?v=20261029e";
+import { GEMINI_NOTICE } from "/js/core/ai-notice.js?v=1";
 // Built-in keys power the free tier. Users can override in Settings → API Keys.
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -571,6 +572,7 @@ ${E} .mt:hover{background:rgba(0,0,0,.06)!important;color:#1d1c1a!important}
             </div>
           </div>
           <div id="aiStatus" class="ai2-status"></div>
+          <div id="aiNotice" class="ai2-status" hidden>${GEMINI_NOTICE}</div>
         </div>
       </div>
     </div>
@@ -641,6 +643,8 @@ ${E} .mt:hover{background:rgba(0,0,0,.06)!important;color:#1d1c1a!important}
     });
   };
   updateByokHint();
+  const showNotice = () => { $("#aiNotice").hidden = !sel.value.startsWith("gemini:"); };
+  showNotice(); sel.addEventListener("change", showNotice);
   sel.onchange = () => { try { localStorage.setItem(MODEL_KEY, sel.value); } catch (_) {} const m = availableModels().find((x) => sel.value === x.provider + ":" + x.id); if (m) status.textContent = "Switched to " + m.name; updateByokHint(); };
   // Model menu drawn in the page. A native <select> popup ignores page CSS and the Deck's
   // invert filter, so it came up in raw system colours. The select stays the source of truth.

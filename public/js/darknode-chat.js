@@ -277,9 +277,11 @@
       '<div id="dnchat-foot">' +
         '<textarea id="dnchat-in" rows="1" placeholder="Ask anything, or say “open port scanner”…" aria-label="Message"></textarea>' +
         '<button id="dnchat-send" type="button">Send</button>' +
-      '</div>';
+      '</div>' +
+      '<div id="dnchat-note" style="padding:0 12px 10px;font-size:12px;line-height:1.4;opacity:.75">Answers come from Google Gemini. </div>';
     document.body.appendChild(panel);
 
+    import("/js/core/ai-notice.js?v=1").then(function (m) { panel.querySelector("#dnchat-note").textContent += m.GEMINI_NOTICE; }).catch(function () {});
     logEl = panel.querySelector("#dnchat-log");
     inputEl = panel.querySelector("#dnchat-in");
     sendBtn = panel.querySelector("#dnchat-send");

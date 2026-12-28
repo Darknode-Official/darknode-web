@@ -9,6 +9,8 @@ import { test, group, assert } from "../harness.mjs";
 const js = fileURLToPath(new URL("../../public/js/", import.meta.url));
 const dir = mkdtempSync(join(tmpdir(), "di-tab-"));
 mkdirSync(join(dir, "engine"));
+mkdirSync(join(dir, "core"));
+writeFileSync(join(dir, "core", "ai-notice.js"), readFileSync(join(js, "core", "ai-notice.js"), "utf8"));
 const fix = (s) => s.replace(/"\/js\/engine\//g, '"./engine/').replace(/"\/js\//g, '"./');
 writeFileSync(join(dir, "engine-tab.js"), fix(readFileSync(join(js, "engine-tab.js"), "utf8")));
 for (const f of readdirSync(join(js, "engine"))) if (f.endsWith(".js")) {
