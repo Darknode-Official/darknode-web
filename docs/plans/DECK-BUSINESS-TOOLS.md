@@ -173,7 +173,7 @@ Refreshed daily by `.github/workflows/refresh-feeds.yml` → `scripts/refresh-fe
 `cisa-kev` holds only the 500 newest KEV entries (with descriptions, for dashboards); tools that
 match CVEs against KEV must load `cisa-kev-index` (the full catalog, compact).
 Frozen snapshots (abuse.ch now requires an API key): `malware-urls`, `threat-iocs`,
-`botnet-c2`, `ransomware-groups`. A tool that reads a frozen feed shows its `updated`
+`botnet-c2`. A tool that reads a frozen feed shows its `updated`
 date and never relies on it as the primary detection. Live, no-key, CORS-friendly sources
 used from the browser: FIRST EPSS (`api.first.org`), DNS-over-HTTPS (`dns.google`,
 `cloudflare-dns.com`), RDAP, OSV.dev, crt.sh — all already allowed by the hosting CSP.

@@ -198,7 +198,6 @@ function transformEol(products) {
 //   threat-iocs.json      - ThreatFox (abuse.ch) API now requires an Auth-Key.
 //   botnet-c2.json        - Feodo Tracker (abuse.ch) now gated behind Auth-Key.
 //   malware-urls.json     - URLhaus (abuse.ch) now gated behind Auth-Key.
-//   ransomware-groups.json- curated "Darknode Threat Intelligence", no upstream.
 // ---------------------------------------------------------------------------
 const FEEDS = [
   {
