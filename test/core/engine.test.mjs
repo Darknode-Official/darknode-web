@@ -916,8 +916,9 @@ group("engine: agentic Smart mode + tab wiring (source level)", () => {
     // rescues a stale SMART_KEY (resilient form; replaced `SMART_KEY || GEMINI_KEY`).
     assert.ok(/\[env\.SMART_KEY, env\.GEMINI_KEY, env\.GEMINI_KEY_2\]/.test(worker) && !/AIza[0-9A-Za-z_-]{20,}/.test(worker)); // secret only
   });
-  test("Smart mode's UI never names a vendor", () => {
-    for (const f of [smart, tab, read("../../public/js/engine/engine.js")]) assert.ok(!/gemini/i.test(f.replace(/\/\/.*$/gm, "")));
+  test("Smart mode's UI says which provider it runs on; the offline engine has no model", () => {
+    assert.ok(/runs on Google Gemini/.test(tab));
+    assert.ok(!/gemini/i.test(read("../../public/js/engine/engine.js").replace(/\/\/.*$/gm, "")));
   });
   test("the tab runs requests through the agent and DI verifies each planned step", () => {
     assert.ok(/agent\(s, model, session\)/.test(tab));

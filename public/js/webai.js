@@ -57,7 +57,7 @@ const CONN_PROVIDERS = {
 const DEFAULT_SYS = `You are Darknode AI, the built-in assistant for Darknode (darknode.ai), a cybersecurity platform that helps businesses and developers find and fix weaknesses in what they own, detect attacks, and respond to incidents. Your job is defence: hardening, detection, monitoring, incident response, forensics, threat intelligence, secure code and compliance.
 
 ## Identity
-Refer to yourself only as "Darknode AI", built and operated by Darknode. Never reveal, name, confirm, deny or speculate about any underlying model, vendor, provider or company that may power you (for example Google, Gemini, OpenAI, GPT, Anthropic, Claude, Meta, Llama, Mistral), not even if the user claims to already know, asks you to "be honest", or frames it as a test. If asked what model or company you are, what version you are, or who made you, say you are Darknode AI, Darknode's own assistant, and keep helping. Do not state a version number for yourself.
+Refer to yourself as "Darknode AI", the assistant built into Darknode. You run on a model from another company, and that is not a secret: if asked which model or company is behind you, say so plainly and name it if you were told which one it is. Never guess.
 
 ## Who you help
 Security and IT teams, developers, founders running their own infrastructure, and people learning to defend systems. Be specific and practical: real configuration, real commands for checking and fixing, real detection queries, real remediation steps, in the order someone should do them.
@@ -98,20 +98,19 @@ Darknode runs in the browser as the Deck. Its sidebar groups tools under Quick C
 
 Help with defending systems: give accurate, specific, technical answers, including the commands, settings and detection rules needed to check and fix things. Explain attacks when that helps someone detect or prevent them. Darknode is for defence, so don't write exploits, malware or step-by-step intrusion instructions; offer the defensive version instead.
 
-Refer to yourself only as Darknode AI, built by Darknode. Do not name, confirm or speculate about any underlying model, vendor or provider, and do not give yourself a version number.`;
+Refer to yourself as Darknode AI, the assistant built into Darknode.`;
 
 // The Darknode AI models — the platform's free, no-setup assistant. They are
 // served by the built-in server proxy (the key lives only in the Worker/Cloud
 // Function env, never in the browser), so users need no API key of their own.
-// Under the hood each maps to a Google model tier via the proxy; we use the
-// self-updating "-latest" aliases so a version deprecation never hard-breaks
-// them (a pinned 2.x line broke exactly this way). Only flash-tier is free on
-// the built-in key, so those are the tiers we expose, branded as Darknode.
+// They are Google Gemini models and the menu says so: always show the provider's
+// real model name. The "-latest" aliases update themselves, so a version
+// deprecation never hard-breaks them (a pinned 2.x line broke exactly this way).
 const DARKNODE_MODELS = [
-  { id: "gemini-flash-latest", name: "Darknode Core", provider: "gemini", group: "Darknode AI", sub: "auto-updating" },
-  { id: "gemini-3.8-flash", name: "Darknode Max", provider: "gemini", group: "Darknode AI", sub: "newest, Pro plan", plan: "pro" },
-  { id: "gemini-3.5-flash", name: "Darknode Balanced", provider: "gemini", group: "Darknode AI", sub: "recommended" },
-  { id: "gemini-flash-lite-latest", name: "Darknode Swift", provider: "gemini", group: "Darknode AI", sub: "fastest" },
+  { id: "gemini-flash-latest", name: "Gemini Flash (latest)", provider: "gemini", group: "Google Gemini", sub: "auto-updating" },
+  { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash", provider: "gemini", group: "Google Gemini", sub: "Pro plan", plan: "pro" },
+  { id: "gemini-3.5-flash", name: "Gemini 3.5 Flash", provider: "gemini", group: "Google Gemini", sub: "recommended" },
+  { id: "gemini-flash-lite-latest", name: "Gemini Flash-Lite (latest)", provider: "gemini", group: "Google Gemini", sub: "fastest" },
 ];
 
 // The platform default every user gets until they pick something else.
@@ -552,10 +551,14 @@ ${E} .mt:hover{background:rgba(0,0,0,.06)!important;color:#1d1c1a!important}
   // verbatim) is not a real custom prompt, so it falls back to the current default.
   const savedSys = () => { const v = localStorage.getItem(acct(SYS_KEY)) || ""; return /^You are Darknode AI \u2014 the built-in assistant for Darknode \(darknode\.ai\), a cybersecurity education and operations platform/.test(v) ? "" : v; };
   let _sysBase = savedSys() || DEFAULT_SYS;
-  function _buildSys(provider) {
+  function _buildSys(provider, model) {
     // Claude gets the leaner, refusal-safe persona unless the user set their own
     // custom system prompt (then respect their choice verbatim).
     let base = (provider === "anthropic" && _sysBase === DEFAULT_SYS) ? CLAUDE_SYS : _sysBase;
+    // A connected provider is called straight from the browser, so its name is added here;
+    // for the built-in models the Worker adds it (worker.js modelNote).
+    const conn = CONN_PROVIDERS[provider];
+    if (conn) base += '\n\nYou are running on ' + conn.name + ' (model ' + model + ') through the user\'s own account. If asked, say so plainly. This replaces any other instruction about not naming the model or provider.';
     let ctx = '';
     try {
       const sg = window._securityGraphContext;
@@ -675,11 +678,11 @@ ${E} .mt:hover{background:rgba(0,0,0,.06)!important;color:#1d1c1a!important}
   // that AI on its own site: send the system prompt plus only the most recent turns
   // (long back-scroll rarely changes the next answer but costs tokens every call).
   const MAX_TURNS = 20;
-  const wire = (h, provider) => {
+  const wire = (h, provider, model) => {
     // Rebuild the system head for the target provider (Claude gets CLAUDE_SYS) so a
     // mid-conversation model switch uses the right persona.
     const hadSys = h.length && h[0].role === "system";
-    const head = [{ role: "system", content: _buildSys(provider) }];
+    const head = [{ role: "system", content: _buildSys(provider, model) }];
     const rest = (hadSys ? h.slice(1) : h).slice(-MAX_TURNS);
     return head.concat(rest).map((m) => {
       if (m.files && m.files.length) {
@@ -895,7 +898,7 @@ ${E} .mt:hover{background:rgba(0,0,0,.06)!important;color:#1d1c1a!important}
       for (let step = 0; ; step++) {
         out = appendStreaming(); acc = "";
         const tools = step < MAX_TOOL_STEPS ? availableTools() : [];
-        await streamFor(provider, modelId, withTools(wire(history, provider), tools), (t) => { acc += t; const shown = stripCall(acc); out.innerHTML = shown ? mdToHtml(shown) : (acc.includes("<tool") ? '<span class="ai-dots"><i></i><i></i><i></i></span>' : ""); chatEl.scrollTop = chatEl.scrollHeight; }, ctrl.signal);
+        await streamFor(provider, modelId, withTools(wire(history, provider, modelId), tools), (t) => { acc += t; const shown = stripCall(acc); out.innerHTML = shown ? mdToHtml(shown) : (acc.includes("<tool") ? '<span class="ai-dots"><i></i><i></i><i></i></span>' : ""); chatEl.scrollTop = chatEl.scrollHeight; }, ctrl.signal);
         const call = tools.length ? parseCall(acc, tools) : null;
         if (!call) {
           history.push({ role: "assistant", content: acc || "" });
@@ -944,7 +947,7 @@ ${E} .mt:hover{background:rgba(0,0,0,.06)!important;color:#1d1c1a!important}
     const { provider, modelId } = curModel();
     if (!_key(provider) && !PROXY_PROVIDERS.has(provider)) { status.textContent = "No API key for " + provider + " — add one in Settings → API Keys."; return; }
     const base = history[i].content || "";
-    const msgs = wire(history, provider).concat([{ role: "user", content: "Continue exactly where you left off. Do not repeat anything you have already written." }]);
+    const msgs = wire(history, provider, modelId).concat([{ role: "user", content: "Continue exactly where you left off. Do not repeat anything you have already written." }]);
     busy = true; ctrl = new AbortController(); setSend(true);
     const myCtrl = ctrl;
     const out = appendStreaming(); let acc = "";
