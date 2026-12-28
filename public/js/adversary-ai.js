@@ -342,7 +342,7 @@ export function renderAdversaryAI(main) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           provider: 'gemini',
-          model: 'gemini-3.5-flash',
+          model: 'gemini-3.6-flash',
           messages: [{ role: 'system', content: ADV_SYS }, { role: 'user', content: prompt }],
         }),
       });

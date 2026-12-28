@@ -26,7 +26,7 @@ import { hostAllowed, ipOnCloudflare } from "./net-guard.js";
 import { readCapped } from "./body-cap.js";
 import { handleIntel } from "./intel.js";
 import { matchRoute, authenticate, authorize, attachPrincipal, rateCheck, ipCeiling, requestId, withHeaders } from "./auth.js";
-import { GEMINI_MODELS, CLAUDE_PLAN, CLAUDE_RENAMED, userTier, planDenied } from "./plan.js";
+import { GEMINI_MODELS, CLAUDE_PLAN, CLAUDE_RENAMED, GEMINI_RENAMED, userTier, planDenied } from "./plan.js";
 import { chargeQuota, refundQuota, quotaMessage, takeDaily } from "./quota.js";
 import { logScan } from "./scan-log.js";
 import { handleDigest, handleUnsubscribe, runDigest } from "./digest.js";
@@ -439,7 +439,7 @@ const STALLED = new Map();
 const STALL_SKIP_MS = 5 * 60 * 1000;
 // Stable Gemini tiers tried, in order, when the chosen model is retired, rate-limited,
 // overloaded or hung: the full stable Flash model, then the lite alias (most available).
-const GEMINI_FALLBACKS = ["gemini-3.5-flash", "gemini-flash-lite-latest"];
+const GEMINI_FALLBACKS = ["gemini-3.6-flash", "gemini-flash-lite-latest"];
 
 // One Gemini call path for chat and the Darknode fallback: the chosen model on `key`;
 // a spent or rejected key (401/403, quota 429, or a model not yet rolled out to that
@@ -760,12 +760,20 @@ async function handleSmart(request, env, ip = "") {
   return res;
 }
 
+// Every text part in a finished Gemini event stream, in order.
+function geminiParts(sse) {
+  return sse.split("\n").filter((l) => l.startsWith("data:")).flatMap((l) => {
+    const c = (JSON.parse(l.slice(5)).candidates || [])[0];
+    return (c && c.content && c.content.parts) || [];
+  });
+}
+
 async function smartAsk(env, keys, contents) {
   const req = (model) => ({ systemInstruction: { parts: [{ text: SMART_SYS + "\n\n" + modelNote("gemini", model, "Smart mode, part of Darknode") }] }, contents, generationConfig: { temperature: 0.2, responseMimeType: "application/json", maxOutputTokens: 8192 } });
   // Primary model, then fallbacks when one is overloaded, missing or unreachable.
   // Overload (503) and quota (429) are per model, so move down the chain on either.
-  const models = [...new Set([env.SMART_MODEL || "gemini-3.5-flash", "gemini-flash-latest",
-    env.SMART_FALLBACK_MODEL || "gemini-flash-lite-latest", "gemini-3.1-flash-lite"])];
+  const models = [...new Set([env.SMART_MODEL || "gemini-3.6-flash",
+    env.SMART_FALLBACK_MODEL || "gemini-flash-lite-latest", "gemini-3.1-flash-lite", "gemini-flash-latest"])];
   let r = null, last = null;
   // Walk keys x models: a per-model fault (404 retired / 429 quota / 503 overload)
   // moves to the next model; a bad key (401/403) moves to the next key; a 400 is a
@@ -773,8 +781,14 @@ async function smartAsk(env, keys, contents) {
   outer:
   for (const key of keys) {
     for (const model of models) {
-      try { r = await fetch(`${GEMINI_BASE}/${encodeURIComponent(model)}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(req(model)) }); }
-      catch (_) { r = null; continue; }
+      // A hung model sends no headers at all, so wait for those only: a long answer is not
+      // cut off. Without a limit one request took over two minutes. Longer than chat's wait
+      // because the model thinks first here, so the skip list is separate from chat's.
+      if ((STALLED.get("smart:" + model) || 0) > Date.now()) continue;
+      const ac = new AbortController(), to = setTimeout(() => ac.abort(), 20000);
+      try { r = await fetch(`${GEMINI_BASE}/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, { signal: ac.signal, method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(req(model)) }); }
+      catch (_) { r = null; if (ac.signal.aborted) STALLED.set("smart:" + model, Date.now() + STALL_SKIP_MS); continue; }
+      finally { clearTimeout(to); }
       last = r;
       if (r.ok || r.status === 400) break outer;
       if (r.status === 401 || r.status === 403) break;
@@ -784,8 +798,7 @@ async function smartAsk(env, keys, contents) {
   if (!r) return json({ error: "Smart mode could not be reached. Try again in a moment." }, 502);
   if (r.status === 429) return json({ error: "Smart mode is busy right now. Wait a few seconds and try again." }, 429);
   if (!r.ok) return json({ error: "Smart mode had a problem (" + r.status + "). Try again, or turn Smart mode off." }, 502);
-  let j; try { j = await r.json(); } catch (_) { return json({ error: "Smart mode returned an unreadable response." }, 502); }
-  const parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+  let parts; try { parts = geminiParts(await r.text()); } catch (_) { return json({ error: "Smart mode returned an unreadable response." }, 502); }
   const text = parts.filter((p) => !p.thought).map((p) => p.text || "").join("").trim();
   if (!text) return json({ error: "Smart mode returned an empty response. Try rephrasing." }, 502);
   let parsed = null;
@@ -915,6 +928,7 @@ async function route(request, env, rid, ctx) {
     } catch (_) { return json({ error: "Invalid JSON body" }, 400); }
     let { provider, model, messages } = body || {};
     if (provider === "anthropic" && CLAUDE_RENAMED.has(model)) model = CLAUDE_RENAMED.get(model);
+    if (provider === "gemini" && GEMINI_RENAMED.has(model)) model = GEMINI_RENAMED.get(model);
     if (!provider || !model || !messages) return json({ error: "Missing provider, model, or messages" }, 400);
 
     const cfg = Object.prototype.hasOwnProperty.call(PROVIDERS, provider) ? PROVIDERS[provider] : null;

@@ -26,14 +26,14 @@ const OLD_RULE = "Never reveal, name, confirm, deny or speculate about any under
 group("worker: the assistant says which model is answering", () => {
   test("Gemini chat: the note names Google and the model, after the client's own prompt", async () => {
     const [c] = await calls("/api/chat", { provider: "gemini", model: "gemini-3.5-flash", messages: [{ role: "system", content: OLD_RULE }, { role: "user", content: "hi" }] });
-    assert.ok(c.sys.includes("Google's Gemini (model gemini-3.5-flash)"), c.sys);
+    assert.ok(c.url.includes("/gemini-3.6-flash:") && c.sys.includes("Google's Gemini (model gemini-3.6-flash)"), "3.5 Flash is answered by 3.6: call and name that");
     assert.ok(c.sys.indexOf("Identity: you are") > c.sys.indexOf(OLD_RULE) && c.sys.includes(OLD_RULE), "note must come last");
     assert.ok(/replaces any other instruction about hiding/.test(c.sys));
   });
   test("when a retired model hands over, the note names the model that answers", async () => {
     const sent = await calls("/api/chat", { provider: "gemini", model: "gemini-flash-latest", messages: [{ role: "user", content: "hi" }] }, (u) => (u.includes("gemini-flash-latest") ? 404 : 200));
     const last = sent[sent.length - 1];
-    assert.ok(last.url.includes("/gemini-3.5-flash:") && last.sys.includes("(model gemini-3.5-flash)"), last.url);
+    assert.ok(last.url.includes("/gemini-3.6-flash:") && last.sys.includes("(model gemini-3.6-flash)"), last.url);
     assert.notOk(last.sys.includes("gemini-flash-latest"), "names the model that did not answer");
   });
   test("the darknode provider names Gemini when Gemini answers for it", async () => {

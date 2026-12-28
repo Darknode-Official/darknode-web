@@ -28,7 +28,7 @@ group("worker: paid AI models", () => {
     assert.equal(CLAUDE_PLAN.get("claude-opus-5-5"), undefined);
     for (const [from, to] of CLAUDE_RENAMED) assert.ok(CLAUDE_PLAN.has(to) && !CLAUDE_PLAN.has(from), from);
     assert.equal(GEMINI_MODELS.get("gemini-3.8-flash"), "pro");
-    assert.equal(GEMINI_MODELS.get("gemini-3.5-flash"), "free");
+    assert.equal(GEMINI_MODELS.get("gemini-3.6-flash"), "free");
     assert.equal(GEMINI_MODELS.get("gemini-3.1-pro-preview"), undefined);
   });
 
