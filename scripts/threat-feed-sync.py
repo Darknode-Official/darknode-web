@@ -2,7 +2,7 @@
 # Darknode Threat Feed Aggregator
 # Downloads free public threat intelligence feeds and saves as JSON files
 # for the Darknode website to serve directly (no CORS, no API keys).
-# Usage: python3 threat-feed-sync.py
+# Usage: python3 scripts/threat-feed-sync.py
 # Recommended: run via cron every 6-12 hours
 
 import json
@@ -16,7 +16,7 @@ from urllib.error import URLError, HTTPError
 from io import BytesIO
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-OUTPUT_DIR = os.path.join(os.path.dirname(SCRIPT_DIR), "data", "feeds")
+OUTPUT_DIR = os.path.join(os.path.dirname(SCRIPT_DIR), "public", "data", "feeds")
 MAX_ENTRIES = 500
 TIMEOUT = 30
 USER_AGENT = "Darknode-ThreatSync/1.0 (https://darknode.ai)"

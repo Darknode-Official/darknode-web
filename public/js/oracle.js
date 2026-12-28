@@ -306,7 +306,7 @@ const SAMPLE_STIX = {
 // ============================================================================
 // FEED DATA
 // The feed files under /data/feeds/ are saved snapshots written by
-// tools/threat-feed-sync.py. Each file is { updated, source, count, data: [...] }.
+// scripts/threat-feed-sync.py. Each file is { updated, source, count, data: [...] }.
 // count/updated start null and are filled from the files when they load.
 // ============================================================================
 const FEED_SOURCES = [
