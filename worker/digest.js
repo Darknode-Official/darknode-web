@@ -235,6 +235,14 @@ export async function resend(env, path, payload) {
   if (!r.ok) throw new Error("Email provider error (" + r.status + "): " + String(d.message || d.error || "").slice(0, 160));
   return d;
 }
+// Throws when Resend refuses the key. Sends nothing. A key limited to sending is refused here with
+// its own error name, and an outage says nothing about the key, so neither counts.
+export async function checkMailKey(env) {
+  const r = await fetch("https://api.resend.com/domains", { headers: { Authorization: "Bearer " + env.RESEND_KEY } });
+  if (![400, 401, 403].includes(r.status)) return;
+  const d = await r.json().catch(() => ({}));
+  if (d.name !== "restricted_api_key") throw new Error("Resend refused the key (" + r.status + "): " + String(d.message || "").slice(0, 120));
+}
 
 // ---- HTTP: /api/digest/* (signed-in) and /api/digest/unsubscribe (link in the email) ---------
 

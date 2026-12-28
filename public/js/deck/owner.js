@@ -320,7 +320,7 @@ function paintWb() {
       <div><span>Next run</span><b>${next.length ? next.length + (next.length === 1 ? " person" : " people") : "No one"}</b></div>
     </div>
     ${next.length ? `<p class="own-note" style="margin-top:8px">${next.map(E).join(", ")}</p>` : ""}
-    ${runLine("Last reminder run", (w.runs || {}).winback)}${runLine("Last Monday summary run", (w.runs || {}).digest)}${runLine("Last check for plan requests", (w.runs || {}).upgrades)}
+    ${runLine("Last reminder run", (w.runs || {}).winback)}${runLine("Last Monday summary run", (w.runs || {}).digest)}${runLine("Last monthly summary run", (w.runs || {}).monthly)}${runLine("Last check for plan requests", (w.runs || {}).upgrades)}
     <div class="own-row"><button class="own-btn" data-act="wbtest">Send me a test</button></div>`;
 }
 

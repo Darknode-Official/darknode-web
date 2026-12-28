@@ -49,7 +49,7 @@ group("worker/monthly summary", () => {
   });
   test("the 1st-of-month cron runs the monthly job; the others keep theirs", () => {
     assert.equal(MONTHLY_CRON, "0 14 1 * *");
-    assert.equal(cronJob(MONTHLY_CRON).name, "monthly"); assert.equal(cronJob(WINBACK_CRON).name, "winback"); assert.equal(cronJob("0 14 * * 1").name, "digest");
+    assert.equal(cronJob(MONTHLY_CRON).name, "monthly"); assert.equal(cronJob(WINBACK_CRON).name, "winback"); assert.equal(cronJob("0 14 * * MON").name, "digest");
   });
   test("summary unsubscribe tokens differ from digest ones; digest tokens are unchanged by default", async () => {
     const d = await unsubToken("uid1", "s"), d2 = await unsubToken("uid1", "s", "digest"), m = await unsubToken("uid1", "s", "summary");
