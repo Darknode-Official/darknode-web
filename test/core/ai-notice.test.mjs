@@ -18,5 +18,6 @@ group("Gemini privacy notice", () => {
   test("it says use, review and what not to send; the Terms, Privacy tab and FAQ agree", () => {
     assert.ok(/improve its products.*reviewers may read.*passwords/.test(GEMINI_NOTICE));
     for (const t of [TOS_HTML, read("docs.js"), read("landing.js")]) assert.ok(/Google may use what you send/.test(t) && /reviewers may read/.test(t));
+    for (const t of [TOS_HTML, read("docs.js"), read("landing.js"), read("auth.js")]) assert.ok(/before (we added )?this notice/.test(t) && /not available in the (EEA, the UK|European Economic Area, the United Kingdom) or Switzerland/.test(t));
   });
 });

@@ -107,7 +107,7 @@ const FAQ = [
   ["How is this different from a standalone scanner?",
     "Most tools cover one surface. Darknode checks your domain, code, dependencies and cloud configuration in one workspace, ranks findings with deterministic rules and live exploitation data (CISA KEV and FIRST EPSS) rather than a model&rsquo;s opinion, and gives each one a concrete fix. The optional assistant explains findings and drafts remediation steps; it never decides severity."],
   ["Which AI models does it use, and do I need a key?",
-    "No key is needed to start. On darknode.ai the built-in assistant runs Google Gemini (3.6 Flash by default), and once you sign in, Claude Sonnet 5.6 and Haiku 5.5 (Free: 50 messages a day, 15 of them on Claude; both need a verified email). Pro adds Claude Fable 5.1, Claude Opus 5.6 and Gemini 3.8 Flash, and raises the limits to 500 and 150. Claude and Gemini also each have a daily limit shared by all users; if one is reached, it is unavailable until midnight UTC. Google may use what you send to Gemini to improve its products, and its reviewers may read it, so don&rsquo;t send it anything confidential. You can also connect your own provider key. Nexus, the terminal agent in the CLI, drives six engines through one interface: Claude Code, the Gemini CLI, Codex, OpenCode, Aider, and Ollama for free local models. There is no per-token billing on any plan."],
+    "No key is needed to start. On darknode.ai the built-in assistant runs Google Gemini (3.6 Flash by default), and once you sign in, Claude Sonnet 5.6 and Haiku 5.5 (Free: 50 messages a day, 15 of them on Claude; both need a verified email). Pro adds Claude Fable 5.2, Claude Opus 5.6 and Gemini 3.8 Flash, and raises the limits to 500 and 150. Claude and Gemini also each have a daily limit shared by all users; if one is reached, it is unavailable until midnight UTC. Google may use what you send to Gemini to improve its products, and its reviewers may read it, so don&rsquo;t send it anything confidential. That also applies to messages sent before we added this notice on December 28, 2026. Gemini and Smart mode are not available in the EEA, the UK or Switzerland. You can also connect your own provider key. Nexus, the terminal agent in the CLI, drives six engines through one interface: Claude Code, the Gemini CLI, Codex, OpenCode, Aider, and Ollama for free local models. There is no per-token billing on any plan."],
   ["Is it legal to use?",
     "Yes, on systems you own or are authorized to assess. Domain and certificate checks read only public signals such as DNS, headers and certificate logs. Tools that send requests to a target, such as a port scan or the API, WebSocket and fuzzing tools, must only be pointed at systems you own or have written permission to test. Testing systems without authorization is illegal whatever tool you use."],
   ["Can I use this for professional security assessments?",
@@ -668,7 +668,7 @@ ${pageOnly}
               <li>Everything in Free, plus:</li>
               <li>Exposure and Application Security tools, findings and reports</li>
               <li>Unlimited saved findings &amp; reports</li>
-              <li>Premium AI models: Claude Fable 5.1, Claude Opus 5.6, Gemini 3.8 Flash</li>
+              <li>Premium AI models: Claude Fable 5.2, Claude Opus 5.6, Gemini 3.8 Flash</li>
               <li>500 AI messages a day (150 on Claude)</li>
               <li>Cloud sync across devices</li>
               <li>Supplier check: 25 supplier domains per run</li>

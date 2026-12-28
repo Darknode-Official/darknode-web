@@ -23,15 +23,16 @@ const totals = (r, family) => [...((r.objs.get("spend:" + family) || { st: memSt
 group("spend: prices and caps", () => {
   test("costs in micro-dollars, thinking and searches included", () => {
     assert.equal(claudeCost("claude-opus-5-6", { input_tokens: 1000, cache_creation_input_tokens: 1000, cache_read_input_tokens: 1000, output_tokens: 1000 }), 4000 + 5000 + 200 + 20000);
+    assert.equal(claudeCost("claude-fable-5-2", { input_tokens: 1000, cache_creation_input_tokens: 1000, cache_read_input_tokens: 1000, output_tokens: 1000 }), 8000 + 10000 + 200 + 40000);
     assert.equal(geminiCost("gemini-3.6-flash", { promptTokenCount: 1000, candidatesTokenCount: 100, thoughtsTokenCount: 100, searches: 1 }), 1500 + 1500 + 14000);
     assert.equal(geminiCost("gemini-flash-lite-latest", { promptTokenCount: 1000, candidatesTokenCount: 1000 }), 2800);
   });
   test("an unknown model costs as much as the dearest one", () => {
-    assert.equal(claudeCost("claude-new", { output_tokens: 10 }), claudeCost("claude-fable-5-1", { output_tokens: 10 }));
+    assert.equal(claudeCost("claude-new", { output_tokens: 10 }), claudeCost("claude-fable-5-2", { output_tokens: 10 }));
     assert.equal(geminiCost("constructor", { candidatesTokenCount: 10 }), 75);
   });
   test("what is held is never less than the same call can cost", () => {
-    for (const m of ["claude-fable-5-1", "claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5"]) assert.ok(claudeMax(m, 900, 4096) >= claudeCost(m, { input_tokens: 900, output_tokens: 4096 }));
+    for (const m of ["claude-fable-5-2", "claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5"]) assert.ok(claudeMax(m, 900, 4096) >= claudeCost(m, { input_tokens: 900, output_tokens: 4096 }));
     assert.ok(geminiMax(900, 8192, true) >= geminiCost("gemini-3.8-flash", { promptTokenCount: 900, candidatesTokenCount: 8192, searches: 1 }));
     assert.equal(textTokens("abcdef"), 2);
   });

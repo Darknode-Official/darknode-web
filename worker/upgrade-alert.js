@@ -10,7 +10,7 @@
 // address also comes from Firebase Auth: the one stored in the request is written by the client.
 // Each request is marked (notifiedAt) before the send and unmarked if the send fails, so a
 // failure is retried and a success is never sent twice.
-import { SITE, FROM, googleToken, resend } from "./digest.js";
+import { SITE, FROM, googleToken, resend, checkMailKey } from "./digest.js";
 import { firestore, plainFields } from "./account-delete.js";
 import { listAuthAccounts, authUserRow } from "./admin-users.js";
 
@@ -78,7 +78,8 @@ export async function runUpgradeAlert(env, now = Date.now()) {
   const fs = firestore(env, token);
   const pending = (await fs.where("upgradeRequests", "status", "pending")).map((d) => ({ ...plainFields(d.fields), id: d.path.split("/").pop() }));
   const fresh = pickNew(pending, now);
-  if (!fresh.length) return { sent: 0 };
+  // Most runs have nothing to send, so test the key: otherwise a refused one goes unnoticed.
+  if (!fresh.length) { await checkMailKey(env); return { sent: 0 }; }
   const { users } = await listAuthAccounts(env, token, fetch, 800, ownerRow);
   const to = users.filter((u) => u.admin && u.email && u.emailVerified && !u.disabled).map((u) => u.email);
   if (!to.length) throw new Error("No verified admin account to send upgrade requests to");

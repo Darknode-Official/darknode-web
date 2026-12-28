@@ -129,7 +129,7 @@ const DEFAULT_MODEL_ID = "gemini-3.6-flash";
 // plan or above (the Deck publishes the plan as window.__dnTier), and the Worker refuses them
 // for anyone else, so hiding them here is only about not offering what won't work.
 const CLAUDE_MODELS = [
-  { id: "claude-fable-5-1", name: "Claude Fable 5.1", provider: "anthropic", group: "Claude", sub: "most capable, Pro plan", plan: "pro" },
+  { id: "claude-fable-5-2", name: "Claude Fable 5.2", provider: "anthropic", group: "Claude", sub: "most capable, Pro plan", plan: "pro" },
   { id: "claude-opus-5-6", name: "Claude Opus 5.6", provider: "anthropic", group: "Claude", sub: "Pro plan", plan: "pro" },
   { id: "claude-sonnet-5-6", name: "Claude Sonnet 5.6", provider: "anthropic", group: "Claude", sub: "sign-in" },
   { id: "claude-haiku-5-5", name: "Claude Haiku 5.5", provider: "anthropic", group: "Claude", sub: "fastest, sign-in" },
@@ -451,7 +451,7 @@ function inDesktopApp() {
 export function renderAI(main) {
   const models = availableModels();
   // A saved Claude 5.5 choice carries over to its 5.6 successor (worker/plan.js *_RENAMED).
-  const saved = (() => { try { return localStorage.getItem(MODEL_KEY) || ""; } catch (_) { return ""; } })().replace(/claude-(opus|sonnet)-5-5$/, "claude-$1-5-6").replace(/gemini-3\.5-flash$/, "gemini-3.6-flash");
+  const saved = (() => { try { return localStorage.getItem(MODEL_KEY) || ""; } catch (_) { return ""; } })().replace(/claude-fable-5-1$/, "claude-fable-5-2").replace(/claude-(opus|sonnet)-5-5$/, "claude-$1-5-6").replace(/gemini-3\.5-flash$/, "gemini-3.6-flash");
   // If the user picked a provider in DarkDeck ("Use in Darknode AI"), prefer it.
   const prefProv = (() => { try { return localStorage.getItem("dn_ai_pref_provider") || ""; } catch (_) { return ""; } })();
   const defaultModel = models.find((m) => (m.provider + ":" + m.id) === saved)
