@@ -14,7 +14,8 @@ crons = ["0 14 * * 1", "0 15 * * *", "0 14 1 * *", "*/15 * * * *"]
 GEMINI_FALLBACK_MODEL = "gemini-flash-lite-latest"
 FIREBASE_PROJECT_ID = "sentinel-b4194"
 DIGEST_CRON = "on"
-WINBACK_CRON = "on"
+# Off until the emails can carry a valid postal address (owner, 2026-12-28).
+WINBACK_CRON = "off"
 MONTHLY_CRON = "on"
 UPGRADE_CRON = "on"
 DIGEST_API_BASE = "https://darknode-proxy.darknode-ai.workers.dev"
