@@ -109,12 +109,12 @@ Refer to yourself as Darknode AI, the assistant built into Darknode.`;
 const DARKNODE_MODELS = [
   { id: "gemini-flash-latest", name: "Gemini Flash (latest)", provider: "gemini", group: "Google Gemini", sub: "auto-updating" },
   { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash", provider: "gemini", group: "Google Gemini", sub: "Pro plan", plan: "pro" },
-  { id: "gemini-3.5-flash", name: "Gemini 3.5 Flash", provider: "gemini", group: "Google Gemini", sub: "recommended" },
+  { id: "gemini-3.6-flash", name: "Gemini 3.6 Flash", provider: "gemini", group: "Google Gemini", sub: "recommended" },
   { id: "gemini-flash-lite-latest", name: "Gemini Flash-Lite (latest)", provider: "gemini", group: "Google Gemini", sub: "fastest" },
 ];
 
 // The platform default every user gets until they pick something else.
-const DEFAULT_MODEL_ID = "gemini-3.5-flash";
+const DEFAULT_MODEL_ID = "gemini-3.6-flash";
 
 // Darknode AI (above) is the only built-in model group: free, no setup, served by
 // the proxy (Gemini-backed). There is no static "bring your own key" list any more —
@@ -415,8 +415,8 @@ function inDesktopApp() {
 
 export function renderAI(main) {
   const models = availableModels();
-  // A saved Claude 5.5 choice carries over to its 5.6 successor (worker/plan.js CLAUDE_RENAMED).
-  const saved = (() => { try { return localStorage.getItem(MODEL_KEY) || ""; } catch (_) { return ""; } })().replace(/claude-(opus|sonnet)-5-5$/, "claude-$1-5-6");
+  // A saved Claude 5.5 choice carries over to its 5.6 successor (worker/plan.js *_RENAMED).
+  const saved = (() => { try { return localStorage.getItem(MODEL_KEY) || ""; } catch (_) { return ""; } })().replace(/claude-(opus|sonnet)-5-5$/, "claude-$1-5-6").replace(/gemini-3\.5-flash$/, "gemini-3.6-flash");
   // If the user picked a provider in DarkDeck ("Use in Darknode AI"), prefer it.
   const prefProv = (() => { try { return localStorage.getItem("dn_ai_pref_provider") || ""; } catch (_) { return ""; } })();
   const defaultModel = models.find((m) => (m.provider + ":" + m.id) === saved)
