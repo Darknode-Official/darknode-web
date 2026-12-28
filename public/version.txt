@@ -1,6 +1,6 @@
 DARKNODE - VERSION LOG
 ======================
-Last updated: 2026-12-26
+Last updated: 2026-12-28
 
 Plain text. One section per product. Dates are ISO (YYYY-MM-DD) and come from each
 repository's own history: release dates for the desktop app from version 2.51.0, and
@@ -10,11 +10,12 @@ version changes for everything else.
 -------------------------------------------------------------------------------
 DARKNODE WEB  (darknode.ai)
 -------------------------------------------------------------------------------
-Current: v2026.12.24
+Current: v2026.12.28
 
 The website and the Deck are released continuously, so releases are named by date.
 What changed is in the Docs, under Changelog.
 
+2026-12-28            Removed the optional local shell server script.
 2026-12-24            Verification and password reset emails come from darknode.ai.
 2026-12-22            Claude Opus 5.6 and Sonnet 5.6 in the assistant.
 2026-12-20            Company setup, look-alike domains, supplier check, readiness
@@ -31,9 +32,10 @@ What changed is in the Docs, under Changelog.
 -------------------------------------------------------------------------------
 DARKNODE DESKTOP APP
 -------------------------------------------------------------------------------
-Current: 2.56.0
+Current: 2.56.1
 
-2.56.0   2026-12-06   Current release.
+2.56.1   2026-12-28   Current release. Removes the local shell server script.
+2.56.0   2026-12-06
 2.55.5   2026-11-25
 2.55.4   2026-11-07   Shares optional usage counts when signed in; can be
                       turned off.
