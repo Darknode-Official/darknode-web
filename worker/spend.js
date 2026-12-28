@@ -14,7 +14,7 @@
 // Dollars per million tokens (platform.claude.com pricing, checked 2026-12-28). Longer Haiku
 // prompts cost more, but worker.js refuses input that long.
 const CLAUDE_PRICE = {
-  "claude-fable-5-1": { in: 10, write: 12.5, read: 0.25, out: 50 },
+  "claude-fable-5-2": { in: 8, write: 10, read: 0.2, out: 40 },
   "claude-opus-5-6": { in: 4, write: 5, read: 0.2, out: 20 },
   "claude-sonnet-5-6": { in: 2, write: 2.5, read: 0.1, out: 10 },
   "claude-haiku-5-5": { in: 0.1, write: 0.125, read: 0.01, out: 0.5 },
@@ -37,7 +37,7 @@ export const textTokens = (s) => Math.ceil(new TextEncoder().encode(String(s || 
 
 // usage: the Messages API usage object
 export function claudeCost(model, usage = {}) {
-  const p = priceOf(CLAUDE_PRICE, model, CLAUDE_PRICE["claude-fable-5-1"]);
+  const p = priceOf(CLAUDE_PRICE, model, CLAUDE_PRICE["claude-fable-5-2"]);
   return Math.ceil(n(usage.input_tokens) * p.in + n(usage.cache_creation_input_tokens) * p.write + n(usage.cache_read_input_tokens) * p.read + n(usage.output_tokens) * p.out);
 }
 // The most a call can cost: all input written to the cache, all output used.

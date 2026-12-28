@@ -22,7 +22,7 @@ export const GEMINI_MODELS = new Map([
 
 // Claude on the owner's Anthropic key: the plan each model needs.
 export const CLAUDE_PLAN = new Map([
-  ["claude-fable-5-1", "pro"],
+  ["claude-fable-5-2", "pro"],
   ["claude-opus-5-6", "pro"],
   ["claude-sonnet-5-6", "free"],
   ["claude-haiku-5-5", "free"],
@@ -30,6 +30,7 @@ export const CLAUDE_PLAN = new Map([
 
 // Replaced models: a saved choice or an open tab that still sends the old id gets its successor.
 export const CLAUDE_RENAMED = new Map([
+  ["claude-fable-5-1", "claude-fable-5-2"],
   ["claude-opus-5-5", "claude-opus-5-6"],
   ["claude-sonnet-5-5", "claude-sonnet-5-6"],
 ]);

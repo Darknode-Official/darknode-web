@@ -91,7 +91,9 @@ group("worker: server-held Claude", () => {
     assert.equal(d.status, 401);
     const old = await chat(msg("claude-opus-5-5"), env);
     assert.equal(old.status, 401, "a replaced 5.5 id is mapped to 5.6, not refused as unknown");
-    for (const r of [a, b, c, d, old]) assert.equal(r.upstreamCalls, 0);
+    const fable = await chat(msg("claude-fable-5-1"), env);
+    assert.equal(fable.status, 401, "a saved Fable 5.1 choice goes to 5.2");
+    for (const r of [a, b, c, d, old, fable]) assert.equal(r.upstreamCalls, 0);
     assert.ok(![a, b, c, d].some((r) => JSON.stringify(r.body).includes("test-key")));
   });
   test("the allow-list holds only current Claude ids", () => {
