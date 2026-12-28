@@ -2033,7 +2033,7 @@ function renderApp(user) {
     requestAnimationFrame(() => { main.style.minHeight = ""; });
     if (sec && sec !== "home" && sec !== "settings") { try { let r = JSON.parse(localStorage.getItem("dn_recent")||"[]"); r = r.filter(s=>s!==sec); r.unshift(sec); r = r.slice(0,8); localStorage.setItem("dn_recent", JSON.stringify(r)); } catch(_){} }
     if (sec === "tools") { main.innerHTML = `<div class="pg-head"><div><h1 class="pg-h1">Scanner Suite</h1><p class="muted pg-sub">Search, filter, and open any tool in the catalog.</p></div></div><div id="tools"></div>`; import("/js/tools.js?v=20261013c").then(m => live() && m.renderTools(document.getElementById("tools"))); }
-    else if (sec === "ai") { import("/js/webai.js?v=20261030d").then(m => live() && m.renderAI(main)); }
+    else if (sec === "ai") { import("/js/webai.js?v=20261228d").then(m => live() && m.renderAI(main)); }
     else if (sec === "math") { _prevCleanup = renderQuelvra(main, more); }
     else if (sec === "targets") { import("/js/labs.js?v=20261028c").then(m => live() && m.renderTargets(main)); }
     else if (sec === "privatecloud") { import("/js/privatecloud.js").then(m => live() && m.renderPrivateCloud(main)); }
@@ -2922,6 +2922,9 @@ onAuthStateChanged(auth, async (user) => {
       if (!(udoc && udoc.exists() && udoc.data().codeVerified)) { renderCodeVerify(user); return; }
     } else if (!user.emailVerified) { renderVerify(user); return; }
   }
+  // A token issued before the email was verified says "unverified" for up to an hour, and the
+  // server's AI limits go by the token. Get a new one.
+  if (user.emailVerified) user.getIdTokenResult().then((t) => t.claims.email_verified || user.getIdToken(true)).catch(() => {});
   // Resolve the super-admin claim once per session from the signed ID token.
   _isAdmin = (await isAdminUser(user)) || _parentAdmin();
   try { window.__dnAdmin = _isAdmin; } catch (_) {}

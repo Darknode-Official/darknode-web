@@ -185,7 +185,10 @@
     var body = { provider: "gemini", model: "gemini-flash-lite-latest", messages: messages };
     var ctl = null; try { ctl = new AbortController(); } catch (_) {}
     return fetch(proxyUrl(), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined })
-      .then(function (r) { if (!r.ok || !r.body) throw new Error("chat " + r.status); return r.body.getReader(); })
+      .then(function (r) {
+        if (r.ok && r.body) return r.body.getReader();
+        return r.json().catch(function () { return null; }).then(function (d) { var e = new Error("chat " + r.status); e.said = d && d.error; throw e; });
+      })
       .then(function (reader) {
         var dec = new TextDecoder(), buf = "";
         return (function pump() {
@@ -338,9 +341,9 @@
         history.push({ role: "assistant", content: acc || "" });
         busy = false; sendBtn.disabled = false;
       });
-    }).catch(function () {
+    }).catch(function (e) {
       typing.classList.remove("typing");
-      typing.textContent = "Something went wrong reaching the assistant. Please try again in a moment.";
+      typing.textContent = (e && e.said) || "Something went wrong reaching the assistant. Please try again in a moment.";
       busy = false; sendBtn.disabled = false;
     });
   }

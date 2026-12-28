@@ -12,6 +12,14 @@ export const DAILY_CLAUDE = { anonymous: 0, free: 15, pro: 150, team: 300, busin
 
 export const isExempt = (principal) => !!(principal && principal.claims && principal.claims.admin === true);
 
+// Who an AI message is counted against. Only an account with a verified email gets the signed-in
+// allowance and Claude; otherwise made-up addresses would each bring a fresh one. The rest share
+// the visitor allowance of their IP address.
+export function aiCaller(principal) {
+  if (!principal || principal.kind !== "user") return { kind: "anonymous" };
+  return principal.claims && principal.claims.email_verified === true ? principal : { kind: "anonymous", unverified: true };
+}
+
 // "anonymous" for callers who are not signed in, else their plan.
 export const quotaTier = (principal, tier) => (principal && principal.kind === "user" ? String(tier || "free").toLowerCase() : "anonymous");
 
@@ -69,7 +77,7 @@ export async function chargeQuota(env, principal, ip, kind, tier, now = Date.now
   const tierName = quotaTier(principal, tier);
   const limit = dailyLimit(kind, tierName);
   const out = limit <= 0 ? { ok: false, used: 0, limit: 0 } : await step(env, quotaId(principal, ip, kind), utcDay(now), limit, false);
-  return { ...out, tier: tierName, remaining: Math.max(0, limit - (out.used | 0)), resetIn: secondsToReset(now) };
+  return { ...out, tier: tierName, unverified: !!(principal && principal.unverified), remaining: Math.max(0, limit - (out.used | 0)), resetIn: secondsToReset(now) };
 }
 
 // A plain daily counter on the same storage, for limits that are not AI messages (alert
@@ -92,7 +100,7 @@ export function quotaMessage(kind, q) {
     if (q.tier === "anonymous") return "Sign in to use Claude models.";
     return "You have used today's " + q.limit + " Claude messages. " + when + " Pick another model, or upgrade under Plans for more.";
   }
-  if (q.tier === "anonymous") return "You have used today's " + q.limit + " free AI messages. Sign in for more, or try again later. " + when;
+  if (q.tier === "anonymous") return "You have used today's " + q.limit + " free AI messages. " + (q.unverified ? "Verify your email" : "Sign in") + " for more, or try again later. " + when;
   return "You have used today's " + q.limit + " AI messages. " + when + " Upgrade under Plans for more.";
 }
 
