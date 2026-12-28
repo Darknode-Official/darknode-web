@@ -316,12 +316,6 @@ async function loadLearnHub() { if (!_learnHub) { _learnHub = await import("/js/
 import { sendVerification, sendReset } from "/js/auth-email.js?v=1";
 import { emailConfigured, sendCode, sendLoginAlert, genCode, hashCode, deviceInfo } from "/js/notify.js?v=20261017d";
 import { initSaved } from "/js/saved.js";
-import(/* preload */ "/js/shell-bridge.js").then(m => {
-  window.shellIsConnected = m.shellIsConnected;
-  window.shellConnect = m.shellConnect;
-  window.shellStatus = m.shellStatus;
-  window.shellExec = m.shellExec;
-});
 
 if (window.__boot) window.__boot.set(40);
 
