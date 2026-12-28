@@ -114,6 +114,8 @@ group("defensive-only: removed attack content stays removed", () => {
       "payloads.js", "pentest-cheatsheets-db.js", "pentest-methodology.js", "web-app-pentesting.js",
       "web-payloads-db.js", "attack-commands.js", "attack-commands-db.js", "red-team-playbooks.js",
       "attack-surface-db.js", "google-dorks-full.js",
+      "ad-attacks.js", "privilege-escalation.js", "defense-evasion.js", "social-engineering.js",
+      "default-credentials.js", "wordlists.js", "bluetooth-security.js", "commands.js",
     ];
     for (const f of files) assert.notOk(existsSync(join(ROOT, "public/data", f)), "public/data/" + f + " is back");
     const fb = read("firebase.json"), idx = read("public/index.html");
