@@ -6,3 +6,8 @@
 // this stops being true: remove this file, its uses, and the same wording in legal.js, docs.js
 // and landing.js.
 export const GEMINI_NOTICE = "Google may use what you send to Gemini to improve its products, and its reviewers may read it. Don't enter passwords, customer data or anything confidential.";
+
+// Results from connected integrations reach Gemini only when the user agreed to that for the
+// lookup (webai.js askPermission marks it). One fetched while another model was chosen is held back.
+export const forGemini = (m) => (m.toolResult && m.toolResult.ok && !m.toolResult.gemini)
+  ? { role: m.role, content: "The result of an earlier " + m.toolResult.providerName + " lookup was not shared with this model." } : m;

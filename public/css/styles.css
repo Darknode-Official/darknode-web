@@ -8591,6 +8591,9 @@ body.focus-mode .app-main { padding-left: 20px !important; padding-right: 20px !
 .ai2-send:hover { background: color-mix(in srgb, var(--acc) 85%, #000); }
 .ai2-send:active { transform: scale(.94); }
 .ai2-send.is-stop { background: #ef4444; }
+.ai2-share:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; }
+.ai2-share span { flex: 1 1 280px; text-align: left; line-height: 1.5; }
+.ai2-share .ai2-tool { border-color: var(--line); }
 .ai2-status { text-align: center; font-size: .72rem; color: var(--mut); padding: 8px 0 0; min-height: 14px; }
 @media (max-width: 720px) {
   .ai2 { height: calc(100vh - 130px); }

@@ -2953,7 +2953,7 @@ onAuthStateChanged(auth, async (user) => {
         ${tosReturning ? `<div class="tos-update">
           <strong>What changed (December 28, 2026)</strong>
           <ul>
-            <li>Sections 8 and 14 now say what happens to messages you send to a Gemini model or Smart mode: Google may use them to improve its products, and human reviewers may read them. This also applies to messages you sent before this notice. Do not send them passwords, customer data or anything confidential. They also say that the assistant sends a short summary of your Security Graph with each message.</li>
+            <li>Sections 8 and 14 now say what happens to messages you send to a Gemini model or Smart mode: Google may use them to improve its products, and human reviewers may read them. This also applies to messages you sent before this notice. Do not send them passwords, customer data or anything confidential. A summary of your Security Graph, or a result from a connected integration, goes to Gemini only when you choose to send it; earlier versions sent the summary with every message, and did not say that results go to Google.</li>
             <li>Section 8 now says that Gemini models and Smart mode are not available in the European Economic Area, the United Kingdom or Switzerland. Everything that does not use them works as before.</li>
           </ul>
           <strong>Also changed on December 6, 2026</strong>
