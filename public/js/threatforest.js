@@ -23,6 +23,7 @@
 // co-location only, NOT call-graph reachability.
 
 import { GOALS, RULES, SEV_LABEL, analyze, buildTree, riskScore } from "./threatforest-engine.js";
+import { GEMINI_NOTICE } from "/js/core/ai-notice.js?v=1";
 
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -302,7 +303,7 @@ function paintMitigations(p) {
   p.innerHTML = '<p class="tf-sec-h">Prioritised remediation (' + groups.length + " weakness classes)</p>" + rows +
     '<div class="tf-row" style="margin-top:14px">' +
     '<button class="tf-btn" id="tf-ai"' + (S.aiBusy ? " disabled" : "") + ">" + (S.aiBusy ? "Thinking…" : "AI deep-dive & extra attack paths") + "</button>" +
-    '<span class="tf-tag">Optional: sends the findings (not your full code) to Darknode AI for a prioritised, context-aware remediation plan.</span></div>' +
+    '<span class="tf-tag">Optional: sends the findings (not your full code) to Darknode AI for a prioritised, context-aware remediation plan. ' + GEMINI_NOTICE + "</span></div>" +
     (S.ai ? '<div class="tf-aiout" id="tf-aiout" style="margin-top:12px">' + esc(S.ai) + "</div>" : '<div class="tf-aiout" id="tf-aiout" style="margin-top:12px;display:none"></div>');
   const ab = p.querySelector("#tf-ai"); if (ab) ab.onclick = () => runAI(p);
 }

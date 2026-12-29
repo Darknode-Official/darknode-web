@@ -2940,7 +2940,7 @@ onAuthStateChanged(auth, async (user) => {
   // Terms are versioned: bumping TOS_VERSION asks every account to accept the new text,
   // including accounts that accepted an earlier version (they also see what changed).
   // A second version on the same day gets a letter (2026-12-06b) so it still differs.
-  const TOS_VERSION = "2026-12-06b";
+  const TOS_VERSION = "2026-12-28";
   const ud = udoc && udoc.exists() ? udoc.data() : {};
   const tosAccepted = !!ud.tosAccepted && ud.tosVersion === TOS_VERSION;
   const tosReturning = !!ud.tosAccepted && !tosAccepted;
@@ -2951,7 +2951,12 @@ onAuthStateChanged(auth, async (user) => {
         <h1>${tosReturning ? "We updated our Terms of Service" : "Terms of Service"}</h1>
         <p class="tos-sub">${tosReturning ? "Please review the changes and accept to keep using Darknode." : "Please read and accept before continuing."}</p>
         ${tosReturning ? `<div class="tos-update">
-          <strong>What changed (December 6, 2026)</strong>
+          <strong>What changed (December 28, 2026)</strong>
+          <ul>
+            <li>Sections 8 and 14 now say what happens to messages you send to a Gemini model or Smart mode: Google may use them to improve its products, and human reviewers may read them. This also applies to messages you sent before this notice. Do not send them passwords, customer data or anything confidential. They also say that the assistant sends a short summary of your Security Graph with each message.</li>
+            <li>Section 8 now says that Gemini models and Smart mode are not available in the European Economic Area, the United Kingdom or Switzerland. Everything that does not use them works as before.</li>
+          </ul>
+          <strong>Also changed on December 6, 2026</strong>
           <ul>
             <li>Section 1 now lists the limits of the command guards in the CLI and the desktop app: they check the commands Darknode runs for you, not commands you run in a terminal yourself, and they cannot see inside scripts or a tool's own plugins. A verified domain covers that name, not the addresses it points to.</li>
           </ul>
