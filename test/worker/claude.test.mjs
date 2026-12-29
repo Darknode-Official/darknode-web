@@ -30,6 +30,21 @@ group("worker: server-held Claude", () => {
     assert.deepEqual(b.messages, [{ role: "user", content: "a\n\nb" }, { role: "assistant", content: "c" }]);
     assert.equal(b.stream, true); assert.equal(b.max_tokens, 4096);
   });
+  test("Fable gets more room and less thinking, and the spending hold covers it", () => {
+    const u = [{ role: "user", content: "a" }], f = toClaudeBody("claude-fable-5-2", u);
+    assert.equal(f.max_tokens, 8192); assert.deepEqual(f.output_config, { effort: "medium" });
+    assert.ok(!("output_config" in toClaudeBody("claude-opus-5-6", u)));
+    assert.ok(/claudeMax\(model, input, plain\.max_tokens\)/.test(readFileSync(new URL("../../worker/worker.js", import.meta.url), "utf8")));
+  });
+  test("running out of room is said out loud, with or without some text", async () => {
+    const ev = (o) => "data: " + JSON.stringify(o) + "\n\n", stop = ev({ type: "message_delta", delta: { stop_reason: "max_tokens" } });
+    const read = async (sse) => (await claudeStream(new Response(sse)).text()).split("\n").filter((l) => l.startsWith("data: {")).map((l) => JSON.parse(l.slice(6)).choices[0].delta.content);
+    const blank = await read(ev({ type: "content_block_delta", delta: { type: "thinking_delta", thinking: "hm" } }) + stop);
+    assert.equal(blank.length, 1); assert.ok(/length limit before it could write/.test(blank[0]), blank[0]);
+    const cut = await read(ev({ type: "content_block_delta", delta: { type: "text_delta", text: "Step 1" } }) + stop);
+    assert.equal(cut[0], "Step 1"); assert.ok(/Cut off at the length limit/.test(cut[1]), cut[1]);
+    assert.deepEqual(await read(ev({ type: "content_block_delta", delta: { type: "text_delta", text: "ok" } }) + ev({ type: "message_delta", delta: { stop_reason: "end_turn" } })), ["ok"]);
+  });
   test("withPromptCache: caches the system prefix and the end of the conversation", () => {
     const b = withPromptCache({ model: "m", system: "S", messages: [{ role: "user", content: "a" }, { role: "assistant", content: "b" }, { role: "user", content: "c" }] });
     // system becomes a cached text block

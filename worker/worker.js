@@ -564,7 +564,7 @@ function streamBack(upstream, isGemini, opts = {}) {
   const fetched = opts.fetchedSources || [];
   // What the answer used, for the spending cap. opts.onEnd(usage, chars) runs once, however the
   // stream ends; usage.done means the provider's own final count was seen.
-  let usage = {}, chars = 0, over = false;
+  let usage = {}, chars = 0, over = false, wrote = false;
   const searches = new Set();
   const end = async () => { if (over) return; over = true; if (opts.onEnd) await opts.onEnd({ ...usage, searches: searches.size }, chars); };
   const emitFooter = (controller) => {
@@ -607,11 +607,14 @@ function streamBack(upstream, isGemini, opts = {}) {
               const used = j.type === "message_start" ? j.message && j.message.usage : j.type === "message_delta" ? j.usage : null;
               if (used) { for (const k in used) if (used[k] != null) usage[k] = used[k]; usage.done = j.type === "message_delta"; }
               if (j.type === "content_block_delta" && j.delta) chars += (j.delta.text || j.delta.thinking || "").length;
-              if (j.type === "content_block_delta" && j.delta && j.delta.type === "text_delta" && j.delta.text) controller.enqueue(enc.encode(sseChunk(j.delta.text)));
+              if (j.type === "content_block_delta" && j.delta && j.delta.type === "text_delta" && j.delta.text) { wrote = true; controller.enqueue(enc.encode(sseChunk(j.delta.text))); }
               else if (j.type === "error") controller.enqueue(enc.encode(sseChunk("\n\n[Claude error: " + String((j.error && j.error.message) || "stream failed").slice(0, 200) + "]")));
               // A refusal ends the message with stop_reason "refusal" and no text block,
               // which would otherwise reach the user as a blank answer. Surface it.
               else if (j.type === "message_delta" && j.delta && j.delta.stop_reason === "refusal") controller.enqueue(enc.encode(sseChunk("This request was declined. Claude won't help with this one as written — try rephrasing toward the defensive, detection, or authorized-lab angle, or switch to another model.")));
+              // Out of room: with no text at all this would be a blank answer, with some it would
+              // stop mid-sentence without a word.
+              else if (j.type === "message_delta" && j.delta && j.delta.stop_reason === "max_tokens") controller.enqueue(enc.encode(sseChunk(wrote ? "\n\n[Cut off at the length limit. Ask Claude to continue.]" : "Claude reached its length limit before it could write an answer. Try a narrower question, or split this one into parts.")));
             } catch (_) { /* partial */ }
           } else if (fmt === "gemini") {
             try {
@@ -644,6 +647,10 @@ function streamBack(upstream, isGemini, opts = {}) {
 // Upstream error bodies are not forwarded (they can describe the account).
 export const CLAUDE_MODELS = new Set(["claude-fable-5-2", "claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5"]);
 const CLAUDE_PER_MIN = 6, CLAUDE_MAX_INPUT_CHARS = 120000, CLAUDE_MAX_TOKENS = 4096;
+// Fable thinks before every answer and that counts against the output limit. At its default
+// effort (high) a hard question used all 4,096 tokens thinking and came back blank, so it gets
+// more room and thinks less. The spending hold follows max_tokens.
+const CLAUDE_TUNING = { "claude-fable-5-2": { max_tokens: 8192, output_config: { effort: "medium" } } };
 
 // OpenAI-style messages -> { system, messages } for the Messages API: system turns are
 // joined, roles other than user/assistant dropped, same-role neighbours merged, and
@@ -659,7 +666,7 @@ export function toClaudeBody(model, messages) {
     if (last && last.role === m.role) last.content += "\n\n" + text; else out.push({ role: m.role, content: text });
   }
   while (out.length && out[0].role !== "user") out.shift();
-  const body = { model, max_tokens: CLAUDE_MAX_TOKENS, stream: true, messages: out };
+  const body = { model, max_tokens: CLAUDE_MAX_TOKENS, ...CLAUDE_TUNING[model], stream: true, messages: out };
   if (sys.length) body.system = sys.join("\n\n");
   return body;
 }
@@ -716,7 +723,7 @@ async function handleClaude(env, model, msgs, opts) {
   if (JSON.stringify(plain).length > CLAUDE_MAX_INPUT_CHARS) return json({ error: "Conversation too long for Claude here. Start a new chat." }, 413);
   const body = withPromptCache(plain);
   const input = textTokens(JSON.stringify(plain));
-  const hold = await holdSpend(env, opts.ctx, "claude", claudeMax(model, input, CLAUDE_MAX_TOKENS), warnOwner(env));
+  const hold = await holdSpend(env, opts.ctx, "claude", claudeMax(model, input, plain.max_tokens), warnOwner(env));
   if (!hold.ok) return spendDenied(hold);
   let upstream;
   const ac = new AbortController(), to = setTimeout(() => ac.abort(), 30000);
