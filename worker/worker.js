@@ -30,6 +30,7 @@ import { GEMINI_MODELS, CLAUDE_PLAN, CLAUDE_RENAMED, GEMINI_RENAMED, userTier, p
 import { aiCaller, chargeQuota, refundQuota, quotaMessage, takeDaily } from "./quota.js";
 import { holdSpend, textTokens, claudeCost, claudeMax, geminiCost, geminiMax } from "./spend.js";
 import { sendSpendAlert } from "./spend-alert.js";
+import { geminiBlocked, REGION_MESSAGE } from "./region.js";
 import { logScan } from "./scan-log.js";
 import { handleDigest, handleUnsubscribe, runDigest } from "./digest.js";
 import { handleSummary, handleSummaryUnsubscribe, runMonthly } from "./monthly.js";
@@ -751,6 +752,7 @@ async function handleDarknode(cfg, env, model, messages, opts) {
       if (upstream.ok && upstream.body) return streamBack(upstream, isGemini, opts);
     } catch (_) { /* fall through to Gemini */ }
   }
+  if (opts.noGemini) return regionDenied();
   const gKey = env.GEMINI_KEY || env.GEMINI_KEY_2;
   if (!gKey) { console.warn("darknode: GPU offline and no GEMINI_KEY fallback"); return json({ error: "This model is not available right now. Pick another model." }, 503); }
   const gModel = env.GEMINI_FALLBACK_MODEL || GEMINI_FALLBACKS[0];
@@ -777,7 +779,10 @@ Rules:
 
 ` + DEFENCE_POLICY;
 
+const regionDenied = () => json({ error: REGION_MESSAGE, code: "region" }, 451);
+
 async function handleSmart(request, env, ip = "", ctx) {
+  if (geminiBlocked(request)) return regionDenied();
   // Try the dedicated Smart key first, then the shared Gemini key, so one valid
   // Google key keeps Smart mode working even when SMART_KEY is stale or unset.
   const keys = [...new Set([env.SMART_KEY, env.GEMINI_KEY, env.GEMINI_KEY_2].filter(Boolean))];
@@ -998,6 +1003,11 @@ async function route(request, env, rid, ctx) {
     const cfg = Object.prototype.hasOwnProperty.call(PROVIDERS, provider) ? PROVIDERS[provider] : null;
     if (!cfg) return json({ error: "Unknown provider: " + String(provider).slice(0, 40) }, 400);
 
+    // Before anything is counted or read. The flagship may run on its own server (DARKNODE_URL);
+    // then only its Gemini fallback is refused, in handleDarknode.
+    const noGemini = geminiBlocked(request);
+    if (noGemini && (provider === "gemini" || (provider === "darknode" && !env.DARKNODE_URL))) return regionDenied();
+
     // Daily message limits (quota.js). The chat route needs no sign-in, so the token is
     // optional here: signed-in callers are counted per account and plan, everyone else
     // per IP. A bad or expired token counts as not signed in; a suspended account is refused.
@@ -1047,7 +1057,7 @@ async function route(request, env, rid, ctx) {
       let msgs = messages, fetchedSources = [];
       try { const e = await enrichWithWeb(messages); msgs = e.messages; fetchedSources = e.sources; } catch (_) { msgs = messages; }
       msgs = withDefencePolicy(applyCiteDirective(msgs, cite));
-      const opts = { cite, fetchedSources, ctx };
+      const opts = { cite, fetchedSources, ctx, noGemini };
 
       if (provider === "darknode") return await settle(await handleDarknode(cfg, env, model, msgs, opts));
       if (provider === "anthropic") return await settle(await handleClaude(env, model, msgs, opts));
