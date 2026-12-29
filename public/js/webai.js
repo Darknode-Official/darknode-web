@@ -1,6 +1,6 @@
 // Darknode AI — unified multi-provider assistant.
 import { availableTools, runTool } from "/js/integrations/connect.js?v=20261029e";
-import { GEMINI_NOTICE } from "/js/core/ai-notice.js?v=1";
+import { GEMINI_NOTICE, forGemini } from "/js/core/ai-notice.js?v=1";
 import { CLAUDE_ON } from "/js/core/builtin-claude.js?v=1";
 // Built-in keys power the free tier. Users can override in Settings → API Keys.
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
@@ -515,6 +515,7 @@ ${E} .ai2-bar{margin-top:10px!important}
 ${E} .ai2-tool{width:34px;height:34px!important;min-width:34px!important;padding:0!important;border-radius:50%!important;border:0!important;color:#5f5c56!important;background:transparent!important;box-shadow:none!important}
 ${E} .ai2-tool-txt{width:auto;border-radius:999px!important;padding:0 12px!important;font-size:13px!important;font-weight:500!important;text-transform:none!important;letter-spacing:0!important}
 ${E} :is(.ai2-tool,.ai2-model):hover{background:rgba(0,0,0,.06)!important;color:#1d1c1a!important}
+${E} .ai2-share .ai2-tool{border:1px solid rgba(0,0,0,.18)!important}
 ${E} .ai2-model{border:0!important;background:transparent!important;font-size:13px!important;font-weight:500!important;color:#3f3d3a!important;padding:0 26px 0 10px!important;height:34px!important;border-radius:999px!important;max-width:320px;box-shadow:none!important}
 ${E} .ai2-mmenu{background:#f4f3f0!important;border:1px solid rgba(0,0,0,.12)!important;color:#1d1c1a!important;box-shadow:0 8px 24px rgba(0,0,0,.12)!important}
 ${E} .ai2-mgroup{color:#8a877f!important}
@@ -578,7 +579,7 @@ ${E} .mt:hover{background:rgba(0,0,0,.06)!important;color:#1d1c1a!important}
             </div>
           </div>
           <div id="aiStatus" class="ai2-status"></div>
-          <div id="aiNotice" class="ai2-status" hidden>${GEMINI_NOTICE}</div>
+          <div id="aiNotice" class="ai2-status ai2-share" hidden><button type="button" class="ai2-tool ai2-tool-txt" id="aiGraph">Include Security Graph summary</button><span>${GEMINI_NOTICE}</span></div>
         </div>
       </div>
     </div>
@@ -593,6 +594,7 @@ ${E} .mt:hover{background:rgba(0,0,0,.06)!important;color:#1d1c1a!important}
   // verbatim) is not a real custom prompt, so it falls back to the current default.
   const savedSys = () => { const v = localStorage.getItem(acct(SYS_KEY)) || ""; return /^You are Darknode AI \u2014 the built-in assistant for Darknode \(darknode\.ai\), a cybersecurity education and operations platform/.test(v) ? "" : v; };
   let _sysBase = savedSys() || DEFAULT_SYS;
+  function graphSummary() { try { return (window._securityGraphContext && window._securityGraphContext()) || ''; } catch (_) { return ''; } }
   function _buildSys(provider, model) {
     // Claude gets the leaner, refusal-safe persona unless the user set their own
     // custom system prompt (then respect their choice verbatim).
@@ -601,11 +603,8 @@ ${E} .mt:hover{background:rgba(0,0,0,.06)!important;color:#1d1c1a!important}
     // for the built-in models the Worker adds it (worker.js modelNote).
     const conn = CONN_PROVIDERS[provider];
     if (conn) base += '\n\nYou are running on ' + conn.name + ' (model ' + model + ') through the user\'s own account. If asked, say so plainly. This replaces any other instruction about not naming the model or provider.';
-    let ctx = '';
-    try {
-      const sg = window._securityGraphContext;
-      if (sg) ctx = sg();
-    } catch (_) {}
+    // Gemini gets the Security Graph summary only when the user adds it (#aiGraph).
+    const ctx = provider && provider !== 'gemini' ? graphSummary() : '';
     return ctx ? base + '\n\n## Current Security Context\n' + ctx : base;
   }
   const history = [{ role: "system", content: _buildSys() }];
@@ -729,7 +728,7 @@ ${E} .mt:hover{background:rgba(0,0,0,.06)!important;color:#1d1c1a!important}
     const hadSys = h.length && h[0].role === "system";
     const head = [{ role: "system", content: _buildSys(provider, model) }];
     const rest = (hadSys ? h.slice(1) : h).slice(-MAX_TURNS);
-    return head.concat(rest).map((m) => {
+    return head.concat(provider === "gemini" ? rest.map(forGemini) : rest).map((m) => {
       if (m.files && m.files.length) {
         const extra = m.files.map((f) => `\n\n--- Attached file: ${f.name} ---\n\`\`\`\n${f.content}\n\`\`\``).join("");
         return { role: m.role, content: (m.content || "") + extra, images: m.images };
@@ -857,6 +856,13 @@ ${E} .mt:hover{background:rgba(0,0,0,.06)!important;color:#1d1c1a!important}
     if (TEXT_EXT.test(file.name) || /^text\//.test(file.type || "") || file.type === "application/json" || file.type === "application/xml") return addTextFile(file);
     status.textContent = "Skipped “" + file.name + "” — only images and text/code files can be attached.";
   };
+  // The summary joins the next message as an attachment, so it is shown there and can be removed.
+  $("#aiGraph").onclick = () => {
+    const s = graphSummary(), name = "Security Graph summary";
+    if (!s) { status.textContent = "Your Security Graph is empty, so there is nothing to include."; return; }
+    pendingFiles = pendingFiles.filter((f) => f.name !== name).concat({ name, content: s }); drawThumbs();
+    status.textContent = "Added to your next message: item counts, and the names and severities of your five most recent items.";
+  };
   $("#aiImg").onclick = () => $("#aiFile").click();
   $("#aiFile").onchange = (e) => { [...e.target.files].forEach(addFile); e.target.value = ""; };
   $("#aiThumbs").onclick = (e) => {
@@ -907,11 +913,12 @@ ${E} .mt:hover{background:rgba(0,0,0,.06)!important;color:#1d1c1a!important}
   const allowed = () => { try { return new Set(JSON.parse(localStorage.getItem(acct(ALLOW_KEY)) || "[]")); } catch (_) { return new Set(); } };
   function argText(a) { return Object.values(a || {}).map((v) => String(v)).join(", "); }
   // Ask before sending anything to a provider: Allow once / Always allow <provider> / Decline.
-  function askPermission(call, signal) {
-    if (allowed().has(call.provider)) return Promise.resolve("always");
+  // For Gemini it asks every time, because the result goes to Google.
+  function askPermission(call, signal, gemini) {
+    if (!gemini && allowed().has(call.provider)) return Promise.resolve("always");
     return new Promise((resolve, reject) => {
       const d = document.createElement("div"); d.className = "msg ai ai-perm";
-      d.innerHTML = `<div class="msg-body"><div class="ai-toolcard"><b>Run ${esc(call.providerName)} ${esc(call.title)}?</b><div class="ai-toolarg">${esc(argText(call.args))}</div><p>This sends the value above to ${esc(call.providerName)} through Darknode's relay${call.keyless ? "" : ", using your connected key"}.</p><div class="ai-permrow"><button type="button" class="btn sm" data-perm="once">Allow once</button><button type="button" class="btn ghost sm" data-perm="always">Always allow ${esc(call.providerName)}</button><button type="button" class="btn ghost sm" data-perm="deny">Decline</button></div></div></div>`;
+      d.innerHTML = `<div class="msg-body"><div class="ai-toolcard"><b>Run ${esc(call.providerName)} ${esc(call.title)}?</b><div class="ai-toolarg">${esc(argText(call.args))}</div><p>This sends the value above to ${esc(call.providerName)} through Darknode's relay${call.keyless ? "" : ", using your connected key"}.${gemini ? " The result then goes to Google Gemini. " + GEMINI_NOTICE : ""}</p><div class="ai-permrow"><button type="button" class="btn sm" data-perm="once">${gemini ? "Run and send to Gemini" : "Allow once"}</button>${gemini ? "" : `<button type="button" class="btn ghost sm" data-perm="always">Always allow ${esc(call.providerName)}</button>`}<button type="button" class="btn ghost sm" data-perm="deny">Decline</button></div></div></div>`;
       chatEl.appendChild(d); chatEl.scrollTop = chatEl.scrollHeight;
       const done = (v) => { signal.removeEventListener("abort", onAbort); d.remove(); resolve(v); };
       const onAbort = () => { d.remove(); const e = new Error("aborted"); e.name = "AbortError"; reject(e); };
@@ -952,7 +959,7 @@ ${E} .mt:hover{background:rgba(0,0,0,.06)!important;color:#1d1c1a!important}
           break;
         }
         history.push({ role: "assistant", content: acc, toolCall: call }); persist(); renderMessages(); acc = "";
-        const verdict = await askPermission(call, ctrl.signal);
+        const verdict = await askPermission(call, ctrl.signal, provider === "gemini");
         let res;
         if (verdict === "deny") res = { ok: false, denied: true, error: "declined" };
         else {
@@ -960,7 +967,7 @@ ${E} .mt:hover{background:rgba(0,0,0,.06)!important;color:#1d1c1a!important}
           chatEl.appendChild(run); chatEl.scrollTop = chatEl.scrollHeight;
           res = await runTool(call.name, call.args, ctrl.signal);
         }
-        history.push({ role: "user", content: resultText(call, res), toolResult: { name: call.name, title: call.title, providerName: call.providerName, args: call.args, ok: !!res.ok, denied: !!res.denied, error: res.ok ? "" : res.error || "" } });
+        history.push({ role: "user", content: resultText(call, res), toolResult: { name: call.name, title: call.title, providerName: call.providerName, args: call.args, gemini: provider === "gemini", ok: !!res.ok, denied: !!res.denied, error: res.ok ? "" : res.error || "" } });
         persist(); renderMessages();
       }
     } catch (e) {
