@@ -21,7 +21,7 @@ UPGRADE_CRON = "on"
 DIGEST_API_BASE = "https://darknode-proxy.darknode-ai.workers.dev"
 # Most the built-in AI may cost in one UTC day, in dollars, all users together (worker/spend.js).
 # The owner gets an email at 80%; at 100% that provider stops until midnight UTC. 0 = off.
-CLAUDE_DAILY_USD = "3"
+# Claude has its own setting, shared with the website: public/js/core/builtin-claude.js.
 GEMINI_DAILY_USD = "2"
 # DARKNODE_URL = "https://your-gpu-box/v1/chat/completions"
 
@@ -102,7 +102,6 @@ WINBACK_CRON = "off"
 MONTHLY_CRON = "off"
 UPGRADE_CRON = "off"
 DIGEST_API_BASE = "https://darknode-proxy-staging.darknode-ai.workers.dev"
-CLAUDE_DAILY_USD = "3"
 GEMINI_DAILY_USD = "2"
 
 [[env.staging.durable_objects.bindings]]

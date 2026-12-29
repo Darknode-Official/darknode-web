@@ -28,7 +28,7 @@ import { handleIntel } from "./intel.js";
 import { matchRoute, authenticate, authorize, attachPrincipal, rateCheck, ipCeiling, requestId, withHeaders, ipBucket } from "./auth.js";
 import { GEMINI_MODELS, CLAUDE_PLAN, CLAUDE_RENAMED, GEMINI_RENAMED, userTier, planDenied } from "./plan.js";
 import { aiCaller, chargeQuota, refundQuota, quotaMessage, takeDaily } from "./quota.js";
-import { holdSpend, textTokens, claudeCost, claudeMax, geminiCost, geminiMax } from "./spend.js";
+import { holdSpend, dailyCap, textTokens, claudeCost, claudeMax, geminiCost, geminiMax } from "./spend.js";
 import { sendSpendAlert } from "./spend-alert.js";
 import { geminiBlocked, REGION_MESSAGE } from "./region.js";
 import { logScan } from "./scan-log.js";
@@ -705,6 +705,7 @@ export const claudeStream = (upstream, opts = {}) => streamBack(upstream, false,
 
 // Everything that can refuse a Claude request before it costs anything. -> Response | null
 async function claudeGate(env, model, p, tier) {
+  if (!dailyCap(env, "claude")) return json({ error: "Claude is not available in Darknode right now. Reload the page and pick a Gemini model, or connect your own Claude key.", code: "claude_off" }, 503);
   if (!env.ANTHROPIC_KEY) return json({ error: "Claude is not configured on this deployment." }, 503);
   if (!CLAUDE_MODELS.has(model)) return json({ error: "Unknown Claude model." }, 400);
   if (p.unverified) return json({ error: "Verify your email to use Claude models.", code: "verify_email" }, 403);
