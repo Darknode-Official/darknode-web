@@ -1,10 +1,37 @@
 {
- "updated": "2026-12-28T14:35:19.861Z",
+ "updated": "2026-12-29T13:44:21.234Z",
  "source": "CISA KEV (last 14 days)",
- "catalogVersion": "2026.12.23",
- "since": "2026-12-14",
- "count": 43,
+ "catalogVersion": "2026.12.28",
+ "since": "2026-12-15",
+ "count": 46,
  "data": [
+  {
+   "cve": "CVE-2026-152654",
+   "vendor": "SonicWall",
+   "product": "SMA1000 Appliances",
+   "name": "SonicWall SMA1000 Appliances Authentication Bypass Using an Alternate Path or Channel Vulnerability",
+   "dateAdded": "2026-12-28",
+   "dueDate": "2026-12-31",
+   "ransomware": false
+  },
+  {
+   "cve": "CVE-2026-139968",
+   "vendor": "Six Apart",
+   "product": "Movable Type",
+   "name": "Six Apart Movable Type Code Injection Vulnerability",
+   "dateAdded": "2026-12-28",
+   "dueDate": "2026-12-31",
+   "ransomware": false
+  },
+  {
+   "cve": "CVE-2026-155261",
+   "vendor": "Rocket Software",
+   "product": "Rocket Terminal Emulator",
+   "name": "Rocket Software Rocket Terminal Emulator Missing Authentication for Critical Function Vulnerability",
+   "dateAdded": "2026-12-28",
+   "dueDate": "2026-12-31",
+   "ransomware": false
+  },
   {
    "cve": "CVE-2026-156442",
    "vendor": "Quantum",
