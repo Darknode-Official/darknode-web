@@ -1,6 +1,7 @@
 // Darknode AI — unified multi-provider assistant.
 import { availableTools, runTool } from "/js/integrations/connect.js?v=20261029e";
 import { GEMINI_NOTICE } from "/js/core/ai-notice.js?v=1";
+import { CLAUDE_ON } from "/js/core/builtin-claude.js?v=1";
 // Built-in keys power the free tier. Users can override in Settings → API Keys.
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -41,7 +42,7 @@ const DECK_CONN_KEY = "dn_deck_connections_v1";
 function deckConns() { try { return JSON.parse(localStorage.getItem(acct(DECK_CONN_KEY)) || "{}") || {}; } catch (_) { return {}; } }
 // Provider display names + a safe default API model id for each connectable provider.
 const CONN_PROVIDERS = {
-  claude:     { name: "Claude",       def: "claude-sonnet-4-5" },
+  claude:     { name: "Claude",       def: "claude-sonnet-5-6" },
   openai:     { name: "OpenAI",       def: "gpt-4.1" },
   perplexity: { name: "Perplexity",   def: "sonar-pro" },
   mistral:    { name: "Mistral",      def: "mistral-large-latest" },
@@ -135,7 +136,7 @@ const CLAUDE_MODELS = [
   { id: "claude-haiku-5-5", name: "Claude Haiku 5.5", provider: "anthropic", group: "Claude", sub: "fastest, sign-in" },
 ];
 
-const MODELS = [...DARKNODE_MODELS, ...CLAUDE_MODELS];
+const MODELS = CLAUDE_ON ? [...DARKNODE_MODELS, ...CLAUDE_MODELS] : DARKNODE_MODELS;
 
 // --- streaming ---
 
@@ -380,6 +381,8 @@ function connectedModels() {
     if (!rec || !rec.connected) continue;
     let mid = "";
     try { mid = (localStorage.getItem("dn_model_" + id) || "").trim(); } catch (_) {}
+    // Anthropic retired these: a saved choice would only get a 404.
+    if (id === "claude") mid = mid.replace(/^claude-sonnet-4-5(-\d+)?$/, "claude-sonnet-5-6").replace(/^claude-opus-4-1(-\d+)?$/, "claude-opus-5-6");
     if (!mid) mid = CONN_PROVIDERS[id].def;
     // Surface every provider the user connected so the picker mirrors DarkDeck.
     // gemini runs free via the proxy; the rest need a browser-side key to stream —
@@ -454,7 +457,10 @@ export function renderAI(main) {
   const saved = (() => { try { return localStorage.getItem(MODEL_KEY) || ""; } catch (_) { return ""; } })().replace(/claude-fable-5-1$/, "claude-fable-5-2").replace(/claude-(opus|sonnet)-5-5$/, "claude-$1-5-6").replace(/gemini-3\.5-flash$/, "gemini-3.6-flash");
   // If the user picked a provider in DarkDeck ("Use in Darknode AI"), prefer it.
   const prefProv = (() => { try { return localStorage.getItem("dn_ai_pref_provider") || ""; } catch (_) { return ""; } })();
-  const defaultModel = models.find((m) => (m.provider + ":" + m.id) === saved)
+  // Built-in Claude is off: a saved choice of it moves to Gemini, and the status line says so.
+  const claudeGone = !CLAUDE_ON && saved.startsWith("anthropic:");
+  const defaultModel = (claudeGone && models.find((m) => m.id === DEFAULT_MODEL_ID))
+    || models.find((m) => (m.provider + ":" + m.id) === saved)
     || models.find((m) => m.id === saved)  // back-compat: older builds stored id only
     || (prefProv && models.find((m) => m.provider === prefProv && m.group === "Connected"))
     // The desktop app defaults to Claude (Darknode's server key; signed-in, plan-gated as on the web).
@@ -606,7 +612,8 @@ ${E} .mt:hover{background:rgba(0,0,0,.06)!important;color:#1d1c1a!important}
 
   if (defaultModel) {
     const prov = defaultModel.provider;
-    if (prov === "gemini") status.textContent = "Ready — " + defaultModel.name + " (free, no setup)";
+    if (claudeGone) { status.textContent = "Claude is no longer built in. This chat now uses " + defaultModel.name + "."; try { localStorage.setItem(MODEL_KEY, prov + ":" + defaultModel.id); } catch (_) {} }
+    else if (prov === "gemini") status.textContent = "Ready — " + defaultModel.name + " (free, no setup)";
     else if (prov === "anthropic") status.textContent = "Ready — " + defaultModel.name + " (signed-in users)";
     else status.textContent = "Ready — " + defaultModel.name + " (your API key)";
   }

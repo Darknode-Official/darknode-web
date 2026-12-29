@@ -6,6 +6,7 @@ import worker from "../../worker/worker.js";
 import { RateLimiterDO, ipBucket } from "../../worker/auth.js";
 import { aiCaller, DAILY_MESSAGES } from "../../worker/quota.js";
 import { spendOp, holdSpend, dailyCap, claudeCost, claudeMax, geminiCost, geminiMax, textTokens } from "../../worker/spend.js";
+import { CLAUDE_DAILY_USD } from "../../public/js/core/builtin-claude.js";
 import { buildSpendAlert } from "../../worker/spend-alert.js";
 
 const DAY = "2027-01-10", NOON = Date.UTC(2027, 0, 10, 12);
@@ -37,13 +38,13 @@ group("spend: prices and caps", () => {
     assert.equal(textTokens("abcdef"), 2);
   });
   test("a missing or unreadable setting is the default, never unlimited; 0 is off", () => {
-    assert.equal(dailyCap({}, "claude"), 3e6); assert.equal(dailyCap({}, "gemini"), 2e6);
-    for (const bad of ["", " ", "abc", "-5", "Infinity", "1e9", "$5"]) assert.equal(dailyCap({ CLAUDE_DAILY_USD: bad }, "claude"), 3e6, bad);
+    assert.equal(dailyCap({}, "claude"), CLAUDE_DAILY_USD * 1e6); assert.equal(dailyCap({}, "gemini"), 2e6);
+    for (const bad of ["", " ", "abc", "-5", "Infinity", "1e9", "$5"]) assert.equal(dailyCap({ CLAUDE_DAILY_USD: bad }, "claude"), CLAUDE_DAILY_USD * 1e6, bad);
     assert.equal(dailyCap({ CLAUDE_DAILY_USD: "7.50" }, "claude"), 7.5e6); assert.equal(dailyCap({ GEMINI_DAILY_USD: 0 }, "gemini"), 0);
   });
-  test("wrangler.toml sets $3 and $2, in production and staging", () => {
+  test("wrangler.toml sets $2 for Gemini, in production and staging, and leaves Claude to its one setting", () => {
     const t = readFileSync(new URL("../../worker/wrangler.toml", import.meta.url), "utf8");
-    assert.equal(t.match(/^CLAUDE_DAILY_USD = "3"$/gm).length, 2); assert.equal(t.match(/^GEMINI_DAILY_USD = "2"$/gm).length, 2);
+    assert.ok(!/^\s*"?CLAUDE_DAILY_USD/m.test(t), "a second Claude setting would disagree with the website"); assert.equal(t.match(/^GEMINI_DAILY_USD = "2"$/gm).length, 2);
   });
 });
 
@@ -161,7 +162,7 @@ group("AI routes: caps and verified email, end to end", () => {
       return ai ? ai(url) : new Response(url.includes("anthropic") ? CLAUDE : GEMINI);
     };
     try {
-      const r = await worker.fetch(new Request("https://w.test" + path, { method: "POST", body: JSON.stringify(body), headers: { "cf-connecting-ip": ip || "198.51.100." + (++ipN), ...auth } }), { FIREBASE_PROJECT_ID: P, ANTHROPIC_KEY: "k", GEMINI_KEY: "g", ...env }, { waitUntil: (p) => waits.push(p) });
+      const r = await worker.fetch(new Request("https://w.test" + path, { method: "POST", body: JSON.stringify(body), headers: { "cf-connecting-ip": ip || "198.51.100." + (++ipN), ...auth } }), { FIREBASE_PROJECT_ID: P, CLAUDE_DAILY_USD: "3", ANTHROPIC_KEY: "k", GEMINI_KEY: "g", ...env }, { waitUntil: (p) => waits.push(p) });
       const text = body.leave ? (await r.body.getReader().cancel(), "") : await r.text();
       await Promise.all(waits);
       let j = null; try { j = JSON.parse(text); } catch (_) {}
@@ -203,7 +204,7 @@ group("AI routes: caps and verified email, end to end", () => {
     assert.equal(s.sent[0].body.generationConfig.maxOutputTokens, 8192);
   });
   test("at the cap every route stops before calling the provider, and the message is given back", async () => {
-    const env = { CLAUDE_DAILY_USD: "0", GEMINI_DAILY_USD: "0" };
+    const env = { CLAUDE_DAILY_USD: "0.000001", GEMINI_DAILY_USD: "0" };
     for (const [o, name] of [[{ body: claude }, "Claude"], [{ body: gemini }, "Gemini"], [{ body: { ...gemini, provider: "darknode" } }, "Gemini"], [{ path: "/api/smart", body: { input: "hi" } }, "Gemini"]]) {
       const RATE = rate(), r = await ask({ ...env, RATE }, { ...o, claims: { email_verified: true, admin: false } });
       assert.equal(r.status, 429, name); assert.equal(r.j.code, "budget"); assert.ok(r.j.error.startsWith(name + " has reached")); assert.ok(+r.retry > 0);
@@ -212,7 +213,7 @@ group("AI routes: caps and verified email, end to end", () => {
     }
   });
   test("administrators are inside the cap too", async () => {
-    assert.equal((await ask({ RATE: rate(), CLAUDE_DAILY_USD: "0" }, { body: claude, claims: { email_verified: true, admin: true } })).j.code, "budget");
+    assert.equal((await ask({ RATE: rate(), CLAUDE_DAILY_USD: "0.000001" }, { body: claude, claims: { email_verified: true, admin: true } })).j.code, "budget");
   });
   test("a failed call costs nothing; leaving mid-answer is charged, not left on hold", async () => {
     const RATE = rate(), claims = { email_verified: true };

@@ -95,8 +95,8 @@ group("worker: server-held Claude", () => {
     assert.ok(out.includes('"content":"ok"') && out.endsWith("data: [DONE]\n\n"), out);
   });
   test("no key: 503; unknown model: 400; signed out: 401; none reach Anthropic", async () => {
-    const env = { ANTHROPIC_KEY: "test-key", FIREBASE_PROJECT_ID: "p1" };
-    const a = await chat(msg("claude-opus-5-6"), { FIREBASE_PROJECT_ID: "p1" });
+    const env = { ANTHROPIC_KEY: "test-key", FIREBASE_PROJECT_ID: "p1", CLAUDE_DAILY_USD: "3" };
+    const a = await chat(msg("claude-opus-5-6"), { FIREBASE_PROJECT_ID: "p1", CLAUDE_DAILY_USD: "3" });
     assert.equal(a.status, 503);
     const b = await chat(msg("claude-2"), env);
     assert.equal(b.status, 400);

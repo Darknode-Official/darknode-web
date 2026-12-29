@@ -50,7 +50,7 @@ group("Gemini country block", () => {
     assert.equal(down.status, 451); assert.equal(down.google, 0);
   });
   test("Claude and the routes that use no AI are not blocked", async () => {
-    const c = await ask(...chat("anthropic", "claude-haiku-5-5"), "DE", { ANTHROPIC_KEY: "k" });
+    const c = await ask(...chat("anthropic", "claude-haiku-5-5"), "DE", { ANTHROPIC_KEY: "k", CLAUDE_DAILY_USD: "3" });
     assert.equal(c.status, 401, "asks for sign-in as everywhere else");
     const real = new Request("https://w.test/api/v1/health"); Object.defineProperty(real, "cf", { value: { country: "DE" } });
     assert.equal((await worker.fetch(real, {})).status, 200);

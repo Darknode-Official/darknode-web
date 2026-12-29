@@ -9,7 +9,9 @@
 // spent. The totals live in one RateLimiterDO per family, so every Worker instance shares them.
 //
 // Amounts are whole micro-dollars: tokens times dollars per million tokens. The provider's own
-// bill is the truth; this is an estimate from the usage it reports. No imports: auth.js uses this.
+// bill is the truth; this is an estimate from the usage it reports. auth.js imports this file, so
+// it must not import auth.js back.
+import { CLAUDE_DAILY_USD } from "../public/js/core/builtin-claude.js";
 
 // Dollars per million tokens (platform.claude.com pricing, checked 2026-12-28). Longer Haiku
 // prompts cost more, but worker.js refuses input that long.
@@ -52,7 +54,7 @@ export function geminiCost(model, usage = {}) {
 export const geminiMax = (inTokens, outTokens, search) => geminiCost("", { promptTokenCount: inTokens, candidatesTokenCount: outTokens, searches: search ? 1 : 0 });
 
 // ---- the caps -------------------------------------------------------------------
-const CAPS = { claude: ["CLAUDE_DAILY_USD", 3], gemini: ["GEMINI_DAILY_USD", 2] };
+const CAPS = { claude: ["CLAUDE_DAILY_USD", CLAUDE_DAILY_USD], gemini: ["GEMINI_DAILY_USD", 2] };
 // A missing or unreadable setting means the default, never "no limit". 0 turns the family off.
 export function dailyCap(env, family) {
   const [name, dflt] = CAPS[family];
