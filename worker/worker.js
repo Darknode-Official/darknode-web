@@ -31,6 +31,7 @@ import { aiCaller, chargeQuota, refundQuota, quotaMessage, takeDaily } from "./q
 import { holdSpend, dailyCap, textTokens, claudeCost, claudeMax, geminiCost, geminiMax } from "./spend.js";
 import { sendSpendAlert } from "./spend-alert.js";
 import { geminiBlocked, REGION_MESSAGE } from "./region.js";
+import { agreedOnly } from "./agreed.js";
 import { logScan } from "./scan-log.js";
 import { handleDigest, handleUnsubscribe, runDigest } from "./digest.js";
 import { handleSummary, handleSummaryUnsubscribe, runMonthly } from "./monthly.js";
@@ -1007,6 +1008,8 @@ async function route(request, env, rid, ctx) {
     if (provider === "anthropic" && CLAUDE_RENAMED.has(model)) model = CLAUDE_RENAMED.get(model);
     if (provider === "gemini" && GEMINI_RENAMED.has(model)) model = GEMINI_RENAMED.get(model);
     if (!provider || !model || !messages) return json({ error: "Missing provider, model, or messages" }, 400);
+    // The flagship is included: it falls back to Gemini.
+    if (provider === "gemini" || provider === "darknode") messages = agreedOnly(messages);
 
     const cfg = Object.prototype.hasOwnProperty.call(PROVIDERS, provider) ? PROVIDERS[provider] : null;
     if (!cfg) return json({ error: "Unknown provider: " + String(provider).slice(0, 40) }, 400);
