@@ -9,7 +9,7 @@
 //   3. wipe the Durable Objects of the personal workspace (graph, monitors and the free
 //      watch, API keys) and of every team workspace or vault they hold alone;
 //   4. delete their Firestore records: users/{uid} with its subcollections, usage,
-//      deletionRequests, pairings, upgrade/tool requests, feedback, error reports, IP
+//      deletionRequests, pairings, Nexus keys, upgrade/tool requests, feedback, error reports, IP
 //      reports, the waitlist entry for their email, and their member docs elsewhere;
 //   5. delete the Firebase Auth account last, so a failure earlier leaves a user who
 //      can still sign in and try again.
@@ -21,7 +21,7 @@ const PAGE = 300;
 
 // Collections holding docs the user wrote, and the field that names them.
 export const OWNED_BY_FIELD = [
-  ["pairings", "uid"], ["upgradeRequests", "uid"], ["toolRequests", "uid"],
+  ["pairings", "uid"], ["cliKeys", "uid"], ["upgradeRequests", "uid"], ["toolRequests", "uid"],
   ["feedback", "uid"], ["errors", "uid"], ["ip_reports", "reporter_uid"],
 ];
 // Docs keyed by the user's uid.
@@ -255,7 +255,8 @@ export async function handleAccountExport(request, env, json, principal, opts = 
     for (const col of await fs.subcollections("users/" + uid)) out.profileCollections[col] = (await fs.list("users/" + uid + "/" + col)).map((d) => ({ id: d.path.split("/").pop(), ...redact(plainFields(d.fields)) }));
     for (const col of KEYED_BY_UID.concat("deletionRequests")) { const d = await fs.get(col + "/" + uid); out[col] = d ? plainFields(d.fields) : null; }
     out.records = {};
-    for (const [col, field] of OWNED_BY_FIELD) out.records[col] = (await fs.where(col, field, uid)).map((d) => ({ id: d.path.split("/").pop(), ...redact(plainFields(d.fields)) }));
+    // a Nexus key is stored under its own hash, so that id is left out
+    for (const [col, field] of OWNED_BY_FIELD) out.records[col] = (await fs.where(col, field, uid)).map((d) => ({ ...(col === "cliKeys" ? {} : { id: d.path.split("/").pop() }), ...redact(plainFields(d.fields)) }));
     out.records.waitlist = out.account.email ? (await fs.where("waitlist", "email", out.account.email)).map((d) => ({ id: d.path.split("/").pop(), ...plainFields(d.fields) })) : [];
     out.memberships = (await memberships(fs, uid)).map((m) => ({ kind: m.kind === "vaults" ? "vault" : "workspace", id: m.id, name: m.name, role: m.role, createdByYou: m.founder }));
     const mon = await doList(env.MONITOR, uid, { "x-mon-uid": uid, "x-mon-role": "owner", "x-mon-wid": uid });

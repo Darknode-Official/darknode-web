@@ -25,7 +25,7 @@ group("worker/auth route table", () => {
   test("every route declares a known auth level and ids are unique", () => {
     const ids = new Set();
     for (const r of ROUTES) {
-      assert.ok(["none", "user", "key"].includes(r.auth), r.id);
+      assert.ok(["none", "user", "key", "nexus"].includes(r.auth), r.id);
       assert.ok(!!r.path !== !!r.prefix, r.id + " has exactly one of path/prefix");
       assert.ok(!ids.has(r.id), "duplicate " + r.id); ids.add(r.id);
     }

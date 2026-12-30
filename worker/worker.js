@@ -41,6 +41,8 @@ import { runUpgradeAlert } from "./upgrade-alert.js";
 import { runWinBack, handleAdminWinBack, handleWinBackStop, STOP_PATH as WINBACK_STOP_PATH } from "./winback.js";
 import { handleAccountDelete, handleAccountExport, handleAdminDeletions } from "./account-delete.js";
 import { handleVerifyEmail, handleResetPassword } from "./auth-email.js";
+import { handleCliCode, handleCliLogin } from "./cli-login.js";
+import { presentedNexusKey, checkNexusKey, handleCliPlan, ONLY_NEXUS } from "./nexus-key.js";
 import { handleUsage } from "./usage.js";
 import { handleOwnership, ownedBy } from "./ownership.js";
 import { decideFetch, decideRedirect, redirectMethod, isProbePath, PAGE_BUDGET } from "./fetch-guard.js";
@@ -956,11 +958,12 @@ async function route(request, env, rid, ctx) {
     if (hit.status === 404) return json({ error: "Not found" }, 404);
     if (hit.status === 405) return withHeaders(json({ error: hit.allow.join(" or ") + " only" }, 405), { Allow: hit.allow.join(", ") });
     const { route: r, rest } = hit;
+    if (!r.nexus && presentedNexusKey(request)) return json({ error: ONLY_NEXUS.error }, ONLY_NEXUS.status);
     let wait = r.auth === "none" ? 0 : ipCeiling(ip);
     if (wait) return limited(wait);
     let principal = { kind: "anonymous" };
     if (r.auth !== "none") {
-      const a = await authenticate(request, env);
+      const a = await authenticate(request, env, { nexus: r.nexus && ((key) => checkNexusKey(env, key, ip)) });
       if (a.error) return json({ error: a.error }, a.status);
       principal = a.principal;
       const deny = authorize(r, principal);
@@ -992,6 +995,9 @@ async function route(request, env, rid, ctx) {
       case "account-delete": return handleAccountDelete(request, env, json, principal);
       case "account-verify-email": return handleVerifyEmail(request, env, json, principal);
       case "account-reset-password": return handleResetPassword(request, env, json, ip, ctx);
+      case "account-cli-code": return handleCliCode(request, env, json, principal);
+      case "account-cli-login": return handleCliLogin(request, env, json, ip);
+      case "account-cli-plan": return handleCliPlan(json, principal);
       case "account-export": return handleAccountExport(request, env, json, principal);
       case "admin-deletions": return handleAdminDeletions(request, env, json);
       case "ingest": return handleIngest(request, env, rest, json, "ingest");

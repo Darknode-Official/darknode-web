@@ -1461,7 +1461,7 @@ function renderSettingsPage(main, user, isOwner, initialTab) {
       <h3 class="set-sub-h">Claude Code</h3>
       <pre class="set-code"><button class="set-code-copy" data-code="dn-mcp">copy</button><code id="dn-mcp">git clone https://github.com/Darknode-Official/darknode-cli ~/darknode-cli
 claude mcp add darknode -- node ~/darknode-cli/darknode.js mcp</code></pre>
-      <p class="muted" style="font-size:.75rem;margin:2px 0 0">Setup for other AI clients, and keys for sending findings back to the Deck: Deck &gt; API &amp; Ingest &gt; Connect an AI. Sign in once with <span class="mono">node darknode.js nexus</span>, then <span class="mono">/login</span> with the code from the Nexus CLI tab.</p>`,
+      <p class="muted" style="font-size:.75rem;margin:2px 0 0">Setup for other AI clients, and keys for sending findings back to the Deck: Deck &gt; API &amp; Ingest &gt; Connect an AI. Sign in once with <span class="mono">node darknode.js nexus</span>, then <span class="mono">/login</span> with a code from Deck &gt; Settings &gt; Nexus CLI.</p>`,
     data: `<h2 class="set-panel-h">Data &amp; privacy</h2>
       <p class="muted" style="font-size:.84rem;margin-bottom:16px">Everything Darknode keeps for you lives in <b>this browser</b> &mdash; your settings, your saved API keys and your workspace preferences. Nothing here leaves your device unless you add a cloud key yourself. You control all of it from here.</p>
       <div style="display:flex;flex-direction:column;gap:2px;max-width:660px">
