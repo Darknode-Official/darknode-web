@@ -99,7 +99,8 @@ export function authorize(route, principal) {
   if (route.auth === "user" && principal.kind !== "user") return { status: 401, error: "Sign in required" };
   if (route.auth === "key" && principal.kind !== "key") return { status: 401, error: "API key required (send header x-darknode-key or Authorization: Bearer dk_...)." };
   const claims = principal.claims || {};
-  if (route.role === "admin" && claims.admin !== true) return { status: 403, error: "Administrator access required." };
+  if (route.role === "admin" && (claims.admin !== true || claims.cli)) // cli: a Nexus sign-in (cli-login.js)
+    return { status: 403, error: "Administrator access required." };
   if (route.plan && !((PLAN_RANK[claims.plan] ?? 0) >= (PLAN_RANK[route.plan] ?? Infinity))) return { status: 403, error: "This feature needs the " + route.plan + " plan." };
   if (route.scope && Array.isArray(principal.scopes) && !principal.scopes.includes(route.scope)) return { status: 403, error: "API key lacks scope " + route.scope + "." };
   return null;

@@ -2,7 +2,7 @@
 import { test, group, assert } from "../harness.mjs";
 import { newCode, cleanCode, codeId, handleCliCode, handleCliLogin, CODE_TTL_S } from "../../worker/cli-login.js";
 import { handleAccountDelete } from "../../worker/account-delete.js";
-import { matchRoute, authorize } from "../../worker/auth.js";
+import { ROUTES, matchRoute, authorize } from "../../worker/auth.js";
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status });
 const NOW = 1.8e12, USER = { kind: "user", uid: "u1", claims: {} };
@@ -58,14 +58,14 @@ group("cli-login/codes", () => {
 });
 
 group("cli-login/sign-in", () => {
-  test("a code signs in as the account that made it, with a short token marked cli", async () => {
+  test("a code signs in as the account that made it, with a short token marked cli and not admin", async () => {
     const w = world(), c = await w.code();
     assert.equal(c.status, 200); assert.equal(c.expiresIn, CODE_TTL_S);
     const r = await w.login(c.code.toLowerCase());
     assert.deepEqual([r.status, r.uid, r.email, r.name], [200, "u1", "test@darknode.ai", "Test"]);
     const [h, b, s] = r.token.split("."), claims = JSON.parse(Buffer.from(b, "base64url"));
     assert.ok(await crypto.subtle.verify("RSASSA-PKCS1-v1_5", pair.publicKey, Buffer.from(s, "base64url"), Buffer.from(h + "." + b)));
-    assert.deepEqual(claims, { iss: "sa@p.iam", sub: "sa@p.iam", aud: "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit", iat: NOW / 1000, exp: NOW / 1000 + 300, uid: "u1", claims: { cli: true } });
+    assert.deepEqual(claims, { iss: "sa@p.iam", sub: "sa@p.iam", aud: "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit", iat: NOW / 1000, exp: NOW / 1000 + 300, uid: "u1", claims: { cli: true, admin: false } });
     assert.equal(h, b64u('{"alg":"RS256","typ":"JWT"}'));
   });
   test("only the hash is stored", async () => {
@@ -129,6 +129,14 @@ group("cli-login/limits", () => {
     const [b, lb] = await quiet(() => w.login("ABCDEFGHJKMN2345"));
     assert.deepEqual([a.status, b.status], [502, 502]);
     assert.ok(la && lb && !/ABCDEFGHJKMN2345|Bearer|tok\b/.test(la + lb));
+  });
+  test("a Nexus sign-in is refused on every administrator route, even with an admin claim", () => {
+    const admin = ROUTES.filter((r) => r.role === "admin");
+    assert.ok(admin.length >= 3 && admin.every((r) => r.path.startsWith("/api/admin/")));
+    for (const r of admin) {
+      assert.equal(authorize(r, { kind: "user", claims: { admin: true } }), null, r.id);
+      for (const claims of [{ admin: true, cli: true }, { admin: false, cli: true }, { cli: true }]) assert.equal(authorize(r, { kind: "user", claims }).status, 403, r.id);
+    }
   });
   test("a Nexus sign-in can't delete the account", async () => {
     const r = await handleAccountDelete(new Request("https://w/", { method: "POST", body: '{"confirm":"DELETE"}' }), ENV, json, { kind: "user", uid: "u1", claims: { cli: true, auth_time: Date.now() / 1000 } }, { token: async () => { throw new Error("reached the deletion"); } });

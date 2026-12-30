@@ -4,8 +4,10 @@
 //   POST /api/account/cli-login  {code} (anyone)  -> { token, uid, email, name }
 //
 // The token is a Firebase custom token, valid for five minutes, which Nexus trades with
-// Firebase for a sign-in of its own. That sign-in carries `cli: true`, so it can do what the
-// account can do except create more codes or delete the account.
+// Firebase for a sign-in of its own. That sign-in carries `cli: true` and `admin: false`:
+// claims in a custom token win over the account's own, so an administrator's Nexus has no
+// administrator rights here or in the Firestore rules. authorize() also refuses `cli` on
+// administrator routes, and `cli` can't create more codes or use our account deletion.
 //
 // A code is a credential: only its SHA-256 is stored (pairings/{hash}), it works once, for
 // five minutes, and a new one cancels the previous one. Codes and tokens are never logged.
@@ -79,7 +81,7 @@ export async function handleCliLogin(request, env, json, ip, opts = {}) {
     const a = await account(env, token, uid, f);
     if (!a || a.disabled) return json({ error: BAD_CODE }, 404);
     const iat = Math.floor(now / 1000);
-    const custom = await signJwt(sa, { iss: sa.client_email, sub: sa.client_email, aud: AUD, iat, exp: iat + CODE_TTL_S, uid, claims: { cli: true } });
+    const custom = await signJwt(sa, { iss: sa.client_email, sub: sa.client_email, aud: AUD, iat, exp: iat + CODE_TTL_S, uid, claims: { cli: true, admin: false } });
     return json({ token: custom, uid, email: a.email || "", name: a.displayName || "" });
   } catch (e) { return failed("login", e, json); }
 }
