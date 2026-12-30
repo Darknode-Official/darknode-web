@@ -1,6 +1,6 @@
 DARKNODE - VERSION LOG
 ======================
-Last updated: 2026-12-29
+Last updated: 2026-12-30
 
 Plain text. One section per product. Dates are ISO (YYYY-MM-DD) and come from each
 repository's own history: release dates for the desktop app from version 2.51.0, and
@@ -33,9 +33,12 @@ What changed is in the Docs, under Changelog.
 -------------------------------------------------------------------------------
 DARKNODE DESKTOP APP
 -------------------------------------------------------------------------------
-Current: 2.56.1
+Current: 2.56.2
 
-2.56.1   2026-12-28   Current release. Removes the local shell server script.
+2.56.2   2026-12-30   Current release. Privacy fix: asks before tool results,
+                      including file contents, or the Security Graph summary go
+                      to Google Gemini. Earlier versions sent them without asking.
+2.56.1   2026-12-28   Removes the local shell server script.
 2.56.0   2026-12-06
 2.55.5   2026-11-25
 2.55.4   2026-11-07   Shares optional usage counts when signed in; can be
