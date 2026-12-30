@@ -10,12 +10,13 @@ version changes for everything else.
 -------------------------------------------------------------------------------
 DARKNODE WEB  (darknode.ai)
 -------------------------------------------------------------------------------
-Current: v2026.12.30
+Current: v2026.12.30b
 
 The website and the Deck are released continuously, so releases are named by date.
 What changed is in the Docs, under Changelog.
 
-2026-12-30            Results from tools reach Google Gemini only when you agreed.
+2026-12-30            Installer buttons in the Deck start the download again.
+                      Results from tools reach Google Gemini only when you agreed.
 2026-12-29            The Security Graph summary goes to Google Gemini only when you add it.
 2026-12-28            Removed the optional local shell server script.
 2026-12-24            Verification and password reset emails come from darknode.ai.
@@ -34,9 +35,10 @@ What changed is in the Docs, under Changelog.
 -------------------------------------------------------------------------------
 DARKNODE DESKTOP APP
 -------------------------------------------------------------------------------
-Current: 2.56.2
+Current: 2.56.3
 
-2.56.2   2026-12-30   Current release. Privacy fix: asks before tool results,
+2.56.3   2026-12-30   Current release. Fixes signing in with Google.
+2.56.2   2026-12-30   Privacy fix: asks before tool results,
                       including file contents, or the Security Graph summary go
                       to Google Gemini. Earlier versions sent them without asking.
 2.56.1   2026-12-28   Removes the local shell server script.
