@@ -11,9 +11,12 @@ import { isSuspended } from "./gate.js";
 import { takeQuota } from "./quota.js";
 import { spendOp } from "./spend.js";
 import { scanLogOp } from "./scan-log.js";
+import { presentedNexusKey, ONLY_NEXUS } from "./nexus-key.js";
 
 // auth: "none" (anyone, the token is not even read), "user" (Firebase ID token),
 // "key" (a dk_ workspace API key; the IngestDO verifies the hash and its scopes).
+// "nexus" (the key a signed-in Nexus holds, nexus-key.js). That key is refused on every
+// route that does not say nexus: true, including the "none" ones.
 // plan / role are enforced from the token's custom claims when a route sets them.
 // methods: omitted means the handler checks the method itself.
 export const ROUTES = [
@@ -35,16 +38,17 @@ export const ROUTES = [
   { id: "winback-stop", path: "/api/winback/stop", methods: ["GET", "POST"], auth: "none" },
   { id: "digest", prefix: "/api/digest/", auth: "user" },
   { id: "summary", prefix: "/api/summary/", auth: "user" },
-  { id: "usage", path: "/api/v1/usage", methods: ["POST"], auth: "user" },
+  { id: "usage", path: "/api/v1/usage", methods: ["POST"], auth: "user", nexus: true },
   // proof of domain ownership for the tools that send many requests (ownership.js)
   { id: "ownership", prefix: "/api/ownership/", methods: ["GET", "POST"], auth: "user" },
   { id: "account-delete", path: "/api/account/delete", methods: ["POST"], auth: "user" },
   // our own verification and password reset emails (auth-email.js)
   { id: "account-verify-email", path: "/api/account/verify-email", methods: ["POST"], auth: "user" },
   { id: "account-reset-password", path: "/api/account/reset-password", methods: ["POST"], auth: "none" },
-  // one-time codes that sign Nexus in as the caller (cli-login.js)
+  // one-time codes that sign Nexus in (cli-login.js), and the plan check it then makes (nexus-key.js)
   { id: "account-cli-code", path: "/api/account/cli-code", methods: ["POST"], auth: "user" },
   { id: "account-cli-login", path: "/api/account/cli-login", methods: ["POST"], auth: "none" },
+  { id: "account-cli-plan", path: "/api/account/cli-plan", methods: ["GET"], auth: "nexus", nexus: true },
   { id: "account-export", path: "/api/account/export", methods: ["GET"], auth: "user" },
   { id: "admin-deletions", path: "/api/admin/deletions", methods: ["GET", "POST"], auth: "user", role: "admin" },
   { id: "admin-users", path: "/api/admin/users", methods: ["GET"], auth: "user", role: "admin" },
@@ -77,8 +81,11 @@ const ANON = Object.freeze({ kind: "anonymous", uid: null, email: null, keyId: n
 
 // -> { principal } | { status, error }. principal = { kind, uid, email, keyId, scopes, claims }
 // (+ token for a user, which downstream Firestore role lookups need). The error
-// messages match what the handlers returned before this module existed.
+// messages match what the handlers returned before this module existed. A Nexus key is
+// refused unless the router passes opts.nexus to check it, which it does for two routes.
 export async function authenticate(request, env, opts = {}) {
+  const nx = presentedNexusKey(request);
+  if (nx) return opts.nexus ? opts.nexus(nx) : ONLY_NEXUS;
   const key = presentedKey(request);
   if (key) return { principal: { kind: "key", uid: null, email: null, keyId: await keyFingerprint(key), scopes: null, claims: null, key } };
   const m = /^Bearer\s+(\S+)$/.exec(request.headers.get("Authorization") || "");
@@ -96,11 +103,12 @@ const PLAN_RANK = { free: 0, pro: 1, team: 2, business: 3, enterprise: 4 };
 
 // Does `principal` satisfy `route`? -> null | { status, error }
 export function authorize(route, principal) {
+  if (principal.kind === "nexus") return route.nexus ? null : ONLY_NEXUS;
+  if (route.auth === "nexus") return { status: 401, error: "Nexus sign-in required" };
   if (route.auth === "user" && principal.kind !== "user") return { status: 401, error: "Sign in required" };
   if (route.auth === "key" && principal.kind !== "key") return { status: 401, error: "API key required (send header x-darknode-key or Authorization: Bearer dk_...)." };
   const claims = principal.claims || {};
-  if (route.role === "admin" && (claims.admin !== true || claims.cli)) // cli: a Nexus sign-in (cli-login.js)
-    return { status: 403, error: "Administrator access required." };
+  if (route.role === "admin" && claims.admin !== true) return { status: 403, error: "Administrator access required." };
   if (route.plan && !((PLAN_RANK[claims.plan] ?? 0) >= (PLAN_RANK[route.plan] ?? Infinity))) return { status: 403, error: "This feature needs the " + route.plan + " plan." };
   if (route.scope && Array.isArray(principal.scopes) && !principal.scopes.includes(route.scope)) return { status: 403, error: "API key lacks scope " + route.scope + "." };
   return null;
@@ -165,6 +173,7 @@ export function ipBucket(ip) {
 export function principalKey(p, ip) {
   if (p.kind === "user") return "u:" + p.uid;
   if (p.kind === "key") return "k:" + p.keyId;
+  if (p.kind === "nexus") return "n:" + p.uid;
   return "ip:" + ip;
 }
 
