@@ -41,6 +41,7 @@ import { runUpgradeAlert } from "./upgrade-alert.js";
 import { runWinBack, handleAdminWinBack, handleWinBackStop, STOP_PATH as WINBACK_STOP_PATH } from "./winback.js";
 import { handleAccountDelete, handleAccountExport, handleAdminDeletions } from "./account-delete.js";
 import { handleVerifyEmail, handleResetPassword } from "./auth-email.js";
+import { handleCliCode, handleCliLogin } from "./cli-login.js";
 import { handleUsage } from "./usage.js";
 import { handleOwnership, ownedBy } from "./ownership.js";
 import { decideFetch, decideRedirect, redirectMethod, isProbePath, PAGE_BUDGET } from "./fetch-guard.js";
@@ -992,6 +993,8 @@ async function route(request, env, rid, ctx) {
       case "account-delete": return handleAccountDelete(request, env, json, principal);
       case "account-verify-email": return handleVerifyEmail(request, env, json, principal);
       case "account-reset-password": return handleResetPassword(request, env, json, ip, ctx);
+      case "account-cli-code": return handleCliCode(request, env, json, principal);
+      case "account-cli-login": return handleCliLogin(request, env, json, ip);
       case "account-export": return handleAccountExport(request, env, json, principal);
       case "admin-deletions": return handleAdminDeletions(request, env, json);
       case "ingest": return handleIngest(request, env, rest, json, "ingest");

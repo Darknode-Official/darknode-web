@@ -142,7 +142,7 @@ function wireAi(box, wid) {
 function aiPanel(wid) {
   const cur = S.aiClient || "claude-code";
   return `<div class="apik-panel"><h2>Connect an AI</h2>
-    <p class="apik-sub">Let Claude Code, Claude Desktop, Codex, Cursor, Gemini CLI or any other MCP client run the Deck's tools: Infrastructure as Code, Kubernetes, firewall configs, sign-ins, cloud audit logs and the rest. The Darknode MCP server runs on your computer with the same engines as this Deck, so the files your AI gives it stay on your machine. It offers the tools your plan includes; sign in once with <span class="apik-code">node darknode.js nexus</span> then <span class="apik-code">/login</span>. Add a key with the ingest:write scope to let the AI send findings here.</p>
+    <p class="apik-sub">Let Claude Code, Claude Desktop, Codex, Cursor, Gemini CLI or any other MCP client run the Deck's tools: Infrastructure as Code, Kubernetes, firewall configs, sign-ins, cloud audit logs and the rest. The Darknode MCP server runs on your computer with the same engines as this Deck, so the files your AI gives it stay on your machine. It offers the tools your plan includes; sign in once with <span class="apik-code">node darknode.js nexus</span> then <span class="apik-code">/login</span> with a code from Settings &gt; Nexus CLI. Add a key with the ingest:write scope to let the AI send findings here.</p>
     <div class="apik-field"><label for="apikAiClient">Your AI</label><select id="apikAiClient" class="dk-setin" style="max-width:260px">${AI_CLIENTS.map(([v, l]) => `<option value="${v}"${v === cur ? " selected" : ""}>${E(l)}</option>`).join("")}</select></div>
     <div class="apik-pre" id="apikAiCfg">${E(aiConfig(cur, wid))}</div>
   </div>`;

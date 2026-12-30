@@ -62,6 +62,7 @@ import { affectsMe, graphCves } from "/js/core/affects-me.js?v=20261028a";
 import { roleFocus, ROLES as HOME_ROLES } from "/js/core/role-home.js?v=20261028a";
 import { makeMessage as makeBridge, parseMessage as parseBridge, MSG as BMSG } from "/js/core/tool-bridge.js?v=20261018g";
 import { SCENES, SCENE_PATH } from "/js/deck/routes.js?v=1";
+import { nexusCardHtml, wireNexusCard } from "/js/deck/nexus-code.js?v=1";
 
 const LS_CONN = "dn_deck_connections_v1";
 // AI providers whose key the AI Assistant (webai.js) uses, calling the provider directly from the browser.
@@ -1393,6 +1394,7 @@ textarea.dk-kitio{min-height:120px}
 .dk-planincl span{display:flex;gap:7px;align-items:center;font-size:12.8px;color:#3b445a}
 .dk-planincl span svg{width:15px;height:15px;color:#2552c6}
 .dk-setgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px;align-items:start}
+.dk-setrow[hidden],.dk-settog[hidden]{display:none}
 .dk-setrow{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid rgba(23,33,56,.08)}
 .dk-setrow:last-child{border-bottom:0}
 .dk-setrow .m{flex:1;min-width:0}
@@ -4920,6 +4922,8 @@ ${monthlyAllowed() ? `
           </div>
         </div>` : ""}
 
+        ${nexusCardHtml(IC.code, !noAccount)}
+
         <div class="dk-ovp">
           <h2>${IC.star} Plans &amp; billing</h2>
           <div class="dk-setrow">
@@ -4988,6 +4992,7 @@ ${monthlyAllowed() ? `
 
     wireDigest(el);
     wireMonthly(el);
+    wireNexusCard(el, { toast });
     const ownList = el.querySelector("#dkSetOwnList");
     if (ownList) {
       const drawOwn = () => import("/js/core/ownership-client.js?v=20261204a").then((m) => m.listVerified().then((r) => {

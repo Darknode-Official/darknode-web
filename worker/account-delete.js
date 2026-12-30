@@ -172,6 +172,7 @@ export async function handleAccountDelete(request, env, json, principal, opts = 
   if (!uid || principal.kind !== "user") return json({ error: "Sign in required" }, 401);
   let body = {}; try { body = await request.json(); } catch (_) {}
   if (!body || body.confirm !== "DELETE") return json({ error: 'Send {"confirm":"DELETE"} to delete the account.' }, 400);
+  if (principal.claims && principal.claims.cli) return json({ error: "Delete the account on the website, in Settings." }, 403); // a Nexus sign-in (cli-login.js)
   if (!recentEnough(principal.claims, opts.now)) return json({ error: "Sign in again to confirm it's you, then delete.", reauth: true }, 401);
   let c; try { c = await serviceFs(env, opts); } catch (e) { return json({ error: "Server credentials unavailable: " + e.message }, 503); }
   try {
