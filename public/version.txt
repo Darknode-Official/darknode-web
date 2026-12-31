@@ -10,12 +10,13 @@ version changes for everything else.
 -------------------------------------------------------------------------------
 DARKNODE WEB  (darknode.ai)
 -------------------------------------------------------------------------------
-Current: v2026.12.30d
+Current: v2026.12.30e
 
 The website and the Deck are released continuously, so releases are named by date.
 What changed is in the Docs, under Changelog.
 
-2026-12-30            See the computers signed in to Nexus and sign them out.
+2026-12-30            Installer downloads show a SHA-256 checksum to check them with.
+                      See the computers signed in to Nexus and sign them out.
                       Nexus signs in with a one-time code from the Deck.
                       Installer buttons in the Deck start the download again.
                       Results from tools reach Google Gemini only when you agreed.
