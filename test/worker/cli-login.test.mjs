@@ -2,7 +2,7 @@
 // in, and the key it then holds.
 import { test, group, assert } from "../harness.mjs";
 import { newCode, cleanCode, handleCliCode, handleCliLogin, CODE_TTL_S } from "../../worker/cli-login.js";
-import { newKey, sha256hex, presentedNexusKey, checkNexusKey, handleCliPlan, MAX_KEYS } from "../../worker/nexus-key.js";
+import { newKey, sha256hex, presentedNexusKey, checkNexusKey, handleCliPlan, handleNexusComputers, cleanName, MAX_KEYS } from "../../worker/nexus-key.js";
 import { deleteAccountData, firestore, handleAccountExport } from "../../worker/account-delete.js";
 import { handleUsage } from "../../worker/usage.js";
 import { ROUTES, matchRoute, authorize, authenticate, requireUser } from "../../worker/auth.js";
@@ -45,8 +45,9 @@ function world({ user = { localId: "u1", email: "test@darknode.ai", emailVerifie
   const o = (x) => ({ ...w.opts, now: w.now, ...x });
   w.in = (c) => [...w.docs.keys()].filter((p) => p.startsWith(c + "/"));
   w.code = async (p = USER) => { const r = await handleCliCode(post({}), ENV, json, p, o()); return { status: r.status, ...(await r.json()) }; };
-  w.login = async (code, x) => { const r = await handleCliLogin(post({ code }), ENV, json, "1.2.3.4", o(x)); return { status: r.status, ...(await r.json()) }; };
-  w.signIn = async () => (await w.login((await w.code()).code)).key;
+  w.login = async (code, x, computer) => { const r = await handleCliLogin(post({ code, computer }), ENV, json, "1.2.3.4", o(x)); return { status: r.status, ...(await r.json()) }; };
+  w.signIn = async (computer) => (await w.login((await w.code()).code, {}, computer)).key;
+  w.computers = async (body, p = USER) => { const r = await handleNexusComputers(new Request("https://w/api/account/nexus-computers", body === undefined ? {} : { method: "POST", body: JSON.stringify(body) }), ENV, json, p, o()); return { status: r.status, ...(await r.json()) }; };
   w.check = (key) => checkNexusKey(ENV, key, "1.2.3.4", o());
   w.plan = async (key) => { const a = await w.check(key); return a.error ? a.status : (await handleCliPlan(json, a.principal)).json(); };
   return w;
@@ -164,7 +165,7 @@ group("nexus-key/routes", () => {
         seen.add(r.id);
       }
     } finally { globalThis.fetch = realFetch; }
-    for (const id of ["chat", "smart", "fetch", "intel", "vault", "graph", "monitor", "keys", "digest", "summary", "ownership", "ingest", "findings", "account-delete", "account-export", "account-cli-code", "admin-users", "admin-deletions", "admin-winback"]) assert.ok(seen.has(id), id);
+    for (const id of ["chat", "smart", "fetch", "intel", "vault", "graph", "monitor", "keys", "digest", "summary", "ownership", "ingest", "findings", "account-delete", "account-export", "account-cli-code", "account-nexus-computers", "admin-users", "admin-deletions", "admin-winback"]) assert.ok(seen.has(id), id);
   });
   test("behind the router, the handlers' own checks refuse it too", async () => {
     const p = { kind: "nexus", uid: "u1", email: "test@darknode.ai", claims: { admin: true } };
@@ -264,6 +265,88 @@ group("nexus-key/lifetime", () => {
   });
 });
 
+group("nexus-key/computers", () => {
+  test("a name is one clean line of at most 40 characters", () => {
+    for (const [v, want] of [["  Work laptop ", "Work laptop"], ["a\u0000b\u001b[31mc\u007f\u0085d", "ab[31mcd"], ["a\n\tb", "a b"], ["a\u202eb\u200bc\u2028d", "abc d"], ["x".repeat(60), "x".repeat(40)], ["\u{1f4bb}".repeat(50), "\u{1f4bb}".repeat(40)], ["a\ud800b", "ab"], ["\u0000 ", ""], ["Zo\u00eb's \u6771", "Zo\u00eb's \u6771"]]) assert.equal(cleanName(v), want);
+    for (const v of [undefined, null, 5, {}, ["a"]]) assert.equal(cleanName(v), "");
+  });
+  test("the name is kept with the key only, and a blank one is not stored", async () => {
+    const w = world(); await w.signIn("Work\u0007 laptop"); await w.signIn("  ");
+    assert.deepEqual([...w.docs.values()].map((f) => f.computer), [{ stringValue: "Work laptop" }, undefined]);
+    assert.equal([...w.docs].filter(([, f]) => JSON.stringify(f).includes("laptop")).length, 1);
+  });
+  test("the plan check does not return it, and using the key keeps it", async () => {
+    const w = world(), key = await w.signIn("Work laptop"); w.now += DAY;
+    assert.deepEqual(Object.keys(await w.plan(key)).sort(), ["email", "name", "plan"]);
+    assert.equal((await w.computers()).computers[0].name, "Work laptop");
+  });
+  test("the list has names and dates, newest use first, and never the key or its hash", async () => {
+    const w = world(), a = await w.signIn("Old"); w.now += DAY; const b = await w.signIn("");
+    const r = await w.computers(), at = (n) => new Date(NOW + n * DAY).toISOString(), text = JSON.stringify(r);
+    assert.deepEqual(r.computers.map(({ id, ...c }) => c), [{ name: "", created: at(1), lastUsed: at(1) }, { name: "Old", created: at(0), lastUsed: at(0) }]);
+    for (const c of r.computers) { assert.ok(/^[0-9a-f]{16}$/.test(c.id)); for (const k of [a, b]) assert.ok(!(await sha256hex(k)).includes(c.id)); }
+    for (const k of [a, b]) assert.ok(!text.includes(k) && !text.includes(await sha256hex(k)));
+    w.now += 95 * DAY; assert.deepEqual((await w.computers()).computers, []);
+  });
+  test("signing one out stops that key only", async () => {
+    const w = world(), a = await w.signIn("A"), b = await w.signIn("B");
+    const id = (await w.computers()).computers.find((c) => c.name === "A").id;
+    assert.deepEqual(await w.computers({ id }), { status: 200, removed: 1 });
+    assert.equal(await w.plan(a), 401); assert.equal((await w.plan(b)).plan, "free");
+    assert.ok(!JSON.stringify([...w.docs]).includes('"A"'));
+    assert.deepEqual(await w.computers({ id }), { status: 200, removed: 0 });
+  });
+  test("signing all out leaves other accounts alone, and nobody can sign out someone else's", async () => {
+    const w = world(); await w.signIn("A"); await w.signIn("B");
+    const id = (await w.computers()).computers[0].id, other = { kind: "user", uid: "u2", claims: {} };
+    assert.deepEqual((await w.computers(undefined, other)).computers, []);
+    assert.equal((await w.computers({ id }, other)).removed, 0); assert.equal((await w.computers({ all: true }, other)).removed, 0);
+    w.docs.set("cliKeys/other", { uid: { stringValue: "u2" } });
+    assert.equal((await w.computers({ all: true })).removed, 2);
+    assert.deepEqual(w.in("cliKeys"), ["cliKeys/other"]);
+  });
+  test("needs a browser sign-in and a clear request, and is limited per day", async () => {
+    const w = world(); await w.signIn("A");
+    for (const p of [null, { kind: "anonymous" }, { kind: "nexus", uid: "u1" }, { kind: "key", uid: "u1" }]) assert.equal((await w.computers({ all: true }, p)).status, 401);
+    for (const b of [null, {}, { all: "true" }, { all: 1 }, { id: "x" }, { id: 5 }, { id: "../users/u1" }, [], { all: true, pad: "x".repeat(300) }]) assert.equal((await w.computers(b)).status, 400, JSON.stringify(b));
+    assert.equal(w.in("cliKeys").length, 1);
+    const full = world({ full: true });
+    assert.equal((await full.computers()).status, 429); assert.equal((await full.computers({ all: true })).status, 429);
+  });
+  test("the real router serves the list and the sign-out to a signed-in browser", async () => {
+    const w = world(), key = await w.signIn("Work laptop"), realFetch = globalThis.fetch, realNow = Date.now;
+    const clock = realNow() + 2 * 365 * DAY; // past the signing-key cache that other test files share (see spend.test.mjs)
+    const k = await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
+    const b64 = (v) => Buffer.from(v).toString("base64url"), s = Math.floor(clock / 1000), kid = "nexus-computers-test";
+    const head = b64(JSON.stringify({ alg: "RS256", kid })) + "." + b64(JSON.stringify({ iss: "https://securetoken.google.com/p", aud: "p", sub: "u1", iat: s - 5, auth_time: s - 5, exp: s + 600 }));
+    const token = head + "." + b64(new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", k.privateKey, Buffer.from(head))));
+    const pem = "-----BEGIN PRIVATE KEY-----" + Buffer.from(await crypto.subtle.exportKey("pkcs8", k.privateKey)).toString("base64") + "-----END PRIVATE KEY-----";
+    const env = { ...ENV, FIREBASE_SA: JSON.stringify({ client_email: "x", private_key: pem }) };
+    for (const d of w.docs.values()) if (d.lastUsed) d.lastUsed = d.created = { timestampValue: new Date(clock).toISOString() };
+    globalThis.fetch = async (u, o) => (String(u).includes("/jwk/") ? json({ keys: [{ ...await crypto.subtle.exportKey("jwk", k.publicKey), kid }] }) : String(u).includes("oauth2.") ? json({ access_token: "tok", expires_in: 1 }) : String(u).startsWith("https://firestore.") ? w.opts.fetch(u, { ...o, headers: { Authorization: "Bearer tok" } }) : json({}, 404));
+    const go = async (body) => { const r = await worker.fetch(new Request("https://w/api/account/nexus-computers", { method: body ? "POST" : "GET", headers: { Authorization: "Bearer " + token }, body: body && JSON.stringify(body) }), env, { waitUntil() {} }); return [r.status, await r.json()]; };
+    Date.now = () => clock;
+    try {
+      const [st, r] = await go();
+      assert.equal(st, 200, JSON.stringify(r)); assert.equal(r.computers[0].name, "Work laptop");
+      assert.deepEqual(await go({ id: r.computers[0].id }), [200, { removed: 1 }]);
+    } finally { globalThis.fetch = realFetch; Date.now = realNow; }
+    assert.equal(await w.plan(key), 401);
+  });
+  test("a failure says so without the hash or the name", async () => {
+    const w = world(); await w.signIn("Work laptop");
+    const o = { ...w.opts, fetch: async () => { throw new Error("no " + w.in("cliKeys")[0]); } };
+    const [r, log] = await quiet(() => handleNexusComputers(new Request("https://w/"), ENV, json, USER, o));
+    assert.equal(r.status, 502); assert.ok(!/[0-9a-f]{64}|laptop/.test(log + await r.text()), log);
+  });
+  test("signing in with a name writes nothing to the log", async () => {
+    const w = world(), c = await w.code(), { log, warn, info } = console, out = [];
+    console.log = console.warn = console.info = (m) => out.push(String(m));
+    let r, err; try { [r, err] = await quiet(() => w.login(c.code, { fetch: async (u, x) => (/cliKeys\/[0-9a-f]+\?/.test(u) ? json({}, 500) : w.opts.fetch(u, x)) }, "Work laptop")); } finally { Object.assign(console, { log, warn, info }); }
+    assert.equal(r.status, 502); assert.ok(!/laptop/.test(out.join() + err) && err.includes("store key 500"), err);
+  });
+});
+
 group("nexus-key/account data", () => {
   test("deleting the account removes its keys and leaves other accounts' alone", async () => {
     const w = world(); await w.signIn(); await w.signIn();
@@ -271,11 +354,11 @@ group("nexus-key/account data", () => {
     assert.deepEqual(await deleteAccountData(ENV, firestore(ENV, "tok", w.opts.fetch), "tok", "u1", "test@darknode.ai", w.opts.fetch), { ok: true });
     assert.deepEqual(w.in("cliKeys"), ["cliKeys/other"]);
   });
-  test("the export lists the keys by date, without the key or its hash", async () => {
-    const w = world(), key = await w.signIn(), t = new Date(NOW).toISOString();
+  test("the export lists the keys by date and computer name, without the key or its hash", async () => {
+    const w = world(), key = await w.signIn("Work laptop"), t = new Date(NOW).toISOString();
     const r = await handleAccountExport(new Request("https://w/"), ENV, json, USER, w.opts), text = await r.text();
     assert.equal(r.status, 200, text);
-    assert.deepEqual(JSON.parse(text).records.cliKeys, [{ uid: "u1", created: t, lastUsed: t }]);
+    assert.deepEqual(JSON.parse(text).records.cliKeys, [{ uid: "u1", created: t, lastUsed: t, computer: "Work laptop" }]);
     assert.ok(!text.includes(key) && !text.includes(await sha256hex(key)));
   });
 });

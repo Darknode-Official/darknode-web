@@ -1,11 +1,13 @@
 // Copyright (c) 2026 Darknode-Official. All rights reserved. See LICENSE.
 // The binding Terms of Service, in one place: the sign-in gate (auth.js) shows it for
-// acceptance and the public /terms page shows it to visitors. Bump TOS_VERSION in auth.js
-// whenever this text changes, so every account is asked to accept the new version.
+// acceptance and the public /terms page shows it to visitors. Always update the
+// "Last updated" date when this text changes. Raise TOS_VERSION in auth.js, which asks every
+// account to accept again, when we collect something new that isn't optional, share data with
+// someone new, or change people's rights or duties.
 import { CLAUDE_ON } from "./core/builtin-claude.js?v=1";
 export const TOS_HTML = `
 <h3>Darknode Terms of Service</h3>
-<p><strong>Last updated:</strong> December 28, 2026</p>
+<p><strong>Last updated:</strong> December 30, 2026</p>
 <p>By using Darknode ("the Platform"), including darknode.ai, the Darknode command center, the Darknode Deck and its Personal and Organization spaces, the code, cloud, dependency and web-exposure analysis engines, the Darknode CLI, the Nexus agent, the API and MCP server, and all associated tools, you (and, where you act for an organization, that organization) agree to these terms. If you do not agree, do not use the Platform.</p>
 
 <h4>1. Defensive Use Only</h4>
@@ -92,7 +94,7 @@ export const TOS_HTML = `
   <li><strong>Domain verification (optional):</strong> when a tool asks you to prove you own a domain, we store the domain, how it was proven (DNS record or file) and when. The token you publish is computed from your account and the domain, so it is not stored. To apply the daily page limit of our edge proxy, we count the pages each account reads from each site per day; the count is kept under a one-way identifier and is not used for anything else. To check, our edge proxy looks up the TXT record through Cloudflare's DNS-over-HTTPS service and reads the file from your site; it keeps nothing from either beyond that result. Remove a domain in the Deck under Settings, Data, Verified domains.</li>
   <li><strong>Scan log:</strong> when you are signed in, every page, path or request our edge proxy sends to a site for you, other than reading a home page, security.txt, robots.txt or a public data source, is recorded in your scan log: the day, the site, the last path asked for (without its query string), what kind of check it was, whether it was allowed, and how many times. We keep it for 30 days so the scans Darknode runs can be accounted for. See it in the Deck under Settings, Data, Scan log; it is included in your data export and deleted with your account.</li>
   <li><strong>Product usage:</strong> when you are signed in to the Nexus terminal agent or the Darknode desktop app, it tells us about every 6 hours that your account uses it, with the app version and operating system; the desktop app also reports how many virtual machines its VM manager holds and when one last started (never their names, disks or contents). We use this to know which products and versions to support. Turn it off with <code>/shareusage off</code> in Nexus or Settings &gt; Share app usage in the desktop app.</li>
-  <li><strong>Nexus sign-in (optional):</strong> when you connect Nexus with a code from Settings, we store a one-way hash of the key that Nexus keeps on that computer, your account id, and the dates the key was created and last used. The key can only read your plan, name and email and send the product usage above. It stops working after 90 days without use, and its record is deleted with your account.</li>
+  <li><strong>Nexus sign-in (optional):</strong> when you connect Nexus with a code from Settings, we store a one-way hash of the key that Nexus keeps on that computer, your account id, the dates the key was created and last used, and the computer name you gave it, if any. Nexus asks for that name, suggests the computer's name and sends nothing until you confirm; you can change it or leave it blank. Only you can see it, in Settings and in your data export. We don't log it or send it to an AI model. The key can only read your plan, name and email and send the product usage above. It stops working after 90 days without use. You can sign out any computer in Settings, which deletes its record and name. All of them are deleted with your account.</li>
   <li><strong>No selling or sharing:</strong> we do not sell, rent, or share your personal data with third parties for marketing purposes.</li>
   <li><strong>Cookies:</strong> we use only essential cookies and localStorage for session management and user preferences. We do not use tracking cookies or third-party analytics.</li>
   <li><strong>International transfers:</strong> data is processed and stored in Google Cloud data centers. By using the Platform, you consent to transfer of data to servers that may be outside your country of residence.</li>

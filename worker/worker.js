@@ -42,7 +42,7 @@ import { runWinBack, handleAdminWinBack, handleWinBackStop, STOP_PATH as WINBACK
 import { handleAccountDelete, handleAccountExport, handleAdminDeletions } from "./account-delete.js";
 import { handleVerifyEmail, handleResetPassword } from "./auth-email.js";
 import { handleCliCode, handleCliLogin } from "./cli-login.js";
-import { presentedNexusKey, checkNexusKey, handleCliPlan, ONLY_NEXUS } from "./nexus-key.js";
+import { presentedNexusKey, checkNexusKey, handleCliPlan, handleNexusComputers, ONLY_NEXUS } from "./nexus-key.js";
 import { handleUsage } from "./usage.js";
 import { handleOwnership, ownedBy } from "./ownership.js";
 import { decideFetch, decideRedirect, redirectMethod, isProbePath, PAGE_BUDGET } from "./fetch-guard.js";
@@ -997,6 +997,7 @@ async function route(request, env, rid, ctx) {
       case "account-reset-password": return handleResetPassword(request, env, json, ip, ctx);
       case "account-cli-code": return handleCliCode(request, env, json, principal);
       case "account-cli-login": return handleCliLogin(request, env, json, ip);
+      case "account-nexus-computers": return handleNexusComputers(request, env, json, principal);
       case "account-cli-plan": return handleCliPlan(json, principal);
       case "account-export": return handleAccountExport(request, env, json, principal);
       case "admin-deletions": return handleAdminDeletions(request, env, json);

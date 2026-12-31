@@ -1,7 +1,8 @@
 // Signs Nexus in with a one-time code from the Deck (Settings > Nexus CLI).
 //
 //   POST /api/account/cli-code   (signed in)      -> { code, expiresIn }
-//   POST /api/account/cli-login  {code} (anyone)  -> { key, email, name }
+//   POST /api/account/cli-login  {code, computer?} (anyone) -> { key, email, name }
+//     computer: the name the person chose for that computer, or nothing
 //
 // The key belongs to that one computer and is good for the plan check and the usage ping
 // only (nexus-key.js). It is not a Firebase sign-in, and this Worker can't create one.
@@ -13,7 +14,7 @@ import { googleToken } from "./digest.js";
 import { firestore } from "./account-delete.js";
 import { takeDaily } from "./quota.js";
 import { readCapped } from "./body-cap.js";
-import { account, issueKey, sha256hex } from "./nexus-key.js";
+import { account, cleanName, issueKey, sha256hex } from "./nexus-key.js";
 
 export const CODE_TTL_S = 300, CODES_PER_DAY = 20, TRIES_PER_IP = 50;
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 32 characters, none that look alike
@@ -66,6 +67,6 @@ export async function handleCliLogin(request, env, json, ip, opts = {}) {
     if (!uid || !(Number(fields.exp && fields.exp.integerValue) > now)) return json({ error: BAD_CODE }, 404);
     const a = await account(env, token, uid, f);
     if (!a || a.disabled) return json({ error: BAD_CODE }, 404);
-    return json({ key: await issueKey(env, token, uid, f, now), email: a.email || "", name: a.displayName || "" });
+    return json({ key: await issueKey(env, token, uid, f, now, cleanName(body.computer)), email: a.email || "", name: a.displayName || "" });
   } catch (e) { return failed("login", e, json); }
 }
