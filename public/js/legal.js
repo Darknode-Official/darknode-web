@@ -1,11 +1,13 @@
 // Copyright (c) 2026 Darknode-Official. All rights reserved. See LICENSE.
 // The binding Terms of Service, in one place: the sign-in gate (auth.js) shows it for
-// acceptance and the public /terms page shows it to visitors. Bump TOS_VERSION in auth.js
-// whenever this text changes, so every account is asked to accept the new version.
+// acceptance and the public /terms page shows it to visitors. Always update the
+// "Last updated" date when this text changes. Raise TOS_VERSION in auth.js, which asks every
+// account to accept again, when we collect something new that isn't optional, share data with
+// someone new, or change people's rights or duties.
 import { CLAUDE_ON } from "./core/builtin-claude.js?v=1";
 export const TOS_HTML = `
 <h3>Darknode Terms of Service</h3>
-<p><strong>Last updated:</strong> December 28, 2026</p>
+<p><strong>Last updated:</strong> December 30, 2026</p>
 <p>By using Darknode ("the Platform"), including darknode.ai, the Darknode command center, the Darknode Deck and its Personal and Organization spaces, the code, cloud, dependency and web-exposure analysis engines, the Darknode CLI, the Nexus agent, the API and MCP server, and all associated tools, you (and, where you act for an organization, that organization) agree to these terms. If you do not agree, do not use the Platform.</p>
 
 <h4>1. Defensive Use Only</h4>
