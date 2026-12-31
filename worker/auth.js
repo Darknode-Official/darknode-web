@@ -48,6 +48,7 @@ export const ROUTES = [
   // one-time codes that sign Nexus in (cli-login.js), and the plan check it then makes (nexus-key.js)
   { id: "account-cli-code", path: "/api/account/cli-code", methods: ["POST"], auth: "user" },
   { id: "account-cli-login", path: "/api/account/cli-login", methods: ["POST"], auth: "none" },
+  { id: "account-nexus-computers", path: "/api/account/nexus-computers", methods: ["GET", "POST"], auth: "user" },
   { id: "account-cli-plan", path: "/api/account/cli-plan", methods: ["GET"], auth: "nexus", nexus: true },
   { id: "account-export", path: "/api/account/export", methods: ["GET"], auth: "user" },
   { id: "admin-deletions", path: "/api/admin/deletions", methods: ["GET", "POST"], auth: "user", role: "admin" },

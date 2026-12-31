@@ -4,8 +4,9 @@
 // (GET /api/account/cli-plan) and "this account uses Nexus" (POST /api/v1/usage). The router
 // refuses it on every other route, whatever that route's own rules say (auth.js, worker.js).
 //
-// Only its SHA-256 is stored: cliKeys/{hash} = { uid, created, lastUsed }. No client can read
-// or write that collection (firestore.rules has no rule for it). The key is never logged. It
+// Only its SHA-256 is stored: cliKeys/{hash} = { uid, created, lastUsed, computer? }. No client
+// can read or write that collection (firestore.rules has no rule for it). The key is never logged,
+// and neither is `computer`, the optional name the person gave that computer. The key
 // stops working after 90 days without use, and with the account: the account, its suspension
 // and its plan are read again on every call, and a failed read refuses.
 import { googleToken } from "./digest.js";
@@ -13,6 +14,7 @@ import { firestore } from "./account-delete.js";
 import { takeDaily } from "./quota.js";
 import { parseBanned } from "./gate.js";
 import { planRank } from "./plan.js";
+import { readCapped } from "./body-cap.js";
 
 export const IDLE_MS = 90 * 864e5, MAX_KEYS = 10, CALLS_PER_IP = 1000;
 const TOUCH_MS = 3600e3; // lastUsed is written at most once an hour
@@ -48,13 +50,13 @@ const save = (env, token, f, id, query, fields) => f("https://firestore.googleap
 
 // A new key for the account. Expired ones are removed, and an eleventh replaces the one
 // that has gone unused the longest.
-export async function issueKey(env, token, uid, f, now) {
+export async function issueKey(env, token, uid, f, now, computer = "") {
   const fs = firestore(env, token, f);
   const old = (await fs.where("cliKeys", "uid", uid)).sort((a, b) => lastUsed(b.fields) - lastUsed(a.fields));
   const keep = old.filter((d) => live(d.fields, now)).slice(0, MAX_KEYS - 1);
   for (const d of old) if (!keep.includes(d)) await fs.del(d.path);
   const key = newKey();
-  const r = await save(env, token, f, await sha256hex(key), "currentDocument.exists=false", { uid: { stringValue: uid }, created: ts(now), lastUsed: ts(now) });
+  const r = await save(env, token, f, await sha256hex(key), "currentDocument.exists=false", { uid: { stringValue: uid }, created: ts(now), lastUsed: ts(now), ...(computer ? { computer: { stringValue: computer } } : {}) });
   if (!r.ok) throw new Error("store key " + r.status);
   return key;
 }
@@ -87,6 +89,38 @@ export async function checkNexusKey(env, key, ip, opts = {}) {
   } catch (e) {
     console.error("nexus-key: " + String((e && e.message) || e).replace(/[0-9a-f]{64}/g, "(id)").slice(0, 160));
     return { status: 503, error: "Darknode could not check your sign-in. Try again in a moment." };
+  }
+}
+
+// The computers connected to this account, and signing them out (the Deck: Settings, Nexus CLI).
+//   GET  /api/account/nexus-computers               -> { computers: [{ id, name, created, lastUsed }] }
+//   POST /api/account/nexus-computers {id}|{all:true} -> { removed }
+// `id` only picks a row: it is derived one way from the record's name, which is never sent.
+const rowId = async (path) => (await sha256hex("nexus-computer:" + path)).slice(0, 16);
+const NAME_MAX = 40, LISTS_PER_DAY = 300, SIGN_OUTS_PER_DAY = 100;
+// Control, invisible and text-direction characters go; at most 40 characters stay.
+export const cleanName = (v) => typeof v === "string" ? Array.from(v.replace(/\s+/g, " ").replace(/[\p{C}\p{Zl}\p{Zp}]/gu, "").trim()).slice(0, NAME_MAX).join("").trim() : "";
+
+export async function handleNexusComputers(request, env, json, principal, opts = {}) {
+  const f = opts.fetch || fetch, now = opts.now || Date.now(), out = request.method === "POST";
+  if (!principal || principal.kind !== "user") return json({ error: "Sign in required" }, 401);
+  let body = null; if (out) try { body = JSON.parse((await readCapped(request, 256)) || "null"); } catch (_) {}
+  const all = !!body && body.all === true, id = body && typeof body.id === "string" ? body.id : "";
+  if (out && !all && !/^[0-9a-f]{16}$/.test(id)) return json({ error: "Choose a computer to sign out." }, 400);
+  if (!(await (opts.take || takeDaily)(env, (out ? "nexusout:u:" : "nexuslist:u:") + principal.uid, out ? SIGN_OUTS_PER_DAY : LISTS_PER_DAY)).ok) return json({ error: "Too many requests today. Try again tomorrow." }, 429);
+  try {
+    const fs = firestore(env, await (opts.token || googleToken)(env), f), rows = await fs.where("cliKeys", "uid", principal.uid);
+    if (out) {
+      let removed = 0;
+      for (const d of rows) if (all || (await rowId(d.path)) === id) { await fs.del(d.path); removed++; }
+      return json({ removed });
+    }
+    const date = (v) => (v && v.timestampValue) || "";
+    return json({ computers: await Promise.all(rows.filter((d) => live(d.fields, now)).sort((a, b) => lastUsed(b.fields) - lastUsed(a.fields)).map(async (d) => (
+      { id: await rowId(d.path), name: cleanName(fs.val(d.fields.computer)), created: date(d.fields.created), lastUsed: date(d.fields.lastUsed) }))) });
+  } catch (e) {
+    console.error("nexus-computers: " + String((e && e.message) || e).replace(/[0-9a-f]{64}/g, "(id)").slice(0, 160));
+    return json({ error: "Something went wrong on our side. Try again in a moment." }, 502);
   }
 }
 
