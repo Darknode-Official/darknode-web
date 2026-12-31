@@ -30,6 +30,21 @@ group("worker: server-held Claude", () => {
     assert.deepEqual(b.messages, [{ role: "user", content: "a\n\nb" }, { role: "assistant", content: "c" }]);
     assert.equal(b.stream, true); assert.equal(b.max_tokens, 4096);
   });
+  test("Fable gets more room and less thinking, and the spending hold covers it", () => {
+    const u = [{ role: "user", content: "a" }], f = toClaudeBody("claude-fable-5-2", u);
+    assert.equal(f.max_tokens, 8192); assert.deepEqual(f.output_config, { effort: "medium" });
+    assert.ok(!("output_config" in toClaudeBody("claude-opus-5-6", u)));
+    assert.ok(/claudeMax\(model, input, plain\.max_tokens\)/.test(readFileSync(new URL("../../worker/worker.js", import.meta.url), "utf8")));
+  });
+  test("running out of room is said out loud, with or without some text", async () => {
+    const ev = (o) => "data: " + JSON.stringify(o) + "\n\n", stop = ev({ type: "message_delta", delta: { stop_reason: "max_tokens" } });
+    const read = async (sse) => (await claudeStream(new Response(sse)).text()).split("\n").filter((l) => l.startsWith("data: {")).map((l) => JSON.parse(l.slice(6)).choices[0].delta.content);
+    const blank = await read(ev({ type: "content_block_delta", delta: { type: "thinking_delta", thinking: "hm" } }) + stop);
+    assert.equal(blank.length, 1); assert.ok(/length limit before it could write/.test(blank[0]), blank[0]);
+    const cut = await read(ev({ type: "content_block_delta", delta: { type: "text_delta", text: "Step 1" } }) + stop);
+    assert.equal(cut[0], "Step 1"); assert.ok(/Cut off at the length limit/.test(cut[1]), cut[1]);
+    assert.deepEqual(await read(ev({ type: "content_block_delta", delta: { type: "text_delta", text: "ok" } }) + ev({ type: "message_delta", delta: { stop_reason: "end_turn" } })), ["ok"]);
+  });
   test("withPromptCache: caches the system prefix and the end of the conversation", () => {
     const b = withPromptCache({ model: "m", system: "S", messages: [{ role: "user", content: "a" }, { role: "assistant", content: "b" }, { role: "user", content: "c" }] });
     // system becomes a cached text block
@@ -80,8 +95,8 @@ group("worker: server-held Claude", () => {
     assert.ok(out.includes('"content":"ok"') && out.endsWith("data: [DONE]\n\n"), out);
   });
   test("no key: 503; unknown model: 400; signed out: 401; none reach Anthropic", async () => {
-    const env = { ANTHROPIC_KEY: "test-key", FIREBASE_PROJECT_ID: "p1" };
-    const a = await chat(msg("claude-opus-5-6"), { FIREBASE_PROJECT_ID: "p1" });
+    const env = { ANTHROPIC_KEY: "test-key", FIREBASE_PROJECT_ID: "p1", CLAUDE_DAILY_USD: "3" };
+    const a = await chat(msg("claude-opus-5-6"), { FIREBASE_PROJECT_ID: "p1", CLAUDE_DAILY_USD: "3" });
     assert.equal(a.status, 503);
     const b = await chat(msg("claude-2"), env);
     assert.equal(b.status, 400);
@@ -91,7 +106,9 @@ group("worker: server-held Claude", () => {
     assert.equal(d.status, 401);
     const old = await chat(msg("claude-opus-5-5"), env);
     assert.equal(old.status, 401, "a replaced 5.5 id is mapped to 5.6, not refused as unknown");
-    for (const r of [a, b, c, d, old]) assert.equal(r.upstreamCalls, 0);
+    const fable = await chat(msg("claude-fable-5-1"), env);
+    assert.equal(fable.status, 401, "a saved Fable 5.1 choice goes to 5.2");
+    for (const r of [a, b, c, d, old, fable]) assert.equal(r.upstreamCalls, 0);
     assert.ok(![a, b, c, d].some((r) => JSON.stringify(r.body).includes("test-key")));
   });
   test("the allow-list holds only current Claude ids", () => {

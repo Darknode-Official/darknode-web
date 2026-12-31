@@ -85,6 +85,15 @@ for (const f of ["status", "codeVerified", "tier", "plan", "admin"])
 await t("bob cannot create a user doc with status", assertFails(B.doc("users/bob").set({ email: "bob@test.darknode.ai", status: "allowed" })));
 await t("the owner may set status", assertSucceeds(ADM.doc("users/alice").set({ status: "allowed" }, { merge: true })));
 
+// cliKeys/{hash}: the keys that keep Nexus signed in. Only the Worker (service account) touches them.
+await env.withSecurityRulesDisabled((c) => c.firestore().doc("cliKeys/h1").set({ uid: "alice" }));
+await t("alice cannot read a Nexus key record of her own", assertFails(A.doc("cliKeys/h1").get()));
+await t("nor list them", assertFails(A.collection("cliKeys").where("uid", "==", "alice").get()));
+await t("nor plant one", assertFails(A.doc("cliKeys/h2").set({ uid: "alice" })));
+await t("nor change one", assertFails(A.doc("cliKeys/h1").update({ lastUsed: ts() })));
+await t("nor delete one", assertFails(A.doc("cliKeys/h1").delete()));
+await t("the owner's browser cannot read them either", assertFails(ADM.doc("cliKeys/h1").get()));
+
 // usage/{uid}: product heartbeats written only by the Worker (service account); owner reads.
 await env.withSecurityRulesDisabled((c) => c.firestore().doc("usage/alice").set({ email: "a@test.darknode.ai", nexus: { version: "2.56.0" } }));
 await t("the owner reads usage", assertSucceeds(ADM.collection("usage").get()));

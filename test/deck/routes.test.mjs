@@ -5,7 +5,8 @@ import { test, group, assert } from "../harness.mjs";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { isAppPath, SCENES, SCENE_PATH } from "../../public/js/deck/routes.js";
+import { isAppPath, signedInPath, SCENES, SCENE_PATH } from "../../public/js/deck/routes.js";
+import { PAGES } from "../../public/js/site-meta.js";
 import { parseNavDef, parseBlurbs, parseConsoleNavIds } from "../../scripts/lib/deck-registry.mjs";
 
 const JS = join(dirname(fileURLToPath(import.meta.url)), "../../public/js");
@@ -35,6 +36,16 @@ group("deck routes: isAppPath", () => {
   test("a shareable domain check is an app path, one segment only", () => {
     for (const p of ["/check/example.com", "/check/example.com/", "/check/xn--bcher-kva.example"]) assert.ok(isAppPath(p, secs), p);
     for (const p of ["/check", "/check/", "/check/a/b"]) assert.notOk(isAppPath(p, secs), p);
+  });
+  test("every public page opens something for a signed-in visitor", () => {
+    const legal = new Set(["/terms", "/privacy", "/acceptable-use"]); // rendered the same signed in or out
+    for (const p of Object.keys(PAGES)) {
+      if (legal.has(p)) continue;
+      const to = signedInPath(p) || p;
+      assert.ok(isAppPath(to.split("#")[0], secs), p + " -> " + to);
+    }
+    assert.equal(signedInPath("/faq/"), "/docs#doc-faq");
+    for (const p of ["/", "/dns", "/constructor", ""]) assert.equal(signedInPath(p), null);
   });
   test("hyphenated paths map to camelCase section ids", () => {
     assert.ok(isAppPath("/a-b", new Set(["aB"])));

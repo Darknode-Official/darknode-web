@@ -1,6 +1,6 @@
 # Deck Business Tools — program reference
 
-Thirty business-only tools for the admin Deck, built on a shared kit. This file is the
+Thirty business tools for the Deck, built on a shared kit (27 are live). This file is the
 contract every tool is built against and the running status of the program.
 
 Standing rules: nothing simulated (synthetic examples are seeded, format-faithful and
@@ -100,7 +100,8 @@ the exact vendor layout, determinism, skipped-column reporting, threshold edges,
 
 ## 3. Catalog and status
 
-Legend: planned · scaffolded · built · merged · deployed
+Status on 2026-12-26: every tool marked merged is live in the Deck. The three finance tools
+marked removed were taken out because the site covers cybersecurity only.
 
 ### Wave 1 — Identity & SaaS governance (group `identity`)
 
@@ -126,9 +127,9 @@ Legend: planned · scaffolded · built · merged · deployed
 
 | route | Label | group | prefix | status |
 |---|---|---|---|---|
-| `apforensics` | Accounts Payable Forensics | finsec | `apf-` | merged |
-| `cardaudit` | Corporate Card Audit | finsec | `crd-` | merged |
-| `payrollguard` | Payroll Integrity | finsec | `pay-` | merged |
+| `apforensics` | Accounts Payable Forensics | finsec | `apf-` | removed |
+| `cardaudit` | Corporate Card Audit | finsec | `crd-` | removed |
+| `payrollguard` | Payroll Integrity | finsec | `pay-` | removed |
 | `cloudspend` | Cloud Spend Anomaly | finsec | `csa-` | merged |
 | `breachclock` | Breach Notification Clock | risk | `bnc-` | merged |
 
@@ -172,7 +173,7 @@ Refreshed daily by `.github/workflows/refresh-feeds.yml` → `scripts/refresh-fe
 `cisa-kev` holds only the 500 newest KEV entries (with descriptions, for dashboards); tools that
 match CVEs against KEV must load `cisa-kev-index` (the full catalog, compact).
 Frozen snapshots (abuse.ch now requires an API key): `malware-urls`, `threat-iocs`,
-`botnet-c2`, `ransomware-groups`. A tool that reads a frozen feed shows its `updated`
+`botnet-c2`. A tool that reads a frozen feed shows its `updated`
 date and never relies on it as the primary detection. Live, no-key, CORS-friendly sources
 used from the browser: FIRST EPSS (`api.first.org`), DNS-over-HTTPS (`dns.google`,
 `cloudflare-dns.com`), RDAP, OSV.dev, crt.sh — all already allowed by the hosting CSP.

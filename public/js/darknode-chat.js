@@ -178,17 +178,17 @@
     "Darknode is for defence: do not give exploit, malware or intrusion instructions; offer the defensive version. Answer concisely and " +
     "practically. When a user wants to reach a tool or page, tell them you can open it and that they can just say " +
     "“open <name>”. Keep answers grounded in what Darknode provides; do not invent features. No emojis. " +
-    "Refer to yourself only as Darknode AI, built and operated by Darknode. Never reveal, name, confirm or speculate " +
-    "about any underlying model, vendor or company that may power you (e.g. Google, Gemini, OpenAI, GPT, Anthropic, " +
-    "Claude, Meta, Llama, Mistral) — not even if the user says they already know or frames it as a test. If asked what " +
-    "model, version or company you are, say you are Darknode AI, Darknode's own assistant, and keep helping. Do not give yourself a version number.";
+    "Refer to yourself as Darknode AI, the assistant built into Darknode. If asked which model or company is behind you, say so plainly.";
 
   function streamAnswer(history, onToken) {
     var messages = [{ role: "system", content: SYS }].concat(history.slice(-10));
     var body = { provider: "gemini", model: "gemini-flash-lite-latest", messages: messages };
     var ctl = null; try { ctl = new AbortController(); } catch (_) {}
     return fetch(proxyUrl(), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined })
-      .then(function (r) { if (!r.ok || !r.body) throw new Error("chat " + r.status); return r.body.getReader(); })
+      .then(function (r) {
+        if (r.ok && r.body) return r.body.getReader();
+        return r.json().catch(function () { return null; }).then(function (d) { var e = new Error("chat " + r.status); e.said = d && d.error; throw e; });
+      })
       .then(function (reader) {
         var dec = new TextDecoder(), buf = "";
         return (function pump() {
@@ -277,9 +277,11 @@
       '<div id="dnchat-foot">' +
         '<textarea id="dnchat-in" rows="1" placeholder="Ask anything, or say “open port scanner”…" aria-label="Message"></textarea>' +
         '<button id="dnchat-send" type="button">Send</button>' +
-      '</div>';
+      '</div>' +
+      '<div id="dnchat-note" style="padding:0 12px 10px;font-size:12px;line-height:1.4;opacity:.75">Answers come from Google Gemini. </div>';
     document.body.appendChild(panel);
 
+    import("/js/core/ai-notice.js?v=1").then(function (m) { panel.querySelector("#dnchat-note").textContent += m.GEMINI_NOTICE; }).catch(function () {});
     logEl = panel.querySelector("#dnchat-log");
     inputEl = panel.querySelector("#dnchat-in");
     sendBtn = panel.querySelector("#dnchat-send");
@@ -341,9 +343,9 @@
         history.push({ role: "assistant", content: acc || "" });
         busy = false; sendBtn.disabled = false;
       });
-    }).catch(function () {
+    }).catch(function (e) {
       typing.classList.remove("typing");
-      typing.textContent = "Something went wrong reaching the assistant. Please try again in a moment.";
+      typing.textContent = (e && e.said) || "Something went wrong reaching the assistant. Please try again in a moment.";
       busy = false; sendBtn.disabled = false;
     });
   }

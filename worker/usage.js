@@ -74,6 +74,7 @@ export async function handleUsage(request, env, json, principal, opts = {}) {
   let b; try { b = JSON.parse(raw); } catch (_) { return json({ error: "Invalid JSON body" }, 400); }
   const ping = validatePing(b);
   if (ping.error) return json({ error: ping.error }, 400);
+  if (principal.kind === "nexus" && ping.product !== "nexus") return json({ error: "A Nexus sign-in can only report Nexus." }, 403);
   const doFetch = opts.fetch || fetch;
   let token;
   try { token = await (opts.token || googleToken)(env); }

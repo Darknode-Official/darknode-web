@@ -1,95 +1,94 @@
-DARKNODE — VERSION LOG
+DARKNODE - VERSION LOG
 ======================
-Last updated: 2026-10-07
+Last updated: 2026-12-30
 
-Plain text. One section per product. Dates are ISO (YYYY-MM-DD) and are taken
-from each repository's own version history (package manifest changes and release
-tags), not hand-written — so this log reflects what was actually shipped. Where a
-range of internal iterations was not tagged separately, that is stated rather
-than invented.
+Plain text. One section per product. Dates are ISO (YYYY-MM-DD) and come from each
+repository's own history: release dates for the desktop app from version 2.51.0, and
+version changes for everything else.
 
 
 -------------------------------------------------------------------------------
-DARKNODE WEB CONSOLE  (darknode.ai)
+DARKNODE WEB  (darknode.ai)
 -------------------------------------------------------------------------------
-Current: 3.1.0
+Current: v2026.12.30d
 
-3.1.0    2026-09-23   Current web console release line. Full tool arsenal,
-                      threat intel, recon suite, Sentinel Eye, flagship
-                      platforms, Nexus AI integration.
-2.29.x   2026-08      Nexus multi-engine agent integration into the console.
-2.28.x   2026-08      Desktop assistant tie-in; CLI recon/exploit toolkit.
-2.2x     2026-08      First public web console: downloads, practice targets,
-                      vulnerable-VM runner, threat intel, private-cloud
-                      generator.
+The website and the Deck are released continuously, so releases are named by date.
+What changed is in the Docs, under Changelog.
 
-Note: web console versions before 3.0 tracked the shared platform versioning
-and are recorded at milestone granularity in the in-app Docs > Changelog. The
-repository has shipped continuously since 2026-08-03.
+2026-12-30            See the computers signed in to Nexus and sign them out.
+                      Nexus signs in with a one-time code from the Deck.
+                      Installer buttons in the Deck start the download again.
+                      Results from tools reach Google Gemini only when you agreed.
+2026-12-29            The Security Graph summary goes to Google Gemini only when you add it.
+2026-12-28            Removed the optional local shell server script.
+2026-12-24            Verification and password reset emails come from darknode.ai.
+2026-12-22            Claude Opus 5.6 and Sonnet 5.6 in the assistant.
+2026-12-20            Company setup, look-alike domains, supplier check, readiness
+                      view and monthly summary email.
+2026-12-19            The code scanner flags known-malicious packages.
+2026-12-06            Proof of domain ownership and a scan log for tools that send
+                      many requests.
+2026-11-27            Self-service account deletion and data export.
+2026-11-25            Deadlines.
+2026-11-02            Quick Checks on every plan; daily AI message limits.
+3.1.0    2026-09-23   Last numbered version.
 
 
 -------------------------------------------------------------------------------
 DARKNODE DESKTOP APP
 -------------------------------------------------------------------------------
-Current: 2.51.0
+Current: 2.56.3
 
-2.51.0   2026-10-07   Keychain-backed secret vault with redaction and a
-                      secret-scanner; attested-authorization gate before
-                      privileged actions. Linux/Windows/macOS installers.
-2.50.0   2026-09-26
-2.49.0   2026-09-26
-2.48.0   2026-09-26
-2.47.0   2026-09-26
-2.46.0   2026-09-26
-2.45.0   2026-09-26
-2.44.0   2026-09-26
-2.43.0   2026-09-26
-2.42.0   2026-09-26
-2.41.0   2026-09-26
+2.56.3   2026-12-30   Current release. Fixes signing in with Google.
+2.56.2   2026-12-30   Privacy fix: asks before tool results,
+                      including file contents, or the Security Graph summary go
+                      to Google Gemini. Earlier versions sent them without asking.
+2.56.1   2026-12-28   Removes the local shell server script.
+2.56.0   2026-12-06
+2.55.5   2026-11-25
+2.55.4   2026-11-07   Shares optional usage counts when signed in; can be
+                      turned off.
+2.55.3   2026-11-03
+2.55.2   2026-11-02   One universal installer for Intel and Apple Silicon Macs.
+2.55.1   2026-11-02   The app says when a newer version is available.
+2.55.0   2026-11-02   The app now runs the Darknode Deck, the same workspace as
+                      the website, with native tools beside it.
+2.54.1   2026-10-25
+2.54.0   2026-10-20
+2.53.0   2026-10-15
+2.52.0   2026-10-14
+2.51.0   2026-10-08   Keychain-backed secret vault with redaction and a secret
+                      scanner; proof of authorization before privileged actions.
+2.41.0 - 2.50.0       Internal iterations, all on 2026-09-26.
 2.40.0   2026-08-21
 2.39.0   2026-08-21   First recorded desktop app version.
 
-Note: the desktop app streams across local (Ollama) and hosted (Claude,
-OpenAI-compatible) engines; privileged work crosses a typed IPC boundary. First
-commit 2026-08-21.
-
 
 -------------------------------------------------------------------------------
-NEXUS — AGENT ENGINE / CLI  (bins: nexus, darknode)
+DARKNODE CLI AND NEXUS  (commands: darknode, nexus)
 -------------------------------------------------------------------------------
-Current: 2.45.0
+Current: 2.46.3
 
-2.45.0   2026-09-04   Current release.
-2.44.0   2026-09-01   (release tag: v2.44.0)
+Installed from source with git, so git pull brings changes made after the version
+below as well.
+
+2.46.3   2026-10-21
+2.46.2   2026-10-19
+2.46.1   2026-10-17
+2.46.0   2026-10-10
+2.45.0   2026-09-04
+2.44.0   2026-09-01
 2.43.0   2026-08-22
 2.42.0   2026-08-22
-2.30.0 - 2.41.0       Internal iterations; not tagged as separate releases.
-2.29.0   2026-08-09   Multi-engine agent: model tiering, local RAG indexing,
-                      race/ensemble/bench, worktree-isolated agents, governance
-                      (guard/secrets/scan/redact/offline), git checkpoints,
-                      MCP + hooks.
-2.28.0   2026-08-09
-2.27.0   2026-08-09
-2.26.0   2026-08-08
-2.25.0   2026-08-08
-2.24.0   2026-08-08
-2.23.0   2026-08-08
-2.22.0   2026-08-08
-2.21.0   2026-08-08
-2.20.0   2026-08-08
-2.19.0   2026-08-08
-2.18.0   2026-08-08
-2.17.0   2026-08-08   First recorded Nexus CLI version.
-
-Note: Nexus is a dependency-free Node CLI. The `nexus` and `darknode` commands
-ship from the same package. First commit 2026-08-08.
+2.30.0 - 2.41.0       Internal iterations; not released separately.
+2.29.0   2026-08-09   Several AI engines behind one agent, local code search,
+                      git checkpoints, secret redaction, MCP and hooks.
+2.17.0 - 2.28.0       2026-08-08 to 2026-08-09.
+2.17.0   2026-08-08   First recorded version.
 
 
 -------------------------------------------------------------------------------
 NOTES
 -------------------------------------------------------------------------------
-- This page is served as plain text with no styling by design.
-- Each product versions independently; version numbers are not shared across
-  products.
-- The Nexus CLI bridge embedded in the web console (local execution server) is
-  not versioned separately from the web console.
+- This page is plain text by design.
+- Each product has its own version numbers.

@@ -39,7 +39,7 @@ group("worker: chat upstream errors", () => {
   test("a retired model (404) steps down to the stable fallback models", async () => {
     const r = await chat({ GEMINI_KEY: "k1" }, async (url) => url.includes("gemini-flash-latest") ? new Response(SECRET, { status: 404 }) : sse());
     assert.equal(r.status, 200);
-    assert.ok(r.seen.some((u) => u.includes("/gemini-3.5-flash:")), r.seen.join("\n"));
+    assert.ok(r.seen.some((u) => u.includes("/gemini-3.6-flash:")), r.seen.join("\n"));
   });
   test("no server key configured: 503 with a neutral message (no provider or secret names)", async () => {
     const r = await chat({}, async () => sse());

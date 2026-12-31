@@ -158,7 +158,7 @@ function fetchVirusTotalURL(url, key) {
 }
 
 // ThreatFox and URLhaus are NOT queried live: they read saved snapshot files
-// under /data/feeds/ (written by tools/threat-feed-sync.py). The snapshot
+// under /data/feeds/ (written by scripts/threat-feed-sync.py). The snapshot
 // format is { updated, source, count, data: [...] } with camelCase fields
 // (iocValue, confidenceLevel, dateAdded, status ...). Entries are normalised
 // to the field names the render code uses, and the snapshot date is kept so

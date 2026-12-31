@@ -21,14 +21,14 @@ async function chat(body, env = {}) {
 }
 
 group("worker: paid AI models", () => {
-  test("Fable 5.1, Opus 5.6 and Darknode Max need Pro; the everyday models stay free", () => {
-    assert.equal(CLAUDE_PLAN.get("claude-fable-5-1"), "pro");
+  test("Fable 5.2, Opus 5.6 and Gemini 3.8 Flash need Pro; the everyday models stay free", () => {
+    assert.equal(CLAUDE_PLAN.get("claude-fable-5-2"), "pro");
     assert.equal(CLAUDE_PLAN.get("claude-opus-5-6"), "pro");
     assert.equal(CLAUDE_PLAN.get("claude-sonnet-5-6"), "free");
     assert.equal(CLAUDE_PLAN.get("claude-opus-5-5"), undefined);
     for (const [from, to] of CLAUDE_RENAMED) assert.ok(CLAUDE_PLAN.has(to) && !CLAUDE_PLAN.has(from), from);
     assert.equal(GEMINI_MODELS.get("gemini-3.8-flash"), "pro");
-    assert.equal(GEMINI_MODELS.get("gemini-3.5-flash"), "free");
+    assert.equal(GEMINI_MODELS.get("gemini-3.6-flash"), "free");
     assert.equal(GEMINI_MODELS.get("gemini-3.1-pro-preview"), undefined);
   });
 
@@ -70,7 +70,7 @@ group("worker: paid AI models", () => {
 
   test("webai lists the paid models with plan: pro and filters them by tier", () => {
     const src = readFileSync(new URL("../../public/js/webai.js", import.meta.url), "utf8");
-    for (const id of ["claude-fable-5-1", "claude-opus-5-6", "gemini-3.8-flash"]) assert.ok(new RegExp('id: "' + id + '"[^\\n]*plan: "pro"').test(src), id);
+    for (const id of ["claude-fable-5-2", "claude-opus-5-6", "gemini-3.8-flash"]) assert.ok(new RegExp('id: "' + id + '"[^\\n]*plan: "pro"').test(src), id);
     assert.ok(/MODELS\.filter\(\(m\) => !m\.plan/.test(src));
   });
 });

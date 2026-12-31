@@ -14,7 +14,7 @@
 // refused, so a client can't pick an arbitrary, pricier model), and the plan each needs.
 export const GEMINI_MODELS = new Map([
   ["gemini-flash-latest", "free"],
-  ["gemini-3.5-flash", "free"],
+  ["gemini-3.6-flash", "free"],
   ["gemini-flash-lite-latest", "free"],
   ["gemini-3.1-flash-lite", "free"],
   ["gemini-3.8-flash", "pro"],
@@ -22,7 +22,7 @@ export const GEMINI_MODELS = new Map([
 
 // Claude on the owner's Anthropic key: the plan each model needs.
 export const CLAUDE_PLAN = new Map([
-  ["claude-fable-5-1", "pro"],
+  ["claude-fable-5-2", "pro"],
   ["claude-opus-5-6", "pro"],
   ["claude-sonnet-5-6", "free"],
   ["claude-haiku-5-5", "free"],
@@ -30,9 +30,14 @@ export const CLAUDE_PLAN = new Map([
 
 // Replaced models: a saved choice or an open tab that still sends the old id gets its successor.
 export const CLAUDE_RENAMED = new Map([
+  ["claude-fable-5-1", "claude-fable-5-2"],
   ["claude-opus-5-5", "claude-opus-5-6"],
   ["claude-sonnet-5-5", "claude-sonnet-5-6"],
 ]);
+
+// Google answers gemini-3.5-flash with gemini-3.6-flash (its deprecations page, and the
+// modelVersion in its replies), so call and name the model that really runs.
+export const GEMINI_RENAMED = new Map([["gemini-3.5-flash", "gemini-3.6-flash"]]);
 
 const RANK = { free: 0, pro: 1, team: 2, business: 3, enterprise: 4 };
 export const planRank = (t) => RANK[String(t || "").toLowerCase()] ?? 0;

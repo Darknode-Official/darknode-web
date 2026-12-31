@@ -42,3 +42,12 @@ jobs:
           git add public/data/feeds
           git commit --no-verify -m "chore(feeds): refresh live threat feeds"
           git push
+
+      # Tell the outside monitor how it went; it raises the alarm when this never arrives.
+      - name: Report to the monitor
+        if: always()
+        env:
+          HEARTBEAT_URL: ${{ secrets.HEARTBEAT_URL }}
+          FAILED: ${{ job.status != 'success' && '/fail' || '' }}
+        run: |
+          if [ -n "$HEARTBEAT_URL" ]; then curl -fsS -m 10 --retry 3 -o /dev/null "${HEARTBEAT_URL%/}/feeds$FAILED"; fi

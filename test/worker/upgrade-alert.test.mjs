@@ -60,7 +60,7 @@ group("upgrade-alert/runUpgradeAlert end to end", () => {
   };
   const ok = (body) => ({ ok: true, status: 200, json: async () => body });
   const req = (id, f = {}) => ({ document: { name: "projects/p/databases/(default)/documents/upgradeRequests/" + id, fields: { uid: { stringValue: "u1" }, email: { stringValue: "forged@example.com" }, tier: { stringValue: "pro" }, note: { stringValue: "hello" }, status: { stringValue: "pending" }, ts: { timestampValue: "2026-12-22T14:00:00Z" }, ...f } } });
-  const run = async (rows, { mailStatus = 200 } = {}) => {
+  const run = async (rows, { mailStatus = 200, keyStatus = 200 } = {}) => {
     const seen = { commits: [], mail: null, listed: 0 };
     const real = globalThis.fetch;
     globalThis.fetch = async (url, o = {}) => {
@@ -74,6 +74,7 @@ group("upgrade-alert/runUpgradeAlert end to end", () => {
       ] }); }
       if (u.endsWith("documents:commit")) { seen.commits.push(JSON.parse(o.body).writes); return ok({}); }
       if (u === "https://api.resend.com/emails") { seen.mail = JSON.parse(o.body); return { ok: mailStatus < 400, status: mailStatus, json: async () => ({}) }; }
+      if (u === "https://api.resend.com/domains") return { ok: keyStatus < 400, status: keyStatus, json: async () => ({ name: "validation_error", message: "API key is invalid" }) };
       throw new Error("unexpected fetch " + u);
     };
     try { seen.result = await runUpgradeAlert({ UPGRADE_CRON: "on", FIREBASE_SA: await sa(), RESEND_KEY: "k", FIREBASE_PROJECT_ID: "p" }, NOW); }
@@ -95,6 +96,9 @@ group("upgrade-alert/runUpgradeAlert end to end", () => {
     const s = await run([req("r1", { notifiedAt: { integerValue: String(NOW - 5 * 3600000) } })]);
     assert.deepEqual(s.result, { sent: 0 });
     assert.ok(!s.mail && !s.listed && !s.commits.length);
+  });
+  test("nothing new but Resend refuses the key: the run fails", async () => {
+    assert.ok(/refused the key/.test((await run([], { keyStatus: 400 })).error.message));
   });
   test("a refused send is reported and the request is unmarked for the next run", async () => {
     const s = await run([req("r1")], { mailStatus: 500 });

@@ -17,29 +17,32 @@ asking to deploy. Skip a step only when it truly doesn't apply, and say which we
 
 ## 1. Register it (the app must actually reach it)
 
-- **Console route:** `public/js/auth.js`, the `sec === "x"` dispatch (lazy `import("/js/...js?v=...")`).
-- **Console catalog:** `public/js/tools-manifest.js` (TOOL_CATS) and `public/js/console-nav.js` (NAV groups; RETIRED set for removals). Mobile: `public/js/mobile-nav.js`.
-- **Deck sidebar:** `public/js/deck-ui.js` NAV_DEF entry, plus **plan tier**: PLAN_GROUP / PLAN_ITEM (anything not listed is Free).
-- **Deck native space tool:** `public/js/deck/spaces.js` (TOOLS + the space's `tabs`); console tools surfaced in a space go in a gallery list (e.g. WEB_TOOLS).
+The Deck is the only interface users see. It opens most tools as routes of the older
+console shell inside a frame, so a new tool still needs a route.
+
+- **Route:** `public/js/auth.js`, the `sec === "x"` dispatch (lazy `import("/js/...js?v=...")`).
+- **Tool Library catalog:** `public/js/console-nav.js` (NAV groups; RETIRED set for removals), which feeds the Deck's Tool Library and search. Quick utilities live in `public/js/tools/*`; rebuild `tools-manifest.js` with `tools/tools-manifest-build.mjs`, never by hand.
+- **Deck sidebar:** `public/js/deck-ui.js` NAV_DEF entry, plus **plan tier**: PLAN_GROUP / PLAN_ITEM in `public/js/core/entitlements.js` (anything not listed is Free). `scripts/new-deck-tool.mjs` scaffolds and registers a tool.
+- **Deck native space tool:** `public/js/deck/spaces.js` (TOOLS + the space's `tabs`); other tools surfaced in a space go in a gallery list (e.g. WEB_TOOLS).
 - **Hover help (test-enforced):** `public/js/ui/explain.js` needs `tool.<id>` or `scene.<id>`, or a HELP entry in `section-help-a.js` / `section-help-b.js`.
-- **Section intro:** `public/js/section-help.js` if the tool has a console page.
+- **Section intro:** `public/js/section-help.js` if the tool has its own route.
 - **Findings:** if it produces findings, wire `core/sink.js` attachSinkButton so they reach the Security Graph.
-- **Hosting routes (test-enforced):** run `node scripts/sync-hosting-routes.mjs` after adding or removing a console page, Deck tool or scene, so firebase.json serves the app at its path; anything not listed answers a real 404.
+- **Hosting routes (test-enforced):** run `node scripts/sync-hosting-routes.mjs` after adding or removing a route, Deck tool or scene, so firebase.json serves the app at its path; anything not listed answers a real 404.
 - **Removal:** take it out of every place above, plus pins and saved state that might point at it (fall back cleanly, as with the retired Finance view).
 
 ## 2. Docs and in-product copy
 
-- `public/js/docs.js`: Getting Started (if it changes what a product does), FAQ, Changelog (current line), Nexus CMD_GROUPS (Nexus commands), Security tab (if safety-relevant). Bump `UPDATED`.
+- `public/js/docs.js`: Getting Started (if it changes what a product does), FAQ, Changelog (the current month), STANDOUT (the highlighted Nexus commands), Security tab (if safety-relevant). Bump `UPDATED`.
 - `public/js/landing.js`: feature/bento cards, FAQ answers, pricing plan feature lists, footer links.
 - `public/index.html`: JSON-LD (`featureList`, descriptions), meta description if the headline offer changed.
 - A new public (signed-out) page: add it to `public/js/site-meta.js` PAGES (its own title, description and canonical; the build writes `dist/pages/<slug>.html`), `public/sitemap.xml` and `public/llms.txt`, then run `node scripts/sync-hosting-routes.mjs`.
 - `public/sitemap.xml` for any new public page; `public/robots.txt` only if crawl rules change.
 - `public/js/darknode-chat.js` system prompt (the in-house assistant's description of the platform and its counts).
-- `public/humans.txt` for large releases.
+- `public/humans.txt` for large releases, and `public/version.txt` (served at /version) when the app or CLI version changes.
 
 ## 3. Legal: TOS, Privacy, Acceptable Use
 
-The binding TOS is in `public/js/auth.js` (the `tosBox` block). `public/js/docs.js` Terms / Privacy / AUP tabs mirror it; keep them in sync.
+The binding TOS is `TOS_HTML` in `public/js/legal.js`, shown at sign-up and on /terms. `TOS_VERSION` and the "What changed" list are in `public/js/auth.js`. The Terms, Privacy and Acceptable Use tabs in `public/js/docs.js` summarise it (Privacy and Acceptable Use are also the public /privacy and /acceptable-use pages); keep them in sync.
 
 Update when the change touches any of:
 - **What data is collected, stored, or sent somewhere** (new proxy route, new third-party API, new Firestore field, new localStorage of user content) → TOS "Data & Privacy" + docs Privacy.
@@ -56,8 +59,8 @@ Update when the change touches any of:
 Every claim must be true of what ships. Check against the code, not memory:
 - Counts (tools, utilities, commands, engines): grep and fix every surface together:
   `grep -rnE "[0-9]{2,4}\+? (security )?(tools|utilities|commands|engines)" public --include=*.js --include=*.html | grep -v vendor`
-  How to count (as of 2026-10-29: 140 tools, 780 quick utilities, stated as "140+ tools plus 780 quick utilities"):
-  tools = console NAV secs without the `tool-` prefix, minus pages (docs, downloads, dlguide, setup, education, toolbox, beta, api, coder, learn, refs, cheats, snippets, targets), plus Deck NAV_DEF `"tool"` ids not in the console NAV. Quick utilities = console NAV secs with the `tool-` prefix. Nexus modules = files in darknode-cli `lib/nexus/*.js` (88 as of 2026-10-29), the Nexus the site actually installs.
+  Prefer no number at all. How to count when one is needed (measured 2026-12-26):
+  tools (124) = `console-nav.js` NAV secs without the `tool-` prefix and not in RETIRED, minus pages (docs, downloads, dlguide, setup, education, toolbox, beta, api, coder, learn, refs, cheats, snippets, targets), plus Deck NAV_DEF `"tool"` ids not in that NAV. Quick utilities (764) = entries in `tools-manifest.js`. Nexus commands (143) = `count` in `public/data/nexus-commands.json`.
 - "Never leaves your machine / never proxied / not stored" claims vs the real data path (`worker/worker.js`, net.js dnFetch, Firestore writes).
 - "Coming soon", "priority support", customer or usage claims: only if real.
 - No simulated features presented as real; no prefilled inputs; no emojis; no native dialogs; placeholders short with a helper line; example emails `test@darknode.ai`, no real company or person names.
@@ -65,9 +68,9 @@ Every claim must be true of what ships. Check against the code, not memory:
 
 ## 5. Plans
 
-- Gating lives in `deck-ui.js` PLAN_GROUP / PLAN_ITEM; tiers in `public/js/core/entitlements.js`.
+- Gating and tiers live in `public/js/core/entitlements.js` (PLAN_GROUP / PLAN_ITEM). The Worker enforces plans again in `worker/plan.js` (AI models, sync, monitors, API keys) and `worker/quota.js` (daily AI messages); keep them matching.
 - Tools above a plan are **hidden**, never badged or upsold. Two owner-approved exceptions. The first (2026-12-20): the home's "Your setup" checklist (`deck/setup-card.js`) lists the steps for services the user said they use even when the tool is above their plan, last, under "Included in a paid plan", with the plan named and a "See plans" link. The second (2026-12-20): the home's "Look-alike domains" panel (`deck/lookalike-preview.js`) shows every plan the count of registered look-alikes; below the Domains plan it names that plan instead of listing them. The tools themselves stay hidden.
-- Keep three descriptions matching the gating: landing pricing cards, landing FAQ "How do paid plans work?", docs FAQ "Which tools do I get on my plan?".
+- Keep these descriptions matching the gating: landing pricing cards, landing FAQ "What is free, and how do paid plans work?", docs FAQ "Which tools do I get on my plan?", the Deck's Plans page (`renderPlans`) and the `plan.*` hover help in `explain.js`.
 - Firestore rules must keep `tier` unwritable by users (`firebase/firestore.rules`).
 
 ## 6. Install, download and release surfaces
@@ -76,7 +79,7 @@ Install commands appear in several places and must agree:
 - `public/js/getapp.js` (`PUBLISHED` flags: desktopApp, cliBinaries, npm), `public/js/coder.js` (release URLs), `public/js/docs.js` Getting Started, `public/js/landing.js`, `public/js/api.js` (self-hosted API setup).
 - npm is suspended: commands use `git clone` and carry the `NPM_SUSPENDED` marker. To revert: flip `PUBLISHED.npm` and grep `NPM_SUSPENDED`.
 - Download links must match the actual GitHub release asset names (build workflows in the darknode-cli / darknode-app repos).
-- Nexus / CLI commands: source of truth is darknode-cli `lib/cli/reference.js`; regenerate `command-ref.json` with `node scripts/export-command-ref.js`, then update the web docs.js CMD_GROUPS and the CLI `docs/NEXUS-COMMANDS.md`.
+- Nexus / CLI commands: the source of truth is in the darknode-cli repository (`lib/cli/reference.js`). There, `node scripts/export-command-ref.js` regenerates `docs/NEXUS-COMMANDS.md`; here, `node scripts/sync-nexus-commands.mjs --cli <path>` copies the list to `public/data/nexus-commands.json`, which the docs page shows.
 - Find every surface: `grep -rn "git clone https://github.com/Darknode-Official\|NPM_SUSPENDED\|releases/download" public --include=*.js --include=*.html`
 
 ## 7. Verify

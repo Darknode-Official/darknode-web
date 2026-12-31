@@ -35,7 +35,7 @@ import "/js/scroll-top.js?v=20260926a";
 import "/js/shortcuts.js";
 import "/js/mobile-nav.js";
 import { consoleHTML, directoryHTML, wireConsole, labelOf as navLabel, groupOf as navGroup, recentSecs as navRecent, favSecs as navFavs, RETIRED, NAV as CONSOLE_NAV } from "/js/console-nav.js?v=20261029d";
-import { isAppPath } from "/js/deck/routes.js?v=1";
+import { isAppPath, signedInPath } from "/js/deck/routes.js?v=1";
 // Only the tool count is needed here; the manifest carries ids/names/categories without the
 // tool code (js/tools/*), which loads when the Toolbox opens.
 import { TOOL_META as _MINI_TOOLS } from "/js/tools-manifest.js?v=20261006a";
@@ -316,12 +316,6 @@ async function loadLearnHub() { if (!_learnHub) { _learnHub = await import("/js/
 import { sendVerification, sendReset } from "/js/auth-email.js?v=1";
 import { emailConfigured, sendCode, sendLoginAlert, genCode, hashCode, deviceInfo } from "/js/notify.js?v=20261017d";
 import { initSaved } from "/js/saved.js";
-import(/* preload */ "/js/shell-bridge.js").then(m => {
-  window.shellIsConnected = m.shellIsConnected;
-  window.shellConnect = m.shellConnect;
-  window.shellStatus = m.shellStatus;
-  window.shellExec = m.shellExec;
-});
 
 if (window.__boot) window.__boot.set(40);
 
@@ -1322,7 +1316,6 @@ function renderHome(main, user, isOwner, show) {
         <div class="awh-list">
           <button class="awh-item" data-sec="settings" data-more="darknode"><b>REST API</b><span>One key for every tool and the agent over HTTP.</span></button>
           <button class="awh-item" data-sec="settings" data-more="mcp"><b>MCP server</b><span>Expose tools to Claude, Cursor and other clients.</span></button>
-          <button class="awh-item" data-sec="settings" data-more="nexus"><b>Nexus CLI</b><span>Pair your terminal coding agent.</span></button>
           <button class="awh-item" data-sec="settings" data-more="apikeys"><b>AI provider keys</b><span>Bring your own Claude, GPT or Gemini key.</span></button>
         </div>
       </section>
@@ -1381,48 +1374,17 @@ function renderSettingsPage(main, user, isOwner, initialTab) {
   const created = user.metadata?.creationTime ? new Date(user.metadata.creationTime).toLocaleDateString() : "—";
   const row = (k, v) => `<div class="set-row"><span class="muted">${k}</span><span>${v}</span></div>`;
   // Test Mode / guest: a local-only session with no real account behind it. It has
-  // no Darknode API key, no MCP credential and no Nexus CLI pairing (those bind to
-  // a real signed-in uid), so we hide those panels rather than show a key that
+  // no Darknode API key and no MCP credential (those bind to a real signed-in uid), so we hide those panels rather than show a key that
   // authenticates nothing. Detected by the test provider or the fixed test email.
   const isGuest = !!(user && (((user.providerData || []).some((p) => p && p.providerId === "test")) || user.email === "test@darknode.ai"));
-  let SET_TABS = [["account", "Account"], ["appearance", "Appearance"], ["security", "Security"], ["apikeys", "API Keys"], ["darknode", "Darknode API"], ["mcp", "MCP Server"], ["nexus", "Nexus CLI"], ["data", "Data &amp; privacy"], ["about", "About"]];
-  if (isGuest) SET_TABS = SET_TABS.filter(([k]) => !["darknode", "mcp", "nexus"].includes(k));
+  let SET_TABS = [["account", "Account"], ["appearance", "Appearance"], ["security", "Security"], ["apikeys", "API Keys"], ["darknode", "Darknode API"], ["mcp", "MCP Server"], ["data", "Data &amp; privacy"], ["about", "About"]];
+  if (isGuest) SET_TABS = SET_TABS.filter(([k]) => !["darknode", "mcp"].includes(k));
   const startTab = SET_TABS.some(([k]) => k === initialTab) ? initialTab : "account";
   // Local Darknode API key — client-side generated token so tools, the CLI and
   // an MCP client can authenticate to this workspace. Stored only in this browser.
   // Per-account key (see user-keys.js): stored under the signed-in uid so two
   // users on one browser never share a key. No shared constant fallback — if
   // storage is unavailable we mint a fresh in-memory key, never a fixed one.
-  // --- Nexus CLI pairing: a one-time, short-lived code that the exchange endpoint
-  // swaps for the user's revocable Darknode API key. The Firebase refresh token is
-  // never shown or handed out. Crockford-ish alphabet (no I/O/0/1) for clean typing.
-  const PAIR_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const _genPairCode = () => { const b = new Uint8Array(16); (crypto || window.crypto).getRandomValues(b); let s = ""; for (const x of b) s += PAIR_ALPHABET[x & 31]; return s; };
-  const _groupPairCode = (s) => s.replace(/(.{4})(?=.)/g, "$1-");
-  const _getOrMintUserApiKey = async (uid) => {
-    const ref = doc(db, "users", uid); let apiKey = "";
-    try { const snap = await getDoc(ref); if (snap.exists()) apiKey = (snap.data() || {}).apiKey || ""; } catch (_) {}
-    if (!apiKey) {
-      const hex = Array.from((crypto || window.crypto).getRandomValues(new Uint8Array(16))).map((b) => b.toString(16).padStart(2, "0")).join("");
-      apiKey = "sk-darknode-" + hex;
-      try { await setDoc(ref, { apiKey }, { merge: true }); } catch (_) {}
-    }
-    return apiKey;
-  };
-  const _makePairingCode = async () => {
-    if (!user || !user.uid) throw new Error("not signed in");
-    const apiKey = await _getOrMintUserApiKey(user.uid);
-    const code = _genPairCode();
-    await setDoc(doc(db, "pairings", code), {
-      uid: user.uid,
-      email: user.email || "",
-      name: user.displayName || user.email || "",
-      apiKey,
-      createdAt: serverTimestamp(),
-      expiresAt: Date.now() + 5 * 60 * 1000,
-    });
-    return code;
-  };
   const curLogo = (() => { try { return localStorage.getItem("sw_logo") || "nested-accent"; } catch (_) { return "nested-accent"; } })();
   const panels = {
     account: `<h2 class="set-panel-h">Account</h2>
@@ -1431,7 +1393,7 @@ function renderSettingsPage(main, user, isOwner, initialTab) {
       ${row("Signed in via", esc(providers))}
       ${row("Member since", esc(created))}
       ${row("User ID", '<span class="mono">' + esc(user.uid) + "</span>")}
-      ${isGuest ? '<p class="muted" style="font-size:.78rem;margin-top:14px">This is a local <b>Test Mode</b> session &mdash; nothing is saved to an account. There is no Darknode API key, MCP credential or Nexus CLI pairing in Test Mode (those bind to a real sign-in). Create an account to unlock them.</p>' : ""}`,
+      ${isGuest ? '<p class="muted" style="font-size:.78rem;margin-top:14px">This is a local <b>Test Mode</b> session &mdash; nothing is saved to an account. There is no Darknode API key or MCP credential in Test Mode (those bind to a real sign-in). Create an account to unlock them.</p>' : ""}`,
     appearance: `<h2 class="set-panel-h">Appearance</h2>
       <div class="set-row"><span class="muted">Accent color</span>
         <span class="swatches" id="sw-acc">${ACCENTS.map((c) => `<button class="swatch" style="background:${c}" data-c="${c}" title="${c}"></button>`).join("")}</span></div>
@@ -1499,16 +1461,7 @@ function renderSettingsPage(main, user, isOwner, initialTab) {
       <h3 class="set-sub-h">Claude Code</h3>
       <pre class="set-code"><button class="set-code-copy" data-code="dn-mcp">copy</button><code id="dn-mcp">git clone https://github.com/Darknode-Official/darknode-cli ~/darknode-cli
 claude mcp add darknode -- node ~/darknode-cli/darknode.js mcp</code></pre>
-      <p class="muted" style="font-size:.75rem;margin:2px 0 0">Setup for other AI clients, and keys for sending findings back to the Deck: Deck &gt; API &amp; Ingest &gt; Connect an AI. Sign in once with <span class="mono">node darknode.js nexus</span>, then <span class="mono">/login</span> with the code from the Nexus CLI tab.</p>`,
-    nexus: `<h2 class="set-panel-h">Nexus CLI</h2>
-      <p class="muted">Sign in to the Nexus terminal agent. Generate a one-time code below, then in Nexus run <span class="mono">/login</span> and paste it.</p>
-      <div class="set-row"><span class="muted">Login code</span>
-        <span class="nexus-code-row">
-          <input id="nexus-code" class="mono" type="text" readonly value="" placeholder="Click Generate code" autocomplete="off" spellcheck="false">
-          <button class="btn" id="nexus-gen" type="button">Generate code</button>
-          <button class="btn ghost" id="nexus-copy" type="button">Copy</button>
-        </span></div>
-      <p class="muted" id="nexus-code-note" style="font-size:.75rem">The code is <b>one-time use</b> and expires in 5 minutes. It links the CLI to your account with a revocable API key &mdash; it is <b>not</b> your password and cannot change your account.</p>`,
+      <p class="muted" style="font-size:.75rem;margin:2px 0 0">Setup for other AI clients, and keys for sending findings back to the Deck: Deck &gt; API &amp; Ingest &gt; Connect an AI. Sign in once with <span class="mono">node darknode.js nexus</span>, then <span class="mono">/login</span> with a code from Deck &gt; Settings &gt; Nexus CLI.</p>`,
     data: `<h2 class="set-panel-h">Data &amp; privacy</h2>
       <p class="muted" style="font-size:.84rem;margin-bottom:16px">Everything Darknode keeps for you lives in <b>this browser</b> &mdash; your settings, your saved API keys and your workspace preferences. Nothing here leaves your device unless you add a cloud key yourself. You control all of it from here.</p>
       <div style="display:flex;flex-direction:column;gap:2px;max-width:660px">
@@ -1675,22 +1628,6 @@ claude mcp add darknode -- node ~/darknode-cli/darknode.js mcp</code></pre>
     const tour = main.querySelector("#set-tour"); if (tour) tour.onclick = () => startTour(tourSteps(isOwner));
     const pwBtn = main.querySelector("#set-pw");
     if (pwBtn) pwBtn.onclick = async () => { pwBtn.disabled = true; try { await sendReset(user.email, RESET_ACS); showToast("Password reset link sent to " + user.email, "success"); } catch (e) { showToast(errText(e), "error"); } finally { pwBtn.disabled = false; } };
-    const codeInput = main.querySelector("#nexus-code");
-    if (codeInput) {
-      const note = main.querySelector("#nexus-code-note");
-      const gen = main.querySelector("#nexus-gen");
-      if (gen) gen.onclick = async () => {
-        const o = gen.textContent; gen.disabled = true; gen.textContent = "Generating…";
-        try {
-          const code = await _makePairingCode();
-          codeInput.value = _groupPairCode(code);
-          if (note) note.innerHTML = "This code is <b>one-time use</b> and expires in <b>5 minutes</b>. Paste it into Nexus with <span class=\"mono\">/login</span>. It carries only a revocable API key &mdash; not your password.";
-        } catch (e) {
-          if (note) note.textContent = "Could not generate a code: " + ((e && e.message) || "please try again.");
-        } finally { gen.disabled = false; gen.textContent = o; }
-      };
-      const cp = main.querySelector("#nexus-copy"); if (cp) cp.onclick = async () => { if (!codeInput.value) { showToast("Generate a code first", "info"); return; } let okc = true; try { await navigator.clipboard.writeText(codeInput.value); } catch (_) { codeInput.select(); try { okc = document.execCommand("copy"); } catch (__) { okc = false; } } if (!okc) { showToast("Copy failed", "error"); return; } if (cp.dataset.o === undefined) cp.dataset.o = cp.textContent; cp.textContent = "Copied"; clearTimeout(cp._swapT); cp._swapT = setTimeout(() => { cp.textContent = cp.dataset.o; delete cp.dataset.o; }, 1200); };
-    }
   }
   main.querySelector(".set-nav").onclick = (e) => { const b = e.target.closest(".set-tab"); if (b) showSetTab(b.dataset.stab); };
   wireSetPanel();
@@ -1752,6 +1689,9 @@ function renderDeckHome(user) {
   // A deep link (/<sec>) opens that tool inside the Deck; the admin page only for the owner.
   // (same mapping as the console's pathToSec: hyphenated paths are camelCase secs,
   // except tool-<id> mini-tools, which stay as-is)
+  // The public pages (/faq, /pricing, ...) are not tools: open the page that covers the same thing.
+  const twin = signedInPath(location.pathname);
+  if (twin) history.replaceState(history.state, "", twin);
   const raw = location.pathname.replace(/^\/(console(\/|$))?/, "").replace(/\/$/, "");
   let startSec = !raw ? null : raw.startsWith("tool-") ? raw : raw.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
   if (startSec === "home" || (startSec === "admin" && !_isAdmin)) startSec = null;
@@ -2093,7 +2033,7 @@ function renderApp(user) {
     requestAnimationFrame(() => { main.style.minHeight = ""; });
     if (sec && sec !== "home" && sec !== "settings") { try { let r = JSON.parse(localStorage.getItem("dn_recent")||"[]"); r = r.filter(s=>s!==sec); r.unshift(sec); r = r.slice(0,8); localStorage.setItem("dn_recent", JSON.stringify(r)); } catch(_){} }
     if (sec === "tools") { main.innerHTML = `<div class="pg-head"><div><h1 class="pg-h1">Scanner Suite</h1><p class="muted pg-sub">Search, filter, and open any tool in the catalog.</p></div></div><div id="tools"></div>`; import("/js/tools.js?v=20261013c").then(m => live() && m.renderTools(document.getElementById("tools"))); }
-    else if (sec === "ai") { import("/js/webai.js?v=20261030d").then(m => live() && m.renderAI(main)); }
+    else if (sec === "ai") { import("/js/webai.js?v=20261228d").then(m => live() && m.renderAI(main)); }
     else if (sec === "math") { _prevCleanup = renderQuelvra(main, more); }
     else if (sec === "targets") { import("/js/labs.js?v=20261028c").then(m => live() && m.renderTargets(main)); }
     else if (sec === "privatecloud") { import("/js/privatecloud.js").then(m => live() && m.renderPrivateCloud(main)); }
@@ -2234,7 +2174,7 @@ function renderApp(user) {
     else if (sec === "settings") renderSettingsPage(main, user, isOwner, more);
     else if (sec === "admin") { import("/js/admin.js?v=20261030d").then(m => live() && m.renderAdmin(main)); }
     else if (sec === "contact") renderContact(main);
-    else if (sec === "education") { main.innerHTML = `<div class="panel" style="max-width:800px;margin:40px auto"><div class="panel-h">About Darknode Education</div><div style="padding:18px;line-height:1.8;font-size:.9rem"><p><strong>Darknode is a cybersecurity education platform</strong> designed for students, educators, and security professionals to learn information security through hands-on practice in a safe, controlled environment.</p><p style="margin-top:16px"><strong>Our Mission:</strong> To make cybersecurity education accessible, interactive, and practical. Most tools run in your browser or on your own machine. Some features do send data out: AI chat goes through Darknode's server to the AI provider, some lookup pages query public services (for example NVD, crt.sh and DNS-over-HTTPS resolvers), and saved items and account data are stored in Google Firebase. Each page that contacts an outside service does so only when you run it.</p><p style="margin-top:16px"><strong>Who Uses Darknode:</strong></p><ul style="margin:8px 0 0 20px;line-height:2"><li>Computer science and cybersecurity students</li><li>IT professionals studying for certifications (CompTIA Security+, CISSP, CEH, OSCP)</li><li>University professors and instructors teaching security courses</li><li>Security operations center (SOC) analysts in training</li><li>Career changers learning cybersecurity fundamentals</li></ul><p style="margin-top:16px"><strong>Educational Standards:</strong> Our curriculum aligns with NIST NICE Framework, NSA CAE-CD requirements, and CompTIA Security+ objectives. All practice environments are isolated, legal, and designed for authorized educational use only.</p><p style="margin-top:16px"><strong>Responsible Use:</strong> Darknode tools are designed exclusively for educational purposes and authorized security testing. Users must comply with all applicable laws and obtain proper authorization before testing any system they do not own.</p><p style="margin-top:16px;color:var(--mut);font-size:.82rem">Darknode is a product of Darknode-Official. For questions about our educational programs, visit darknode.ai.</p></div></div>`; }
+    else if (sec === "education") { main.innerHTML = `<div class="panel" style="max-width:800px;margin:40px auto"><div class="panel-h">Learning with Darknode</div><div style="padding:18px;line-height:1.8;font-size:.9rem"><p>Darknode is a defensive security platform. Its training material is the <strong>Learn Hub</strong>: each topic explains how an attack or a defence works, shows a worked example, and ends with a hands-on task and a quiz.</p><p style="margin-top:16px"><strong>Who it is for:</strong> people joining a security or IT team, and anyone who wants to brush up on detection, investigation and hardening before they need them.</p><p style="margin-top:16px"><strong>Practice safely:</strong> use the practice targets on your own machine, or systems you own or have written permission to test.</p><p style="margin-top:16px"><strong>Your progress</strong> is saved in this browser, not to your account.</p></div></div>`; }
     else if (sec === "toolbox") { import("/js/mini-tools.js?v=20261029e").then(m => live() && m.renderToolbox(main, { onOpen: (id) => show("tool-" + id) })); }
     else if (sec.indexOf("tool-") === 0) { const _tid = sec.slice(5); import("/js/mini-tools.js?v=20261029e").then(m => live() && m.renderMiniTool(main, _tid, { onBack: () => show("toolbox") })); }
     else renderHome(main, user, isOwner, show);
@@ -2982,6 +2922,9 @@ onAuthStateChanged(auth, async (user) => {
       if (!(udoc && udoc.exists() && udoc.data().codeVerified)) { renderCodeVerify(user); return; }
     } else if (!user.emailVerified) { renderVerify(user); return; }
   }
+  // A token issued before the email was verified says "unverified" for up to an hour, and the
+  // server's AI limits go by the token. Get a new one.
+  if (user.emailVerified) user.getIdTokenResult().then((t) => t.claims.email_verified || user.getIdToken(true)).catch(() => {});
   // Resolve the super-admin claim once per session from the signed ID token.
   _isAdmin = (await isAdminUser(user)) || _parentAdmin();
   try { window.__dnAdmin = _isAdmin; } catch (_) {}
@@ -2997,7 +2940,7 @@ onAuthStateChanged(auth, async (user) => {
   // Terms are versioned: bumping TOS_VERSION asks every account to accept the new text,
   // including accounts that accepted an earlier version (they also see what changed).
   // A second version on the same day gets a letter (2026-12-06b) so it still differs.
-  const TOS_VERSION = "2026-12-06b";
+  const TOS_VERSION = "2026-12-28";
   const ud = udoc && udoc.exists() ? udoc.data() : {};
   const tosAccepted = !!ud.tosAccepted && ud.tosVersion === TOS_VERSION;
   const tosReturning = !!ud.tosAccepted && !tosAccepted;
@@ -3008,7 +2951,12 @@ onAuthStateChanged(auth, async (user) => {
         <h1>${tosReturning ? "We updated our Terms of Service" : "Terms of Service"}</h1>
         <p class="tos-sub">${tosReturning ? "Please review the changes and accept to keep using Darknode." : "Please read and accept before continuing."}</p>
         ${tosReturning ? `<div class="tos-update">
-          <strong>What changed (December 6, 2026)</strong>
+          <strong>What changed (December 28, 2026)</strong>
+          <ul>
+            <li>Sections 8 and 14 now say what happens to messages you send to a Gemini model or Smart mode: Google may use them to improve its products, and human reviewers may read them. This also applies to messages you sent before this notice. Do not send them passwords, customer data or anything confidential. A summary of your Security Graph, or a result from a connected integration, goes to Gemini only when you choose to send it; earlier versions sent the summary with every message, and did not say that results go to Google.</li>
+            <li>Section 8 now says that Gemini models and Smart mode are not available in the European Economic Area, the United Kingdom or Switzerland. Everything that does not use them works as before.</li>
+          </ul>
+          <strong>Also changed on December 6, 2026</strong>
           <ul>
             <li>Section 1 now lists the limits of the command guards in the CLI and the desktop app: they check the commands Darknode runs for you, not commands you run in a terminal yourself, and they cannot see inside scripts or a tool's own plugins. A verified domain covers that name, not the addresses it points to.</li>
           </ul>

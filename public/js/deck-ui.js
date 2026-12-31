@@ -15,6 +15,7 @@
 // ============================================================================
 
 import { startOpenRouterConnect } from "/js/openrouter-connect.js?v=20261028c";
+import { CLAUDE_ON } from "/js/core/builtin-claude.js?v=1";
 import { testKey, canTest } from "/js/integrations/connect.js?v=20261029e";
 import { toolsFor } from "/js/integrations/intel-core.js?v=20261029e";
 // Live-data layer: the SSRF-guarded worker proxy. dnFetchJSON routes keyless public
@@ -61,6 +62,7 @@ import { affectsMe, graphCves } from "/js/core/affects-me.js?v=20261028a";
 import { roleFocus, ROLES as HOME_ROLES } from "/js/core/role-home.js?v=20261028a";
 import { makeMessage as makeBridge, parseMessage as parseBridge, MSG as BMSG } from "/js/core/tool-bridge.js?v=20261018g";
 import { SCENES, SCENE_PATH } from "/js/deck/routes.js?v=1";
+import { nexusCardHtml, wireNexusCard } from "/js/deck/nexus-code.js?v=1";
 
 const LS_CONN = "dn_deck_connections_v1";
 // AI providers whose key the AI Assistant (webai.js) uses, calling the provider directly from the browser.
@@ -134,9 +136,9 @@ const isLiveInt = (it) => !!it && LIVE_INTEGRATIONS.has(it.id);
 // id as Darknode's preferred model for that provider (dn_model_<id>); webai uses it
 // verbatim when the provider is connected. Top models per tier; {label, id}.
 const MODELS = {
-  claude:     [{ label: "Claude Opus 5.6", id: "claude-opus-5-6" }, { label: "Claude Sonnet 5.6", id: "claude-sonnet-5-6" }, { label: "Claude Haiku 5.5", id: "claude-haiku-5-5" }, { label: "Claude Fable 5.1", id: "claude-fable-5-1" }, { label: "Claude Opus 4.1", id: "claude-opus-4-1" }, { label: "Claude Sonnet 4.5", id: "claude-sonnet-4-5" }, { label: "Claude Haiku 4.5", id: "claude-haiku-4-5" }],
+  claude:     [{ label: "Claude Opus 5.6", id: "claude-opus-5-6" }, { label: "Claude Sonnet 5.6", id: "claude-sonnet-5-6" }, { label: "Claude Haiku 5.5", id: "claude-haiku-5-5" }, { label: "Claude Fable 5.2", id: "claude-fable-5-2" }, { label: "Claude Haiku 4.5", id: "claude-haiku-4-5" }],
   openai:     [{ label: "GPT-5", id: "gpt-5" }, { label: "GPT-5 mini", id: "gpt-5-mini" }, { label: "GPT-5 nano", id: "gpt-5-nano" }, { label: "GPT-4.1", id: "gpt-4.1" }, { label: "GPT-4.1 mini", id: "gpt-4.1-mini" }, { label: "GPT-4o", id: "gpt-4o" }, { label: "o4-mini", id: "o4-mini" }, { label: "o3", id: "o3" }],
-  gemini:     [{ label: "Gemini 3.8 Flash", id: "gemini-3.8-flash" }, { label: "Gemini 3.5 Flash", id: "gemini-3.5-flash" }, { label: "Gemini 3.1 Pro", id: "gemini-3.1-pro-preview" }, { label: "Gemini 3.1 Flash-Lite", id: "gemini-3.1-flash-lite" }],
+  gemini:     [{ label: "Gemini 3.8 Flash", id: "gemini-3.8-flash" }, { label: "Gemini 3.6 Flash", id: "gemini-3.6-flash" }, { label: "Gemini 3.1 Pro", id: "gemini-3.1-pro-preview" }, { label: "Gemini 3.1 Flash-Lite", id: "gemini-3.1-flash-lite" }],
   perplexity: [{ label: "Sonar Pro", id: "sonar-pro" }, { label: "Sonar", id: "sonar" }, { label: "Sonar Reasoning", id: "sonar-reasoning" }],
   mistral:    [{ label: "Mistral Large", id: "mistral-large-latest" }, { label: "Mistral Medium", id: "mistral-medium-latest" }, { label: "Codestral", id: "codestral-latest" }],
   groq:       [{ label: "Llama 3.3 70B", id: "llama-3.3-70b-versatile" }, { label: "DeepSeek R1 Distill", id: "deepseek-r1-distill-llama-70b" }, { label: "Gemma 2 9B", id: "gemma2-9b-it" }],
@@ -1392,6 +1394,7 @@ textarea.dk-kitio{min-height:120px}
 .dk-planincl span{display:flex;gap:7px;align-items:center;font-size:12.8px;color:#3b445a}
 .dk-planincl span svg{width:15px;height:15px;color:#2552c6}
 .dk-setgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px;align-items:start}
+.dk-setrow[hidden],.dk-settog[hidden]{display:none}
 .dk-setrow{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid rgba(23,33,56,.08)}
 .dk-setrow:last-child{border-bottom:0}
 .dk-setrow .m{flex:1;min-width:0}
@@ -2846,7 +2849,9 @@ export function renderDeck(host, opts) {
   // pages read ?cool=1 and inject their cool stylesheet. Kept iframes are rebuilt when
   // it changes so the skin applies without a manual reload.
   function coolOn(){ try { return localStorage.getItem("dn_cool_ui") === "1"; } catch (_) { return false; } }
-  function frameSrc(sec){ return "/" + sec + "?embed=1&ink=1" + (coolOn() ? "&cool=1" : ""); }
+  // a /docs#doc-<tab> link opens that tab; read now, because the boot rewrites the address bar
+  const docsHash = /^#doc-[\w-]+$/.test(location.hash) ? location.hash : "";
+  function frameSrc(sec){ return "/" + sec + "?embed=1&ink=1" + (coolOn() ? "&cool=1" : "") + (sec === "docs" ? docsHash : ""); }
   function reloadToolsForCool(){
     live.forEach((f, sec) => { f.dataset.ready = ""; f.classList.remove("in"); f.src = frameSrc(sec); });
     toast("Cool tool UI " + (coolOn() ? "on" : "off"));
@@ -4603,7 +4608,7 @@ export function renderDeck(host, opts) {
         cta: "Current plan", cur: true },
       { id: "pro", name: "Pro", price: "$29", unit: "per user / month", tag: "Recommended", a: "#2552c6",
         blurb: "For professionals who need history, exports and the strongest AI models.",
-        feats: ["Everything in Free", "Exposure and Application Security tools, findings and reports", "Unlimited saved findings & reports", "Premium AI models: Claude Fable 5.1, Claude Opus 5.6, Darknode Max", "500 AI messages a day (150 on Claude)", "Cloud sync across devices", "Monitors for more domains and known-exploited CVEs, with Slack, Teams and webhook alerts", "Cyber Resilience Act and BOD 22-01 deadline clocks for known-exploited CVEs, if you opt in", "Email support"],
+        feats: ["Everything in Free", "Exposure and Application Security tools, findings and reports", "Unlimited saved findings & reports", CLAUDE_ON ? "Premium AI models: Claude Fable 5.2, Claude Opus 5.6, Gemini 3.8 Flash" : "Gemini 3.8 Flash in the assistant", CLAUDE_ON ? "500 AI messages a day (150 on Claude)" : "500 AI messages a day", "Cloud sync across devices", "Monitors for more domains and known-exploited CVEs, with Slack, Teams and webhook alerts", "Cyber Resilience Act and BOD 22-01 deadline clocks for known-exploited CVEs, if you opt in", "Email support"],
         cta: "Upgrade to Pro" },
       { id: "team", name: "Team", price: "$79", unit: "per user / month", tag: "", a: "#2552c6",
         blurb: "Shared workspaces, roles and one audit trail for the whole team.",
@@ -4917,6 +4922,8 @@ ${monthlyAllowed() ? `
           </div>
         </div>` : ""}
 
+        ${nexusCardHtml(IC.code, !noAccount)}
+
         <div class="dk-ovp">
           <h2>${IC.star} Plans &amp; billing</h2>
           <div class="dk-setrow">
@@ -4985,6 +4992,7 @@ ${monthlyAllowed() ? `
 
     wireDigest(el);
     wireMonthly(el);
+    wireNexusCard(el, { toast });
     const ownList = el.querySelector("#dkSetOwnList");
     if (ownList) {
       const drawOwn = () => import("/js/core/ownership-client.js?v=20261204a").then((m) => m.listVerified().then((r) => {

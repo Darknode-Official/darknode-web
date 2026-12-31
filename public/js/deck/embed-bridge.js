@@ -8,6 +8,17 @@
 import { bus, EVENTS } from "../core/bus.js";
 import { makeMessage, parseMessage, MSG } from "../core/tool-bridge.js";
 
+// The site policy (frame-src) refuses other sites inside the Deck, so a plain link to one, such as
+// an installer on GitHub, would replace the tool with a blocked page. Open those in a new tab.
+export function openOutside(e, origin) {
+  const a = e.target && e.target.closest && e.target.closest("a[href]");
+  if (!a || (a.target && a.target !== "_self")) return false;
+  let u; try { u = new URL(a.href); } catch (_) { return false; }
+  if (!/^https?:$/.test(u.protocol) || u.origin === origin) return false;
+  a.target = "_blank"; a.rel = "noopener";
+  return true;
+}
+
 export function initEmbedBridge(win) {
   const w = win || window;
   // Only inside a real frame with a parent of the same origin.
@@ -18,6 +29,9 @@ export function initEmbedBridge(win) {
     if (!m) return;
     try { w.parent.postMessage(m, origin); } catch (_) { /* host gone or cross-origin: ignore */ }
   };
+
+  const onLink = (e) => { openOutside(e, origin); };
+  w.document.addEventListener("click", onLink, true);
 
   // Forward each tool result emitted on the in-frame bus (the sink fires EVENTS.TOOL_RESULT).
   let off = null;
@@ -46,7 +60,7 @@ export function initEmbedBridge(win) {
     },
     ready: () => post(MSG.READY, {}),
     palette: () => post(MSG.PALETTE, {}),
-    teardown: () => { try { off && off(); } catch (_) {} w.removeEventListener("message", onMsg); try { if (w.dnBridge === api) delete w.dnBridge; } catch (_) {} },
+    teardown: () => { try { off && off(); } catch (_) {} w.removeEventListener("message", onMsg); w.document.removeEventListener("click", onLink, true); try { if (w.dnBridge === api) delete w.dnBridge; } catch (_) {} },
   };
   try { w.dnBridge = api; } catch (_) {}
   api.ready(); // tells the host this frame is listening (lets it deliver a queued focus)

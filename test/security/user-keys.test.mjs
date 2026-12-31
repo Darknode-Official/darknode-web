@@ -168,9 +168,8 @@ group("Nexus CLI pairing (refresh-token login replaced)", () => {
     // The Nexus panel must not render user.refreshToken into any input value.
     assert.ok(!/value="\$\{esc\(user\.refreshToken/.test(s), "refresh token must not be shown in the Nexus panel");
     assert.ok(!/codeInput\.value\s*=\s*user\.refreshToken/.test(s), "refresh token must not be assigned into the code input");
-    // The pairing flow replaces it.
-    assert.ok(/_makePairingCode/.test(s), "pairing-code generator present");
-    assert.ok(/doc\(db, "pairings", code\)/.test(s), "writes to the pairings collection");
+    // The pairing screen is gone too: nothing deployed could redeem its codes.
+    assert.ok(!/"pairings"/.test(s), "no pairing code (it carries an API key) is written");
   });
 
   test("Firestore rules lock down the pairings collection", () => {

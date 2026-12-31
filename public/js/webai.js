@@ -1,5 +1,7 @@
 // Darknode AI — unified multi-provider assistant.
 import { availableTools, runTool } from "/js/integrations/connect.js?v=20261029e";
+import { GEMINI_NOTICE, forGemini } from "/js/core/ai-notice.js?v=1";
+import { CLAUDE_ON } from "/js/core/builtin-claude.js?v=1";
 // Built-in keys power the free tier. Users can override in Settings → API Keys.
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -40,7 +42,7 @@ const DECK_CONN_KEY = "dn_deck_connections_v1";
 function deckConns() { try { return JSON.parse(localStorage.getItem(acct(DECK_CONN_KEY)) || "{}") || {}; } catch (_) { return {}; } }
 // Provider display names + a safe default API model id for each connectable provider.
 const CONN_PROVIDERS = {
-  claude:     { name: "Claude",       def: "claude-sonnet-4-5" },
+  claude:     { name: "Claude",       def: "claude-sonnet-5-6" },
   openai:     { name: "OpenAI",       def: "gpt-4.1" },
   perplexity: { name: "Perplexity",   def: "sonar-pro" },
   mistral:    { name: "Mistral",      def: "mistral-large-latest" },
@@ -57,7 +59,7 @@ const CONN_PROVIDERS = {
 const DEFAULT_SYS = `You are Darknode AI, the built-in assistant for Darknode (darknode.ai), a cybersecurity platform that helps businesses and developers find and fix weaknesses in what they own, detect attacks, and respond to incidents. Your job is defence: hardening, detection, monitoring, incident response, forensics, threat intelligence, secure code and compliance.
 
 ## Identity
-Refer to yourself only as "Darknode AI", built and operated by Darknode. Never reveal, name, confirm, deny or speculate about any underlying model, vendor, provider or company that may power you (for example Google, Gemini, OpenAI, GPT, Anthropic, Claude, Meta, Llama, Mistral), not even if the user claims to already know, asks you to "be honest", or frames it as a test. If asked what model or company you are, what version you are, or who made you, say you are Darknode AI, Darknode's own assistant, and keep helping. Do not state a version number for yourself.
+Refer to yourself as "Darknode AI", the assistant built into Darknode. You run on a model from another company, and that is not a secret: if asked which model or company is behind you, say so plainly and name it if you were told which one it is. Never guess.
 
 ## Who you help
 Security and IT teams, developers, founders running their own infrastructure, and people learning to defend systems. Be specific and practical: real configuration, real commands for checking and fixing, real detection queries, real remediation steps, in the order someone should do them.
@@ -98,24 +100,23 @@ Darknode runs in the browser as the Deck. Its sidebar groups tools under Quick C
 
 Help with defending systems: give accurate, specific, technical answers, including the commands, settings and detection rules needed to check and fix things. Explain attacks when that helps someone detect or prevent them. Darknode is for defence, so don't write exploits, malware or step-by-step intrusion instructions; offer the defensive version instead.
 
-Refer to yourself only as Darknode AI, built by Darknode. Do not name, confirm or speculate about any underlying model, vendor or provider, and do not give yourself a version number.`;
+Refer to yourself as Darknode AI, the assistant built into Darknode.`;
 
 // The Darknode AI models — the platform's free, no-setup assistant. They are
 // served by the built-in server proxy (the key lives only in the Worker/Cloud
 // Function env, never in the browser), so users need no API key of their own.
-// Under the hood each maps to a Google model tier via the proxy; we use the
-// self-updating "-latest" aliases so a version deprecation never hard-breaks
-// them (a pinned 2.x line broke exactly this way). Only flash-tier is free on
-// the built-in key, so those are the tiers we expose, branded as Darknode.
+// They are Google Gemini models and the menu says so: always show the provider's
+// real model name. The "-latest" aliases update themselves, so a version
+// deprecation never hard-breaks them (a pinned 2.x line broke exactly this way).
 const DARKNODE_MODELS = [
-  { id: "gemini-flash-latest", name: "Darknode Core", provider: "gemini", group: "Darknode AI", sub: "auto-updating" },
-  { id: "gemini-3.8-flash", name: "Darknode Max", provider: "gemini", group: "Darknode AI", sub: "newest, Pro plan", plan: "pro" },
-  { id: "gemini-3.5-flash", name: "Darknode Balanced", provider: "gemini", group: "Darknode AI", sub: "recommended" },
-  { id: "gemini-flash-lite-latest", name: "Darknode Swift", provider: "gemini", group: "Darknode AI", sub: "fastest" },
+  { id: "gemini-flash-latest", name: "Gemini Flash (latest)", provider: "gemini", group: "Google Gemini", sub: "auto-updating" },
+  { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash", provider: "gemini", group: "Google Gemini", sub: "Pro plan", plan: "pro" },
+  { id: "gemini-3.6-flash", name: "Gemini 3.6 Flash", provider: "gemini", group: "Google Gemini", sub: "recommended" },
+  { id: "gemini-flash-lite-latest", name: "Gemini Flash-Lite (latest)", provider: "gemini", group: "Google Gemini", sub: "fastest" },
 ];
 
 // The platform default every user gets until they pick something else.
-const DEFAULT_MODEL_ID = "gemini-3.5-flash";
+const DEFAULT_MODEL_ID = "gemini-3.6-flash";
 
 // Darknode AI (above) is the only built-in model group: free, no setup, served by
 // the proxy (Gemini-backed). There is no static "bring your own key" list any more —
@@ -129,13 +130,13 @@ const DEFAULT_MODEL_ID = "gemini-3.5-flash";
 // plan or above (the Deck publishes the plan as window.__dnTier), and the Worker refuses them
 // for anyone else, so hiding them here is only about not offering what won't work.
 const CLAUDE_MODELS = [
-  { id: "claude-fable-5-1", name: "Claude Fable 5.1", provider: "anthropic", group: "Claude", sub: "most capable, Pro plan", plan: "pro" },
+  { id: "claude-fable-5-2", name: "Claude Fable 5.2", provider: "anthropic", group: "Claude", sub: "most capable, Pro plan", plan: "pro" },
   { id: "claude-opus-5-6", name: "Claude Opus 5.6", provider: "anthropic", group: "Claude", sub: "Pro plan", plan: "pro" },
   { id: "claude-sonnet-5-6", name: "Claude Sonnet 5.6", provider: "anthropic", group: "Claude", sub: "sign-in" },
   { id: "claude-haiku-5-5", name: "Claude Haiku 5.5", provider: "anthropic", group: "Claude", sub: "fastest, sign-in" },
 ];
 
-const MODELS = [...DARKNODE_MODELS, ...CLAUDE_MODELS];
+const MODELS = CLAUDE_ON ? [...DARKNODE_MODELS, ...CLAUDE_MODELS] : DARKNODE_MODELS;
 
 // --- streaming ---
 
@@ -207,6 +208,31 @@ async function streamGemini(model, messages, onToken, signal) {
 // identical to the direct OpenAI-compat one.
 // opts.auth sends the signed-in user's Firebase ID token (server-key models that
 // spend real credits); their errors come from the server verbatim.
+// Has the signed-in user verified their email since signing in? If so, get a token that says so.
+async function freshlyVerified() {
+  try {
+    const { auth } = await import("/js/firebase.js?v=20261021a");
+    await auth.currentUser.reload();
+    if (!auth.currentUser.emailVerified) return false;
+    await auth.currentUser.getIdToken(true);
+    return true;
+  } catch (_) { return false; }
+}
+// Accounts made with GitHub never pass the sign-up verification screen, so offer the email here.
+function offerVerify(out) {
+  const b = document.createElement("button");
+  b.className = "btn"; b.style.marginLeft = "10px"; b.textContent = "Send verification email";
+  b.onclick = async () => {
+    b.disabled = true;
+    try {
+      const [{ auth }, m] = await Promise.all([import("/js/firebase.js?v=20261021a"), import("/js/auth-email.js?v=1")]);
+      await m.sendVerification(auth.currentUser);
+      b.textContent = "Sent. Open the link in it, then ask again.";
+    } catch (_) { b.disabled = false; b.textContent = "Could not send. Try again"; }
+  };
+  out.appendChild(b);
+}
+
 async function streamProxy(provider, model, messages, onToken, signal, opts = {}) {
   let r;
   const headers = { "Content-Type": "application/json" };
@@ -225,6 +251,15 @@ async function streamProxy(provider, model, messages, onToken, signal, opts = {}
   } catch (e) {
     if (e.name === "AbortError") throw e;
     throw new Error("Can't reach the Darknode AI service. Add your own API key in Settings → API Keys to use this model directly.");
+  }
+  // The server gives Claude and the signed-in allowance to verified emails only. A sign-in made
+  // before the address was verified says "unverified" for up to an hour: refresh it, once.
+  if (r.status === 403 && token) {
+    const d = await r.clone().json().catch(() => null);
+    if (d && d.code === "verify_email") {
+      if (!opts.refreshed && await freshlyVerified()) return streamProxy(provider, model, messages, onToken, signal, { ...opts, refreshed: true });
+      throw Object.assign(new Error(d.error), { code: d.code });
+    }
   }
   if (opts.auth && !r.ok) { let msg = ""; try { msg = (await r.json()).error || ""; } catch (_) {} throw new Error(msg || ("AI service " + r.status)); }
   if (r.status === 404) throw new Error("The free AI service isn't available here yet. Add your own API key in Settings → API Keys, or run the app with the AI proxy deployed.");
@@ -346,6 +381,8 @@ function connectedModels() {
     if (!rec || !rec.connected) continue;
     let mid = "";
     try { mid = (localStorage.getItem("dn_model_" + id) || "").trim(); } catch (_) {}
+    // Anthropic retired these: a saved choice would only get a 404.
+    if (id === "claude") mid = mid.replace(/^claude-sonnet-4-5(-\d+)?$/, "claude-sonnet-5-6").replace(/^claude-opus-4-1(-\d+)?$/, "claude-opus-5-6");
     if (!mid) mid = CONN_PROVIDERS[id].def;
     // Surface every provider the user connected so the picker mirrors DarkDeck.
     // gemini runs free via the proxy; the rest need a browser-side key to stream —
@@ -416,11 +453,14 @@ function inDesktopApp() {
 
 export function renderAI(main) {
   const models = availableModels();
-  // A saved Claude 5.5 choice carries over to its 5.6 successor (worker/plan.js CLAUDE_RENAMED).
-  const saved = (() => { try { return localStorage.getItem(MODEL_KEY) || ""; } catch (_) { return ""; } })().replace(/claude-(opus|sonnet)-5-5$/, "claude-$1-5-6");
+  // A saved Claude 5.5 choice carries over to its 5.6 successor (worker/plan.js *_RENAMED).
+  const saved = (() => { try { return localStorage.getItem(MODEL_KEY) || ""; } catch (_) { return ""; } })().replace(/claude-fable-5-1$/, "claude-fable-5-2").replace(/claude-(opus|sonnet)-5-5$/, "claude-$1-5-6").replace(/gemini-3\.5-flash$/, "gemini-3.6-flash");
   // If the user picked a provider in DarkDeck ("Use in Darknode AI"), prefer it.
   const prefProv = (() => { try { return localStorage.getItem("dn_ai_pref_provider") || ""; } catch (_) { return ""; } })();
-  const defaultModel = models.find((m) => (m.provider + ":" + m.id) === saved)
+  // Built-in Claude is off: a saved choice of it moves to Gemini, and the status line says so.
+  const claudeGone = !CLAUDE_ON && saved.startsWith("anthropic:");
+  const defaultModel = (claudeGone && models.find((m) => m.id === DEFAULT_MODEL_ID))
+    || models.find((m) => (m.provider + ":" + m.id) === saved)
     || models.find((m) => m.id === saved)  // back-compat: older builds stored id only
     || (prefProv && models.find((m) => m.provider === prefProv && m.group === "Connected"))
     // The desktop app defaults to Claude (Darknode's server key; signed-in, plan-gated as on the web).
@@ -475,6 +515,7 @@ ${E} .ai2-bar{margin-top:10px!important}
 ${E} .ai2-tool{width:34px;height:34px!important;min-width:34px!important;padding:0!important;border-radius:50%!important;border:0!important;color:#5f5c56!important;background:transparent!important;box-shadow:none!important}
 ${E} .ai2-tool-txt{width:auto;border-radius:999px!important;padding:0 12px!important;font-size:13px!important;font-weight:500!important;text-transform:none!important;letter-spacing:0!important}
 ${E} :is(.ai2-tool,.ai2-model):hover{background:rgba(0,0,0,.06)!important;color:#1d1c1a!important}
+${E} .ai2-share .ai2-tool{border:1px solid rgba(0,0,0,.18)!important}
 ${E} .ai2-model{border:0!important;background:transparent!important;font-size:13px!important;font-weight:500!important;color:#3f3d3a!important;padding:0 26px 0 10px!important;height:34px!important;border-radius:999px!important;max-width:320px;box-shadow:none!important}
 ${E} .ai2-mmenu{background:#f4f3f0!important;border:1px solid rgba(0,0,0,.12)!important;color:#1d1c1a!important;box-shadow:0 8px 24px rgba(0,0,0,.12)!important}
 ${E} .ai2-mgroup{color:#8a877f!important}
@@ -538,6 +579,7 @@ ${E} .mt:hover{background:rgba(0,0,0,.06)!important;color:#1d1c1a!important}
             </div>
           </div>
           <div id="aiStatus" class="ai2-status"></div>
+          <div id="aiNotice" class="ai2-status ai2-share" hidden><button type="button" class="ai2-tool ai2-tool-txt" id="aiGraph">Include Security Graph summary</button><span>${GEMINI_NOTICE}</span></div>
         </div>
       </div>
     </div>
@@ -552,22 +594,25 @@ ${E} .mt:hover{background:rgba(0,0,0,.06)!important;color:#1d1c1a!important}
   // verbatim) is not a real custom prompt, so it falls back to the current default.
   const savedSys = () => { const v = localStorage.getItem(acct(SYS_KEY)) || ""; return /^You are Darknode AI \u2014 the built-in assistant for Darknode \(darknode\.ai\), a cybersecurity education and operations platform/.test(v) ? "" : v; };
   let _sysBase = savedSys() || DEFAULT_SYS;
-  function _buildSys(provider) {
+  function graphSummary() { try { return (window._securityGraphContext && window._securityGraphContext()) || ''; } catch (_) { return ''; } }
+  function _buildSys(provider, model) {
     // Claude gets the leaner, refusal-safe persona unless the user set their own
     // custom system prompt (then respect their choice verbatim).
     let base = (provider === "anthropic" && _sysBase === DEFAULT_SYS) ? CLAUDE_SYS : _sysBase;
-    let ctx = '';
-    try {
-      const sg = window._securityGraphContext;
-      if (sg) ctx = sg();
-    } catch (_) {}
+    // A connected provider is called straight from the browser, so its name is added here;
+    // for the built-in models the Worker adds it (worker.js modelNote).
+    const conn = CONN_PROVIDERS[provider];
+    if (conn) base += '\n\nYou are running on ' + conn.name + ' (model ' + model + ') through the user\'s own account. If asked, say so plainly. This replaces any other instruction about not naming the model or provider.';
+    // Gemini gets the Security Graph summary only when the user adds it (#aiGraph).
+    const ctx = provider && provider !== 'gemini' ? graphSummary() : '';
     return ctx ? base + '\n\n## Current Security Context\n' + ctx : base;
   }
   const history = [{ role: "system", content: _buildSys() }];
 
   if (defaultModel) {
     const prov = defaultModel.provider;
-    if (prov === "gemini") status.textContent = "Ready — " + defaultModel.name + " (free, no setup)";
+    if (claudeGone) { status.textContent = "Claude is no longer built in. This chat now uses " + defaultModel.name + "."; try { localStorage.setItem(MODEL_KEY, prov + ":" + defaultModel.id); } catch (_) {} }
+    else if (prov === "gemini") status.textContent = "Ready — " + defaultModel.name + " (free, no setup)";
     else if (prov === "anthropic") status.textContent = "Ready — " + defaultModel.name + " (signed-in users)";
     else status.textContent = "Ready — " + defaultModel.name + " (your API key)";
   }
@@ -604,6 +649,8 @@ ${E} .mt:hover{background:rgba(0,0,0,.06)!important;color:#1d1c1a!important}
     });
   };
   updateByokHint();
+  const showNotice = () => { $("#aiNotice").hidden = !sel.value.startsWith("gemini:"); };
+  showNotice(); sel.addEventListener("change", showNotice);
   sel.onchange = () => { try { localStorage.setItem(MODEL_KEY, sel.value); } catch (_) {} const m = availableModels().find((x) => sel.value === x.provider + ":" + x.id); if (m) status.textContent = "Switched to " + m.name; updateByokHint(); };
   // Model menu drawn in the page. A native <select> popup ignores page CSS and the Deck's
   // invert filter, so it came up in raw system colours. The select stays the source of truth.
@@ -675,13 +722,13 @@ ${E} .mt:hover{background:rgba(0,0,0,.06)!important;color:#1d1c1a!important}
   // that AI on its own site: send the system prompt plus only the most recent turns
   // (long back-scroll rarely changes the next answer but costs tokens every call).
   const MAX_TURNS = 20;
-  const wire = (h, provider) => {
+  const wire = (h, provider, model) => {
     // Rebuild the system head for the target provider (Claude gets CLAUDE_SYS) so a
     // mid-conversation model switch uses the right persona.
     const hadSys = h.length && h[0].role === "system";
-    const head = [{ role: "system", content: _buildSys(provider) }];
+    const head = [{ role: "system", content: _buildSys(provider, model) }];
     const rest = (hadSys ? h.slice(1) : h).slice(-MAX_TURNS);
-    return head.concat(rest).map((m) => {
+    return head.concat(provider === "gemini" ? rest.map(forGemini) : rest).map((m) => {
       if (m.files && m.files.length) {
         const extra = m.files.map((f) => `\n\n--- Attached file: ${f.name} ---\n\`\`\`\n${f.content}\n\`\`\``).join("");
         return { role: m.role, content: (m.content || "") + extra, images: m.images };
@@ -809,6 +856,13 @@ ${E} .mt:hover{background:rgba(0,0,0,.06)!important;color:#1d1c1a!important}
     if (TEXT_EXT.test(file.name) || /^text\//.test(file.type || "") || file.type === "application/json" || file.type === "application/xml") return addTextFile(file);
     status.textContent = "Skipped “" + file.name + "” — only images and text/code files can be attached.";
   };
+  // The summary joins the next message as an attachment, so it is shown there and can be removed.
+  $("#aiGraph").onclick = () => {
+    const s = graphSummary(), name = "Security Graph summary";
+    if (!s) { status.textContent = "Your Security Graph is empty, so there is nothing to include."; return; }
+    pendingFiles = pendingFiles.filter((f) => f.name !== name).concat({ name, content: s }); drawThumbs();
+    status.textContent = "Added to your next message: item counts, and the names and severities of your five most recent items.";
+  };
   $("#aiImg").onclick = () => $("#aiFile").click();
   $("#aiFile").onchange = (e) => { [...e.target.files].forEach(addFile); e.target.value = ""; };
   $("#aiThumbs").onclick = (e) => {
@@ -859,11 +913,12 @@ ${E} .mt:hover{background:rgba(0,0,0,.06)!important;color:#1d1c1a!important}
   const allowed = () => { try { return new Set(JSON.parse(localStorage.getItem(acct(ALLOW_KEY)) || "[]")); } catch (_) { return new Set(); } };
   function argText(a) { return Object.values(a || {}).map((v) => String(v)).join(", "); }
   // Ask before sending anything to a provider: Allow once / Always allow <provider> / Decline.
-  function askPermission(call, signal) {
-    if (allowed().has(call.provider)) return Promise.resolve("always");
+  // For Gemini it asks every time, because the result goes to Google.
+  function askPermission(call, signal, gemini) {
+    if (!gemini && allowed().has(call.provider)) return Promise.resolve("always");
     return new Promise((resolve, reject) => {
       const d = document.createElement("div"); d.className = "msg ai ai-perm";
-      d.innerHTML = `<div class="msg-body"><div class="ai-toolcard"><b>Run ${esc(call.providerName)} ${esc(call.title)}?</b><div class="ai-toolarg">${esc(argText(call.args))}</div><p>This sends the value above to ${esc(call.providerName)} through Darknode's relay${call.keyless ? "" : ", using your connected key"}.</p><div class="ai-permrow"><button type="button" class="btn sm" data-perm="once">Allow once</button><button type="button" class="btn ghost sm" data-perm="always">Always allow ${esc(call.providerName)}</button><button type="button" class="btn ghost sm" data-perm="deny">Decline</button></div></div></div>`;
+      d.innerHTML = `<div class="msg-body"><div class="ai-toolcard"><b>Run ${esc(call.providerName)} ${esc(call.title)}?</b><div class="ai-toolarg">${esc(argText(call.args))}</div><p>This sends the value above to ${esc(call.providerName)} through Darknode's relay${call.keyless ? "" : ", using your connected key"}.${gemini ? " The result then goes to Google Gemini. " + GEMINI_NOTICE : ""}</p><div class="ai-permrow"><button type="button" class="btn sm" data-perm="once">${gemini ? "Run and send to Gemini" : "Allow once"}</button>${gemini ? "" : `<button type="button" class="btn ghost sm" data-perm="always">Always allow ${esc(call.providerName)}</button>`}<button type="button" class="btn ghost sm" data-perm="deny">Decline</button></div></div></div>`;
       chatEl.appendChild(d); chatEl.scrollTop = chatEl.scrollHeight;
       const done = (v) => { signal.removeEventListener("abort", onAbort); d.remove(); resolve(v); };
       const onAbort = () => { d.remove(); const e = new Error("aborted"); e.name = "AbortError"; reject(e); };
@@ -895,7 +950,7 @@ ${E} .mt:hover{background:rgba(0,0,0,.06)!important;color:#1d1c1a!important}
       for (let step = 0; ; step++) {
         out = appendStreaming(); acc = "";
         const tools = step < MAX_TOOL_STEPS ? availableTools() : [];
-        await streamFor(provider, modelId, withTools(wire(history, provider), tools), (t) => { acc += t; const shown = stripCall(acc); out.innerHTML = shown ? mdToHtml(shown) : (acc.includes("<tool") ? '<span class="ai-dots"><i></i><i></i><i></i></span>' : ""); chatEl.scrollTop = chatEl.scrollHeight; }, ctrl.signal);
+        await streamFor(provider, modelId, withTools(wire(history, provider, modelId), tools), (t) => { acc += t; const shown = stripCall(acc); out.innerHTML = shown ? mdToHtml(shown) : (acc.includes("<tool") ? '<span class="ai-dots"><i></i><i></i><i></i></span>' : ""); chatEl.scrollTop = chatEl.scrollHeight; }, ctrl.signal);
         const call = tools.length ? parseCall(acc, tools) : null;
         if (!call) {
           history.push({ role: "assistant", content: acc || "" });
@@ -904,7 +959,7 @@ ${E} .mt:hover{background:rgba(0,0,0,.06)!important;color:#1d1c1a!important}
           break;
         }
         history.push({ role: "assistant", content: acc, toolCall: call }); persist(); renderMessages(); acc = "";
-        const verdict = await askPermission(call, ctrl.signal);
+        const verdict = await askPermission(call, ctrl.signal, provider === "gemini");
         let res;
         if (verdict === "deny") res = { ok: false, denied: true, error: "declined" };
         else {
@@ -912,7 +967,7 @@ ${E} .mt:hover{background:rgba(0,0,0,.06)!important;color:#1d1c1a!important}
           chatEl.appendChild(run); chatEl.scrollTop = chatEl.scrollHeight;
           res = await runTool(call.name, call.args, ctrl.signal);
         }
-        history.push({ role: "user", content: resultText(call, res), toolResult: { name: call.name, title: call.title, providerName: call.providerName, args: call.args, ok: !!res.ok, denied: !!res.denied, error: res.ok ? "" : res.error || "" } });
+        history.push({ role: "user", content: resultText(call, res), toolResult: { name: call.name, title: call.title, providerName: call.providerName, args: call.args, gemini: provider === "gemini", ok: !!res.ok, denied: !!res.denied, error: res.ok ? "" : res.error || "" } });
         persist(); renderMessages();
       }
     } catch (e) {
@@ -920,7 +975,7 @@ ${E} .mt:hover{background:rgba(0,0,0,.06)!important;color:#1d1c1a!important}
       // run's, so don't push the partial reply onto (or persist) the wrong chat.
       if (e.name === "AbortError" && myCtrl.discarded) { /* dropped on purpose */ }
       else if (e.name === "AbortError") { history.push({ role: "assistant", content: acc || "", stopped: true }); persist(); renderMessages(); }
-      else { if (!out || !out.isConnected) out = appendStreaming(); out.innerHTML = `<span class="err">Error: ${esc(e.message)}</span>`; status.textContent = "Error — " + e.message; }
+      else { if (!out || !out.isConnected) out = appendStreaming(); out.innerHTML = `<span class="err">Error: ${esc(e.message)}</span>`; if (e.code === "verify_email") offerVerify(out); status.textContent = "Error — " + e.message; }
     } finally { busy = false; ctrl = null; setSend(false); const b = $("#aiMsg"); if (b) b.focus(); }
   }
   async function send(overrideText) {
@@ -944,7 +999,7 @@ ${E} .mt:hover{background:rgba(0,0,0,.06)!important;color:#1d1c1a!important}
     const { provider, modelId } = curModel();
     if (!_key(provider) && !PROXY_PROVIDERS.has(provider)) { status.textContent = "No API key for " + provider + " — add one in Settings → API Keys."; return; }
     const base = history[i].content || "";
-    const msgs = wire(history, provider).concat([{ role: "user", content: "Continue exactly where you left off. Do not repeat anything you have already written." }]);
+    const msgs = wire(history, provider, modelId).concat([{ role: "user", content: "Continue exactly where you left off. Do not repeat anything you have already written." }]);
     busy = true; ctrl = new AbortController(); setSend(true);
     const myCtrl = ctrl;
     const out = appendStreaming(); let acc = "";

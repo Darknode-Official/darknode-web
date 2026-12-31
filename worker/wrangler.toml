@@ -4,9 +4,9 @@ compatibility_date = "2024-11-01"
 
 # Weekly email digest: Mondays 14:00 UTC (worker/digest.js). One-time reminder email: daily
 # 15:00 UTC (worker/winback.js). Monthly summary (Pro): the 1st, 14:00 UTC (worker/monthly.js).
-# Staging has no cron.
+# Staging has no cron. Name the weekday: Cloudflare counts 1 as Sunday.
 [triggers]
-crons = ["0 14 * * 1", "0 15 * * *", "0 14 1 * *", "*/15 * * * *"]
+crons = ["0 14 * * MON", "0 15 * * *", "0 14 1 * *", "*/15 * * * *"]
 
 # Non-secret config. Set DARKNODE_URL here (or as a secret) once your GPU-hosted
 # Darknode model is up; until then the flagship falls back to Gemini.
@@ -14,10 +14,15 @@ crons = ["0 14 * * 1", "0 15 * * *", "0 14 1 * *", "*/15 * * * *"]
 GEMINI_FALLBACK_MODEL = "gemini-flash-lite-latest"
 FIREBASE_PROJECT_ID = "sentinel-b4194"
 DIGEST_CRON = "on"
-WINBACK_CRON = "on"
+# Off until the emails can carry a valid postal address (owner, 2026-12-28).
+WINBACK_CRON = "off"
 MONTHLY_CRON = "on"
 UPGRADE_CRON = "on"
 DIGEST_API_BASE = "https://darknode-proxy.darknode-ai.workers.dev"
+# Most the built-in AI may cost in one UTC day, in dollars, all users together (worker/spend.js).
+# The owner gets an email at 80%; at 100% that provider stops until midnight UTC. 0 = off.
+# Claude has its own setting, shared with the website: public/js/core/builtin-claude.js.
+GEMINI_DAILY_USD = "2"
 # DARKNODE_URL = "https://your-gpu-box/v1/chat/completions"
 
 # Secrets are NOT stored here. Set them once with:
@@ -29,6 +34,7 @@ DIGEST_API_BASE = "https://darknode-proxy.darknode-ai.workers.dev"
 #   npx wrangler secret put MISTRAL_KEY       # optional — for the free Mistral models
 #   npx wrangler secret put DARKNODE_KEY      # optional — only if your GPU box needs auth
 #   npx wrangler secret put ANTHROPIC_KEY     # optional — Claude models for signed-in users (provider "anthropic")
+#   npx wrangler secret put HEARTBEAT_URL     # optional — outside monitor told how each scheduled job went (cron-log.js)
 # Set CLAUDE_ACCESS = "admin" under [vars] to limit Claude to admin-claim accounts.
 
 # Server-enforced VAULT: one SQLite-backed Durable Object per team vault (free plan).
@@ -96,6 +102,7 @@ WINBACK_CRON = "off"
 MONTHLY_CRON = "off"
 UPGRADE_CRON = "off"
 DIGEST_API_BASE = "https://darknode-proxy-staging.darknode-ai.workers.dev"
+GEMINI_DAILY_USD = "2"
 
 [[env.staging.durable_objects.bindings]]
 name = "VAULT"

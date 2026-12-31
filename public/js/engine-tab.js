@@ -7,6 +7,7 @@ import { CORPUS } from "/js/engine/corpus.js";
 import { respond, route, predictWords, fixTypos, buildModel, learn, agent, runSteps } from "/js/engine/engine.js";
 import { smartInterpret } from "/js/engine/smart.js";
 import { loadLexicon } from "/js/engine/lexicon.js";
+import { GEMINI_NOTICE } from "/js/core/ai-notice.js?v=1";
 
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -263,7 +264,7 @@ export function renderEngine(main) {
   function updateHint() {
     if (!hintEl) return;
     if (!smartOn()) { hintEl.textContent = "Deterministic: exact, verified, on-device. No AI."; return; }
-    hintEl.textContent = "Smart mode (online): understands open-ended requests and writes code; DI still computes and verifies what it can.";
+    hintEl.textContent = "Smart mode (online, runs on Google Gemini): understands open-ended requests and writes code; DI still computes and verifies what it can. " + GEMINI_NOTICE;
   }
 
   // restore saved mode

@@ -82,7 +82,7 @@ group("winback/wiring", () => {
   });
   test("the daily cron runs the reminder and the Monday cron the digest", () => {
     assert.equal(cronJob(WINBACK_CRON).name, "winback");
-    assert.equal(cronJob("0 14 * * 1").name, "digest");
+    assert.equal(cronJob("0 14 * * MON").name, "digest");
     assert.equal(cronJob(undefined).name, "digest");
   });
   test("the cron does nothing unless WINBACK_CRON is on", async () => {
