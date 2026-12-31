@@ -40,9 +40,13 @@ What changed is in the Docs, under Changelog.
 -------------------------------------------------------------------------------
 DARKNODE DESKTOP APP
 -------------------------------------------------------------------------------
-Current: 2.56.3
+Current: 2.56.4
 
-2.56.3   2026-12-30   Current release. Fixes signing in with Google.
+2.56.4   2026-12-30   Current release. Fixes terminals and sudo in the Linux app
+                      on Ubuntu 24.04 and older, and Debian 12. Asks before
+                      trusting a new SSH server, blocks a changed key, and never
+                      types a password for SSH.
+2.56.3   2026-12-30   Fixes signing in with Google.
 2.56.2   2026-12-30   Privacy fix: asks before tool results,
                       including file contents, or the Security Graph summary go
                       to Google Gemini. Earlier versions sent them without asking.
