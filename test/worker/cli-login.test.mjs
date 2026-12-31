@@ -314,21 +314,23 @@ group("nexus-key/computers", () => {
     assert.equal((await full.computers()).status, 429); assert.equal((await full.computers({ all: true })).status, 429);
   });
   test("the real router serves the list and the sign-out to a signed-in browser", async () => {
-    const w = world(), key = await w.signIn("Work laptop"), realFetch = globalThis.fetch;
+    const w = world(), key = await w.signIn("Work laptop"), realFetch = globalThis.fetch, realNow = Date.now;
+    const clock = realNow() + 2 * 365 * DAY; // past the signing-key cache that other test files share (see spend.test.mjs)
     const k = await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
-    const b64 = (v) => Buffer.from(v).toString("base64url"), s = Math.floor(Date.now() / 1000), kid = "nexus-computers-test";
+    const b64 = (v) => Buffer.from(v).toString("base64url"), s = Math.floor(clock / 1000), kid = "nexus-computers-test";
     const head = b64(JSON.stringify({ alg: "RS256", kid })) + "." + b64(JSON.stringify({ iss: "https://securetoken.google.com/p", aud: "p", sub: "u1", iat: s - 5, auth_time: s - 5, exp: s + 600 }));
     const token = head + "." + b64(new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", k.privateKey, Buffer.from(head))));
     const pem = "-----BEGIN PRIVATE KEY-----" + Buffer.from(await crypto.subtle.exportKey("pkcs8", k.privateKey)).toString("base64") + "-----END PRIVATE KEY-----";
     const env = { ...ENV, FIREBASE_SA: JSON.stringify({ client_email: "x", private_key: pem }) };
-    for (const d of w.docs.values()) if (d.lastUsed) d.lastUsed = d.created = { timestampValue: new Date().toISOString() };
+    for (const d of w.docs.values()) if (d.lastUsed) d.lastUsed = d.created = { timestampValue: new Date(clock).toISOString() };
     globalThis.fetch = async (u, o) => (String(u).includes("/jwk/") ? json({ keys: [{ ...await crypto.subtle.exportKey("jwk", k.publicKey), kid }] }) : String(u).includes("oauth2.") ? json({ access_token: "tok", expires_in: 1 }) : String(u).startsWith("https://firestore.") ? w.opts.fetch(u, { ...o, headers: { Authorization: "Bearer tok" } }) : json({}, 404));
     const go = async (body) => { const r = await worker.fetch(new Request("https://w/api/account/nexus-computers", { method: body ? "POST" : "GET", headers: { Authorization: "Bearer " + token }, body: body && JSON.stringify(body) }), env, { waitUntil() {} }); return [r.status, await r.json()]; };
+    Date.now = () => clock;
     try {
       const [st, r] = await go();
       assert.equal(st, 200, JSON.stringify(r)); assert.equal(r.computers[0].name, "Work laptop");
       assert.deepEqual(await go({ id: r.computers[0].id }), [200, { removed: 1 }]);
-    } finally { globalThis.fetch = realFetch; }
+    } finally { globalThis.fetch = realFetch; Date.now = realNow; }
     assert.equal(await w.plan(key), 401);
   });
   test("a failure says so without the hash or the name", async () => {
