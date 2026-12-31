@@ -1,7 +1,7 @@
 // CISA Known Exploited Vulnerabilities, for tools that list recent KEV entries.
 //
-// First choice: the same-origin copy the daily refresh-feeds workflow writes from the real
-// CISA catalog (the newest 500 entries with full fields, plus the full-catalog count from
+// First choice: the same-origin copy that scripts/refresh-feeds.mjs writes from the real CISA
+// catalog before each release (the newest 500 entries with full fields, plus the full-catalog count from
 // the compact index). Fetching the live ~1.8 MB catalog through the edge proxy overruns the
 // free Worker's CPU limit (Cloudflare error 1102, sent without CORS headers), so the live
 // path is only a fallback. Rows use CISA's own field names, so callers need no mapping.
@@ -33,7 +33,8 @@ async function loadLive() {
   return { vulnerabilities, count: parseInt(d.count, 10) || vulnerabilities.length, catalogVersion: d.catalogVersion || "", updated: d.dateReleased || "", source: "live" };
 }
 
-// { vulnerabilities, count (full catalog size), catalogVersion, updated, source }.
+// { vulnerabilities, count (full catalog size), catalogVersion, updated, source }. Show
+// `updated` with core/feed-age.js.
 // Held 10 minutes; a failure is not cached.
 export function loadKevCatalog() {
   if (_p && Date.now() - _at < 600000) return _p;

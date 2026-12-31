@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 /*
- * refresh-feeds.mjs - Darknode live threat-feed refresher.
+ * refresh-feeds.mjs - Darknode threat-feed refresher.
+ *
+ * Run by hand on the release branch before the release check (docs/RELEASE.md, step 3), so
+ * the feeds that were tested are the ones that go live. There is no schedule.
  *
  * Zero external dependencies: uses the global fetch and node:fs only.
  *
@@ -11,7 +14,8 @@
  * omitted from the map and left untouched (do not invent a source).
  *
  * Safety contract:
- *   - A single feed that fails to fetch/parse/validate is SKIPPED, not fatal.
+ *   - A single feed that fails to fetch/parse/validate is SKIPPED, not fatal: the old copy
+ *     stays, and the last lines say what to write in the release record.
  *   - The process exits non-zero only if EVERY configured feed failed.
  *   - A feed file is only rewritten when the transform yields valid data.
  *
@@ -155,7 +159,7 @@ function transformEpss(body) {
 // endoflife.date product lifecycle data.
 // all.json lists every known slug; the allowlist in feeds-lib is intersected
 // with it (misses are logged, never fatal) and each product is then fetched
-// sequentially with a short pause so the daily job stays polite to the API.
+// sequentially with a short pause so the run stays polite to the API.
 const EOL_API = "https://endoflife.date/api";
 const EOL_PAUSE_MS = 150;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -287,7 +291,7 @@ async function refreshOne(feed) {
     throw new Error("transform produced no data");
   }
   // Validate the serialized form round-trips as JSON before touching disk. Large
-  // feeds (thousands of rows) are stored compact to keep the daily commit small;
+  // feeds (thousands of rows) are stored compact to keep the commit small;
   // small feeds stay pretty-printed for readable diffs.
   const serialized = (feed.compact || out.data.length > 2000 ? JSON.stringify(out) : JSON.stringify(out, null, 1)) + "\n";
   JSON.parse(serialized);
@@ -311,7 +315,7 @@ function selectFeeds(argv) {
 
 async function main() {
   let ok = 0;
-  let failed = 0;
+  const kept = [];
   const feeds = selectFeeds(process.argv.slice(2));
   if (!feeds.length) {
     console.error("no feeds selected");
@@ -323,11 +327,14 @@ async function main() {
       ok += 1;
       console.log(`[ok]   ${feed.file}: ${n} records from ${feed.url}`);
     } catch (err) {
-      failed += 1;
-      console.error(`[skip] ${feed.file}: ${err && err.message ? err.message : err}`);
+      let old = "missing";
+      try { old = "still the copy from " + String(JSON.parse(readFileSync(join(FEEDS_DIR, feed.file), "utf8")).updated || "an unknown date").slice(0, 10); } catch (_) {}
+      kept.push(`${feed.file}: could not be refreshed (${err && err.message ? err.message : err}), ${old}`);
+      console.error(`[skip] ${kept[kept.length - 1]}`);
     }
   }
-  console.log(`\nrefresh complete: ${ok} ok, ${failed} skipped, ${feeds.length} total`);
+  console.log(`\nrefresh complete: ${ok} ok, ${kept.length} skipped, ${feeds.length} total`);
+  console.log(kept.length ? `For the release record:\n${kept.map((k) => "- " + k).join("\n")}` : "For the release record: every feed was refreshed.");
   // Non-zero only when nothing at all refreshed.
   if (ok === 0) {
     console.error("all feeds failed to refresh");

@@ -17,7 +17,7 @@ Numbers in this file were measured on 2026-12-26. `npm run loc` recounts lines.
 | Firebase Auth and Firestore | `firebase/` | Accounts, profiles, workspaces, members, settings; access is enforced by the rules |
 | Firebase Hosting | `firebase.json` | Serves `dist/` with security headers and explicit routes |
 | Firebase Functions | `functions/` | **Not deployed.** Kept as a fallback implementation; see [functions/README.md](functions/README.md) |
-| Threat feeds | `public/data/feeds/`, `.github/workflows/refresh-feeds.yml` | Mirrors of public feeds (CISA KEV, FIRST EPSS, end-of-life dates, threat indicators), refreshed daily by a scheduled workflow |
+| Threat feeds | `public/data/feeds/`, `scripts/refresh-feeds.mjs` | Mirrors of public feeds (CISA KEV, FIRST EPSS, end-of-life dates, threat indicators), refreshed on the release branch before each deploy (`docs/RELEASE.md`). Every view shows the date, with a warning after 7 days (`public/js/core/feed-age.js`) |
 
 ## Browser app
 

@@ -17,6 +17,7 @@ import {
   DEFAULTS, TOOL_ID, COLUMNS, FORMATS, KIND_LABEL, WEIGHTS, DETECTIONS, SEV_RANK,
   detectFile, findingsToCsv, devicesToCsv, softwareToCsv, worklistToCsv, coverageToCsv, summaryText, exampleDataset,
 } from "./fleetcomply-engine.js?v=20261030c";
+import { feedWarn, setFeedText } from "/js/core/feed-age.js?v=20261230a";
 
 const ENGINE = engineUrl("./fleetcomply-engine.js?v=20261030c", import.meta);
 const P = "flt";
@@ -191,7 +192,7 @@ export function renderFleetComply(main) {
 
   fetch("/data/feeds/eol-products.json").then((r) => (r.ok ? r.json() : null)).then((j) => {
     if (!j || !Array.isArray(j.data)) throw new Error("bad feed");
-    eolFeed = j; $("eolhdr").textContent = "mirrored " + String(j.updated || "").slice(0, 10) + ", " + j.data.length + " products";
+    eolFeed = j; setFeedText($("eolhdr"), "mirrored " + String(j.updated || "").slice(0, 10) + ", " + j.data.length + " products.", j.updated);
   }).catch(() => { $("eolhdr").textContent = "mirror unavailable: end-of-life checks will be skipped"; });
 
   const datasetName = () => (isExample ? "synthetic example" : files.map((f) => f.name).join(", "));
@@ -435,7 +436,7 @@ export function renderFleetComply(main) {
         '<text x="' + (labelW + w + 6) + '" y="' + (y + 16) + '">' + x.devices + '</text><text class="m" x="' + (labelW + w + 34) + '" y="' + (y + 16) + '">' + esc(mark) + "</text>";
     }).join("") + "</svg>";
     $("pane").innerHTML = svg + '<div class="' + P + '-legend">' + [["eol", "end of life"], ["soon", "EOL within window"], ["supported", "supported"], ["unknown", "not mapped (see skipped)"]].map(([k, l]) => '<span><i style="background:' + color[k] + '"></i>' + esc(l) + "</span>").join("") + "</div>" +
-      '<p class="' + P + '-note">' + (result.summary.eolUpdated ? "End-of-life dates: endoflife.date, mirrored " + esc(result.summary.eolUpdated.slice(0, 10)) + "." : "EOL mirror not loaded: support status unknown.") + "</p>";
+      '<p class="' + P + '-note">' + (result.summary.eolUpdated ? "End-of-life dates: endoflife.date, mirrored " + esc(result.summary.eolUpdated.slice(0, 10)) + "." + feedWarn(result.summary.eolUpdated) : "EOL mirror not loaded: support status unknown.") + "</p>";
   }
 
   const FIND_COLS = [

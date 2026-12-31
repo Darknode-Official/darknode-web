@@ -14,6 +14,7 @@ import {
   DEFAULTS, DEFAULT_INTERNAL, TOOL_ID, COLUMNS, RULES, SEV_RANK, parseInput, findingsToCsv, inventoryToCsv, changesToCsv,
   firewallTicketText, summaryText, exampleDataset,
 } from "./netexposure-engine.js?v=20261030c";
+import { feedWarn, setFeedText } from "/js/core/feed-age.js?v=20261230a";
 
 const ENGINE = engineUrl("./netexposure-engine.js?v=20261030c", import.meta);
 const P = "nxp";
@@ -190,7 +191,7 @@ export function renderNetExposure(main) {
   const filters = { q: "", zone: "", type: "", risky: false, serviceView: "inventory" };
 
   // ---- end-of-life mirror (same origin, loaded on mount) ----
-  const renderFeed = () => { $("feed").textContent = eolFeed ? "End-of-life feed: endoflife.date, mirrored " + String(eolFeed.updated || "").slice(0, 10) + ", " + (eolFeed.count || (eolFeed.data || []).length) + " products." : "End-of-life feed: not loaded, so end-of-life checks are skipped."; };
+  const renderFeed = () => { if (!eolFeed) { $("feed").textContent = "End-of-life feed: not loaded, so end-of-life checks are skipped."; return; } setFeedText($("feed"), "End-of-life feed: endoflife.date, mirrored " + String(eolFeed.updated || "").slice(0, 10) + ", " + (eolFeed.count || (eolFeed.data || []).length) + " products.", eolFeed.updated); };
   fetch("/data/feeds/eol-products.json").then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && Array.isArray(j.data)) eolFeed = j; renderFeed(); }).catch(() => renderFeed());
 
   // ---- files and the scans panel ----
@@ -350,7 +351,7 @@ export function renderNetExposure(main) {
     if (tab === "certs") return drawSimple(pane, "certs", CERT_COLS, result.tables.certificates, (c) => c.ip + "|" + c.port, (k) => showService(k.split("|")[0], Number(k.split("|")[1])), "Sorted by days left. Click a row for the full scanner output.");
     if (tab === "changes") return drawChanges(pane);
     if (tab === "eol") return drawSimple(pane, "eol", EOL_COLS, result.tables.eol, (e) => e.ip + "|" + e.port + "|" + e.slug, (k) => showService(k.split("|")[0], Number(k.split("|")[1])),
-      "Matched against endoflife.date (mirrored " + esc(String(result.summary.eolFeedUpdated || "").slice(0, 10) || "not loaded") + "). OpenSSH has no endoflife.date entry, so it is mapped to the Debian / Ubuntu release its package suffix names; plain upstream versions are not guessed. Banners can lag distribution back-ports.");
+      "Matched against endoflife.date (mirrored " + esc(String(result.summary.eolFeedUpdated || "").slice(0, 10) || "not loaded") + ")." + (result.summary.eolFeedUpdated ? feedWarn(result.summary.eolFeedUpdated) : "") + " OpenSSH has no endoflife.date entry, so it is mapped to the Debian / Ubuntu release its package suffix names; plain upstream versions are not guessed. Banners can lag distribution back-ports.");
   }
 
   // Column sets

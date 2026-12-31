@@ -27,5 +27,5 @@ Allow: /
 Sitemap: https://darknode.ai/sitemap.xml
 
 # Darknode: finds the real security risks in your domain, code, dependencies and cloud,
-# ranked by live exploitation data, with a free domain check.
+# ranked by real exploitation data, with a free domain check.
 # https://darknode.ai  |  Summary for language models: https://darknode.ai/llms.txt

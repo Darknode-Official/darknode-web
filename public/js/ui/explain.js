@@ -17,7 +17,7 @@ const LS_OFF = "dn_explain";
 
 export const EXPLAIN = {
   // ---- Plans ----
-  "plan.free": { title: "Free", body: "Quick Checks, the Personal space, the live vulnerability feed, one watched domain with email alerts and the Darknode assistant. Findings stay in this browser.", src: "Preview pricing — checkout is not live yet." },
+  "plan.free": { title: "Free", body: "Quick Checks, the Personal space, the vulnerability feed, one watched domain with email alerts and the Darknode assistant. Findings stay in this browser.", src: "Preview pricing — checkout is not live yet." },
   "plan.pro": { title: "Pro", body: "Adds the Exposure and Application Security tools, saved findings and reports, cloud sync, monitors for more domains, deadline clocks and the paid AI models.", src: "Preview pricing — checkout is not live yet." },
   "plan.team": { title: "Team", body: "Adds the Organization space, the identity and security-operations tools, and shared workspaces with roles and an audit log.", src: "Preview pricing — checkout is not live yet." },
   "plan.enterprise": { title: "Enterprise", body: "Adds the Risk & Resilience and Compliance tools, private deployment, a compliance pack with DPA, and dedicated support. Single sign-on is on the roadmap.", src: "Contact sales — mailto link." },

@@ -13,6 +13,7 @@ import {
 import { osvQuery, osvVuln, pool } from "./codescan/github.js";
 import { maliciousFix } from "./core/osv-malicious.js";
 import { acctKey } from "/js/core/account.js"; // per-account storage key
+import { feedAge, feedWarn } from "/js/core/feed-age.js?v=20261230a";
 
 // Live exploitation probability from FIRST EPSS. CORS-enabled; batched (the API
 // caps the cve= list, so we chunk). Returns a merged CVE -> {epss,percentile} Map
@@ -211,9 +212,9 @@ export function renderSupplyChainAnalyzer(main) {
       // mirrored CISA KEV catalog (same-origin) and live FIRST EPSS. This runs
       // BEFORE scoring so KEV/EPSS raise the risk weight of exploited flaws.
       const cves = [...new Set(rows.filter((r) => r.f.type === "vulnerability" && /^CVE-/i.test(r.f.cve || "")).map((r) => r.f.cve.toUpperCase()))];
-      let kevSet = null, epssMap = null, intelNote = "";
+      let kevSet = null, kevUpdated = "", epssMap = null, intelNote = "";
       if (cves.length) {
-        try { const kr = await fetch("/data/feeds/cisa-kev.json"); if (kr.ok) kevSet = kevCveSet(await kr.json()); } catch (_) {}
+        try { const kr = await fetch("/data/feeds/cisa-kev.json"); if (kr.ok) { const k = await kr.json(); kevSet = kevCveSet(k); kevUpdated = k.updated || ""; } } catch (_) {}
         try { epssMap = await fetchEpss(cves); } catch (_) {}
         rows.forEach((r) => {
           const cve = (r.f.cve || "").toUpperCase();
@@ -250,7 +251,7 @@ export function renderSupplyChainAnalyzer(main) {
         (anyRange ? "Some versions are ranges; those were scanned at the range lower bound — paste a lockfile for exact results. " : "") +
         (unversioned ? unversioned + " dependency(ies) had no resolvable version and were not scanned. " : "") +
         intelNote +
-        "Known-exploited status is from the CISA KEV catalog; EPSS is the FIRST probability of exploitation within 30 days. Typosquat suspicion is a name-similarity heuristic, not proof.</p>";
+        "Known-exploited status is from the CISA KEV catalog" + (kevSet ? ", updated " + (feedAge(kevUpdated).day || "on an unknown date") + "." + feedWarn(kevUpdated) : ".") + " EPSS is the FIRST probability of exploitation within 30 days. Typosquat suspicion is a name-similarity heuristic, not proof.</p>";
 
       if (osvError) html += '<p style="color:' + SEV.high + ';font-size:.78rem">Live advisory lookup failed: ' + esc(osvError) + ' Dependencies were parsed but not scanned for vulnerabilities.</p>';
 

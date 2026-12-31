@@ -16,6 +16,7 @@ import {
   DEFAULTS, TOOL_ID, COLUMNS, COLUMN_LABELS, SEV_RANK, CONF_RANK, DEFAULT_INTERNAL_CIDRS, DEV_HOSTS, CATALOG, detectFile,
   findingsToCsv, shadowSaasCsv, tableToCsv, blocklistText, userReportText, summaryText, exampleDataset,
 } from "./proxyhunt-engine.js?v=20261030c";
+import { setFeedText } from "/js/core/feed-age.js?v=20261230a";
 
 const ENGINE = engineUrl("./proxyhunt-engine.js?v=20261030c", import.meta);
 const P = "pxh";
@@ -292,7 +293,7 @@ export function renderProxyHunt(main) {
   $("feed").addEventListener("change", async () => {
     const info = $("feedinfo");
     if (!$("feed").checked) { info.textContent = "Off. Turning it on loads a dated same-origin copy; it is not a live lookup."; return; }
-    const show = (j) => { info.textContent = "Mirrored " + String(j.updated || "").slice(0, 10) + ": " + fmtNum(j.data.length) + " IPs from " + (j.source || "the mirror") + "."; };
+    const show = (j) => setFeedText(info, "Mirrored " + String(j.updated || "").slice(0, 10) + ": " + fmtNum(j.data.length) + " IPs from " + (j.source || "the mirror") + ".", j.updated);
     if (feed) { show(feed); return; }
     info.textContent = "Loading the mirrored list...";
     try {

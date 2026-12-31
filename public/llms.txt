@@ -1,10 +1,10 @@
 # Darknode
 
-> Darknode finds the real security risks in a domain, code, dependencies and cloud configuration, ranks them by live exploitation data (CISA KEV and FIRST EPSS) rather than by an AI model's opinion, and gives a concrete fix for each. It starts with a free domain check that needs no sign-up.
+> Darknode finds the real security risks in a domain, code, dependencies and cloud configuration, ranks them by real exploitation data (CISA KEV and FIRST EPSS) rather than by an AI model's opinion, and gives a concrete fix for each. It starts with a free domain check that needs no sign-up.
 
 Darknode runs in the browser (the Deck workspace at darknode.ai), as a desktop app for macOS, Windows and Linux, and as a command-line tool (the Darknode CLI, which includes the Nexus terminal coding agent). Checks are deterministic: each result shows how it was reached. Use it only on systems you own or are authorized to assess.
 
-Plans: Free ($0) includes the domain, email and certificate checks, the live vulnerability feed, one watched domain with email alerts, and the Darknode assistant at 50 messages a day. Pro ($29 per user a month) adds the exposure and application security tools, saved findings and reports, premium AI models, monitors and deadline clocks. Team ($79 per user a month) adds shared workspaces, roles and the organization tools. Enterprise is custom. Paid plans are in preview: checkout is not live yet, so upgrades are requested and granted by hand.
+Plans: Free ($0) includes the domain, email and certificate checks, the vulnerability feed, one watched domain with email alerts, and the Darknode assistant at 50 messages a day. Pro ($29 per user a month) adds the exposure and application security tools, saved findings and reports, premium AI models, monitors and deadline clocks. Team ($79 per user a month) adds shared workspaces, roles and the organization tools. Enterprise is custom. Paid plans are in preview: checkout is not live yet, so upgrades are requested and granted by hand.
 
 ## Product
 

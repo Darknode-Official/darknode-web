@@ -8,6 +8,7 @@ import { mountLandingCheck } from "/js/check/landing-check.js?v=1";
 import { HOME, PAGES, applyPageMeta } from "/js/site-meta.js?v=1";
 import { CLAUDE_ON } from "/js/core/builtin-claude.js?v=1";
 import { checksumHtml } from "/js/checksum.js?v=1";
+import { feedAge, feedWarn } from "/js/core/feed-age.js?v=20261230a";
 
 const GITHUB = "https://github.com/Darknode-Official";
 
@@ -58,7 +59,7 @@ function kevName(vendor, product) {
   return pl === vl || pl.startsWith(vl + " ") ? p : v + " " + p;
 }
 
-// Hero side panel: the newest CISA KEV additions from the daily same-origin feed. Real data
+// Hero side panel: the newest CISA KEV additions from the saved copy of the list. Real data
 // only; on failure the panel says so instead of showing anything made up.
 function loadHeroLive(view) {
   const box = view.querySelector("#hxLiveB"); if (!box) return;
@@ -66,11 +67,11 @@ function loadHeroLive(view) {
   fetch("/data/feeds/kev-recent.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).then((d) => {
     if (!box.isConnected) return;
     const rows = (d && Array.isArray(d.data) ? d.data : []).slice(0, 5);
-    if (!rows.length) { box.innerHTML = '<div class="hx-live-msg">No new entries in the last two weeks.</div>'; return; }
+    if (!rows.length) { box.innerHTML = '<div class="hx-live-msg">The list has no recent entries.</div>'; return; }
     box.innerHTML = rows.map((v) => `<a class="hx-row" href="https://nvd.nist.gov/vuln/detail/${encodeURIComponent(v.cve)}" target="_blank" rel="noopener"><span class="hx-cve">${e(v.cve)}</span><span class="hx-what">${e(kevName(v.vendor, v.product))}${v.ransomware ? ' <span class="hx-rw">Ransomware</span>' : ""}</span><span class="hx-when">${e(String(v.dateAdded || "").slice(5))}</span></a>`).join("");
     const f = view.querySelector("#hxLiveF");
-    if (f && d.count) f.textContent = d.count + " added to the catalog in the last 14 days" + (d.catalogVersion ? " (version " + d.catalogVersion + ")" : "") + ". The Deck matches them against what you run.";
-  }).catch(() => { if (box.isConnected) box.innerHTML = '<div class="hx-live-msg">The live feed could not be loaded right now.</div>'; });
+    if (f && d.count) f.innerHTML = "List updated " + e(feedAge(d.updated).day || "on an unknown date") + ": " + (+d.count || 0) + " added in the 14 days before that." + feedWarn(d.updated) + " The Deck matches them against what you run.";
+  }).catch(() => { if (box.isConnected) box.innerHTML = '<div class="hx-live-msg">The list could not be loaded right now.</div>'; });
 }
 
 // The home page's "What it checks" grid. Every line must stay true of what ships (the Deck's
@@ -101,13 +102,13 @@ const CHECKS = [
 // pricing cards and the docs FAQ "Which tools do I get on my plan?".
 const FAQ = [
   ["What is free, and how do paid plans work?",
-    "Free includes the Quick Checks (email security, website headers, certificates, DNS, breaches and CVEs), the Personal space (with a supplier check of 3 domains per run), a Cyber Essentials and CIS IG1 readiness view, the live vulnerability feed, a local security graph and case files, the free browser tools in the Tool Library, one watched domain with email alerts, and the Darknode assistant with 50 messages a day. The CLI is free to run from source. Pro adds the Exposure and Application Security tools, saved findings and reports, premium AI models, cloud sync, supplier checks of 25 domains per run, a monthly summary email, monitors for more domains and known-exploited CVEs, and deadline clocks; Team adds the Organization space, identity and security-operations tools and shared workspaces, which the owner can let members use the owner&rsquo;s plan in; Enterprise adds risk and compliance tooling. Tools outside your plan are not shown; the home only names the plan that includes a setup step or a full look-alike result. Paid plans are in preview: checkout is not live yet, so upgrades are requested and granted by hand and no payment is taken."],
+    "Free includes the Quick Checks (email security, website headers, certificates, DNS, breaches and CVEs), the Personal space (with a supplier check of 3 domains per run), a Cyber Essentials and CIS IG1 readiness view, the vulnerability feed, a local security graph and case files, the free browser tools in the Tool Library, one watched domain with email alerts, and the Darknode assistant with 50 messages a day. The CLI is free to run from source. Pro adds the Exposure and Application Security tools, saved findings and reports, premium AI models, cloud sync, supplier checks of 25 domains per run, a monthly summary email, monitors for more domains and known-exploited CVEs, and deadline clocks; Team adds the Organization space, identity and security-operations tools and shared workspaces, which the owner can let members use the owner&rsquo;s plan in; Enterprise adds risk and compliance tooling. Tools outside your plan are not shown; the home only names the plan that includes a setup step or a full look-alike result. Paid plans are in preview: checkout is not live yet, so upgrades are requested and granted by hand and no payment is taken."],
   ["Does our code or data leave our environment?",
     "Your saved findings stay in your browser unless you turn on cloud sync, a Pro feature. Code, cloud and infrastructure-as-code files you load are analysed on your device and are not uploaded to us; dependency checks send package names and versions to the public OSV database. Live checks against a domain (DNS, headers, certificate transparency) go through our edge proxy and are not stored. The built-in assistant sends your question through that proxy to " + (CLAUDE_ON ? "the model you choose (Google Gemini or Anthropic Claude)" : "Google Gemini") + "; we do not log or store prompts or answers. Nexus in the CLI can use a local Ollama model, so nothing leaves your machine."],
   ["Can I run Darknode offline or air-gapped?",
     "The CLI and Nexus can. Install them from source and use a local Ollama model, and they run on your own machine without a Darknode account; Nexus has <code>/offline</code> to block cloud engines entirely. The website and the desktop app need a connection: sign-in, live domain checks and the hosted assistant go through our servers."],
   ["How is this different from a standalone scanner?",
-    "Most tools cover one surface. Darknode checks your domain, code, dependencies and cloud configuration in one workspace, ranks findings with deterministic rules and live exploitation data (CISA KEV and FIRST EPSS) rather than a model&rsquo;s opinion, and gives each one a concrete fix. The optional assistant explains findings and drafts remediation steps; it never decides severity."],
+    "Most tools cover one surface. Darknode checks your domain, code, dependencies and cloud configuration in one workspace, ranks findings with deterministic rules and real exploitation data (CISA KEV and FIRST EPSS) rather than a model&rsquo;s opinion, and gives each one a concrete fix. The optional assistant explains findings and drafts remediation steps; it never decides severity."],
   ["Which AI models does it use, and do I need a key?",
     "No key is needed to start. On darknode.ai the built-in assistant runs Google Gemini (3.6 Flash by default)" + (CLAUDE_ON ? ", and once you sign in, Claude Sonnet 5.6 and Haiku 5.5 (Free: 50 messages a day, 15 of them on Claude; both need a verified email). Pro adds Claude Fable 5.2, Claude Opus 5.6 and Gemini 3.8 Flash, and raises the limits to 500 and 150. Claude and Gemini also each have a daily limit shared by all users; if one is reached, it is unavailable until midnight UTC." : ". Signed in with a verified email, you get 50 messages a day on the Free plan. Pro raises that to 500 and adds Gemini 3.8 Flash. There is also a daily limit shared by all users; if it is reached, the assistant is unavailable until midnight UTC.") + " Google may use what you send to Gemini to improve its products, and its reviewers may read it, so don&rsquo;t send it anything confidential. That also applies to messages sent before we added this notice on December 28, 2026. Gemini and Smart mode are not available in the EEA, the UK or Switzerland. You can also connect your own provider key. Nexus, the terminal agent in the CLI, drives six engines through one interface: Claude Code, the Gemini CLI, Codex, OpenCode, Aider, and Ollama for free local models. There is no per-token billing on any plan."],
   ["Is it legal to use?",
@@ -535,8 +536,8 @@ export function renderLanding(view, actions) {
         </div>
         <aside class="hx-live" id="hxLive" aria-label="Newly exploited vulnerabilities">
           <div class="hx-live-h"><span class="hx-dot"></span><b>Newly exploited</b><span class="hx-src">CISA KEV</span></div>
-          <div class="hx-live-b" id="hxLiveB"><div class="hx-live-msg">Loading the live feed…</div></div>
-          <div class="hx-live-f" id="hxLiveF">Real vulnerabilities attackers are using now, refreshed daily. The Deck matches them against what you run.</div>
+          <div class="hx-live-b" id="hxLiveB"><div class="hx-live-msg">Loading the list…</div></div>
+          <div class="hx-live-f" id="hxLiveF">Real vulnerabilities attackers are using. The Deck matches them against what you run.</div>
         </aside>
         <div class="dmc-out" id="dmcOut" aria-live="polite" hidden></div>
         </div>
@@ -577,7 +578,7 @@ export function renderLanding(view, actions) {
         <div class="lt-grid">
           ${CHECKS.map((c) => `<div class="lt-card"><div class="lt-card-h"><span class="lt-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${c.icon}</svg></span><h3>${c.title}</h3></div><p>${c.what}</p><p class="lt-fix"><b>You get</b> ${c.fix}</p></div>`).join("")}
         </div>
-        <p class="lt-note">Domain, email and certificate checks and the live vulnerability feed are free. Code, dependency, cloud and attack-surface scanning come with Pro. <a href="/pricing">Compare plans</a></p>
+        <p class="lt-note">Domain, email and certificate checks and the vulnerability feed are free. Code, dependency, cloud and attack-surface scanning come with Pro. <a href="/pricing">Compare plans</a></p>
       </div>
     </section>
 
@@ -647,12 +648,12 @@ ${pageOnly}
           <div class="price-card">
             <div class="price-tier">Free</div>
             <div class="price-amount">$0<span class="price-period">/forever</span></div>
-            <p class="price-desc">Quick checks, the live feed and the assistant, for individuals and evaluation.</p>
+            <p class="price-desc">Quick checks, the vulnerability feed and the assistant, for individuals and evaluation.</p>
             <ul class="price-features compact">
               <li>Free browser tools in the Tool Library</li>
               <li>Quick Checks: email security, headers, certificates, DNS, breaches, CVEs</li>
               <li>Personal space: domain, supplier, link, secret and data checks</li>
-              <li>Live vulnerability feed (CVE and known-exploited)</li>
+              <li>Vulnerability feed (new CVEs and known-exploited)</li>
               <li>Local-only security graph &amp; case files</li>
               <li>Watch 1 domain: certificate, registration, email/DNS and website changes, alerts by email</li>
               <li>Supplier check: 3 supplier domains per run, with CSV</li>

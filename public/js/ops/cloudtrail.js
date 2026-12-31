@@ -16,6 +16,7 @@ import {
   DEFAULTS, TOOL_ID, COLUMNS, RULES, PLATFORM_LABEL, SEV_RANK, CONF_RANK, detectFile,
   findingsToCsv, iocsToCsv, principalsToCsv, ipsToCsv, timelineToCsv, queriesText, summaryText, exampleDataset,
 } from "./cloudtrail-engine.js?v=20261029c";
+import { setFeedText } from "/js/core/feed-age.js?v=20261230a";
 
 const ENGINE = engineUrl("./cloudtrail-engine.js?v=20261029c", import.meta);
 const P = "ctl";
@@ -304,7 +305,7 @@ export function renderCloudTrail(main) {
   $("feed").addEventListener("change", async () => {
     const on = $("feed").checked, info = $("feedinfo");
     if (!on) { info.textContent = "Off. Turning it on loads a dated same-origin copy; it is not a live lookup."; return; }
-    if (feed) { info.textContent = "Mirrored " + String(feed.updated || "").slice(0, 10) + ": " + fmtNum((feed.data || []).length) + " IPs from " + (feed.source || "the mirror") + "."; return; }
+    if (feed) { setFeedText(info, "Mirrored " + String(feed.updated || "").slice(0, 10) + ": " + fmtNum((feed.data || []).length) + " IPs from " + (feed.source || "the mirror") + ".", feed.updated); return; }
     info.textContent = "Loading the mirrored list...";
     try {
       const res = await fetch(FEED_URL, { cache: "no-cache" });
@@ -312,7 +313,7 @@ export function renderCloudTrail(main) {
       const j = await res.json();
       if (!j || !Array.isArray(j.data)) throw new Error("unexpected feed shape");
       feed = j;
-      info.textContent = "Mirrored " + String(j.updated || "").slice(0, 10) + ": " + fmtNum(j.data.length) + " IPs from " + (j.source || "the mirror") + ".";
+      setFeedText(info, "Mirrored " + String(j.updated || "").slice(0, 10) + ": " + fmtNum(j.data.length) + " IPs from " + (j.source || "the mirror") + ".", j.updated);
     } catch (e) {
       $("feed").checked = false;
       info.textContent = "The mirrored list could not be loaded (" + ((e && e.message) || e) + "). The rule stays skipped unless you paste your own IPs.";

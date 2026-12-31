@@ -51,6 +51,21 @@ group("digest/certRows", () => {
 });
 
 group("digest/buildDigest", () => {
+  test("after the first digest: exactly the entries not sent yet, however old the list is", () => {
+    const kevAt = "2026-10-31T09:00:00Z", d = (prefs, o) => buildDigest({ kev: KEV, kevAt, prefs, now: NOW, ...o });
+    assert.ok(d({ kevSent: ["CVE-2026-0001"] }).text.includes("CVE-2026-0002")); // too old for "7 days", but never sent
+    assert.notOk(d({ kevSent: ["CVE-2026-0001"] }).text.includes("CVE-2026-0001"));
+    assert.ok(d({ kevSent: KEV.map((v) => v.cve) }).empty);
+    assert.ok(d({ kevSent: KEV.map((v) => v.cve) }, { test: true }).text.includes("CVE-2026-0001")); // a test email still shows the week
+  });
+  test("the list's date is in the email, with a warning after 7 days", () => {
+    const at = (kevAt) => buildDigest({ kev: KEV, kevAt, now: NOW });
+    for (const k of ["text", "html"]) {
+      assert.ok(at("2026-10-31T09:00:00Z")[k].includes("List updated 2026-10-31.")); assert.notOk(at("2026-10-31T09:00:00Z")[k].includes("days old"));
+      assert.ok(at("2026-10-20T09:00:00Z")[k].includes("13 days old, so newer entries may be missing"));
+      assert.ok(at("")[k].includes("on an unknown date"));
+    }
+  });
   test("only this week's KEV entries, with ransomware flagged", () => {
     const d = buildDigest({ kev: KEV, now: NOW, unsubUrl: "https://x/u" });
     assert.ok(d.text.includes("CVE-2026-0001"));

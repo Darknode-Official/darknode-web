@@ -1262,7 +1262,7 @@ function renderHome(main, user, isOwner, show) {
   const svcRow = (sec) => `<button class="awh-link" data-sec="${esc(sec)}"><span class="awh-link-t">${esc(navLabel(sec))}</span><span class="awh-link-g">${esc(navGroup(sec))}</span></button>`;
   main.innerHTML = `
     <div class="awh-head">
-      <div><h1 class="pg-h1">Console Home</h1><p class="awh-sub">${name ? "Signed in as " + esc(name) + ". " : ""}Offensive security, reconnaissance, OSINT, forensics, malware analysis, blue-team and threat intelligence in one console — with live threat intel, Darknode AI and hands-on training labs.</p></div>
+      <div><h1 class="pg-h1">Console Home</h1><p class="awh-sub">${name ? "Signed in as " + esc(name) + ". " : ""}Offensive security, reconnaissance, OSINT, forensics, malware analysis, blue-team and threat intelligence in one console — with threat intel, Darknode AI and hands-on training labs.</p></div>
       <div class="awh-actions"><button class="btn ghost" data-sec="docs">Documentation</button><button class="btn" data-sec="ai">Ask Darknode AI</button></div>
     </div>
     <div class="awh-grid">

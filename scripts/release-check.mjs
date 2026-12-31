@@ -66,7 +66,13 @@ done(!/Co-Authored-By:/i.test(log));
 if (changed.some((f) => f.startsWith("firebase/"))) warns.push("Firestore/Storage rules changed: deploy them first and run the rules emulator tests (test/rules/)");
 if (changed.some((f) => f.startsWith("worker/"))) warns.push("Worker changed: deploy to staging (wrangler --env staging) before production");
 
-// 7. Build and tests
+// 7. Feeds: refreshed on this branch, so what is tested is what goes live. An old copy may
+// ship when its source is down, but the release record has to say so.
+const FEEDS = "public/data/feeds/", age = (f) => (Date.now() - Date.parse(JSON.parse(readFileSync(FEEDS + f, "utf8")).updated || "")) / 36e5;
+const old = readFileSync("scripts/refresh-feeds.mjs", "utf8").match(/(?<=^ {4}file: ")[^"]+/gm).filter((f) => !(age(f) < 24));
+if (old.length) warns.push(`feeds not refreshed in the last 24 hours: ${old.join(", ")}. Before a deploy, run node scripts/refresh-feeds.mjs, commit, and check again. If a source is down, say so in the release record`);
+
+// 8. Build and tests
 const run = (name, cmd, a) => { step(name); const r = spawnSync(cmd, a, { encoding: "utf8" }); const ok = r.status === 0; if (!ok) fails.push(`${name} failed:\n${(r.stdout + r.stderr).split("\n").slice(-15).join("\n")}`); done(ok); return r.stdout || ""; };
 const build = run("release build", process.execPath, ["scripts/build.mjs"]);
 const tests = run("npm test", "npm", ["test", "--silent"]);

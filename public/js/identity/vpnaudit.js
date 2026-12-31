@@ -17,6 +17,7 @@ import {
   DEFAULTS, TOOL_ID, PRODUCTS, PRODUCT_LABEL, FORMAT_LABEL, DEFAULT_INTERNAL_CIDRS, parseInput, columnSpec,
   findingsToCsv, revocationCsv, blocklistText, userReportText, summaryText, exampleDataset,
 } from "./vpnaudit-engine.js?v=20261029e";
+import { setFeedText } from "/js/core/feed-age.js?v=20261230a";
 
 const ENGINE = engineUrl("./vpnaudit-engine.js?v=20261029e", import.meta);
 const FEED_URL = "/data/feeds/malicious-ips.json";
@@ -209,7 +210,7 @@ export function renderVpnAudit(main) {
       const j = await res.json();
       const ips = (Array.isArray(j.data) ? j.data : Array.isArray(j) ? j : []).map((d) => (typeof d === "string" ? d : d && d.ip)).filter(Boolean);
       feed = { ips, updated: j.updated || null, source: j.source || "" };
-      $("feed").textContent = "Malicious-IP feed: " + num(ips.length) + " addresses from " + (feed.source || "the mirrored feed") + ", mirrored same-origin, updated " + dt(feed.updated) + " UTC. Matches are leads, not proof.";
+      setFeedText($("feed"), "Malicious-IP feed: " + num(ips.length) + " addresses from " + (feed.source || "the mirrored feed") + ", mirrored same-origin, updated " + dt(feed.updated) + " UTC. Matches are leads, not proof.", feed.updated);
     } catch (e) {
       feed = null;
       $("feed").textContent = "Malicious-IP feed not available (" + (e && e.message || e) + "); the feed check will be listed as skipped.";

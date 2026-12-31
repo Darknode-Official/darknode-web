@@ -3,6 +3,7 @@
 // incident, evidence and custody notes, kept in this browser under the same keys as before.
 // Copyright (c) 2026 Darknode-Official. All rights reserved.
 import { acctKey } from "/js/core/account.js"; // per-account storage key
+import { feedAge, feedWarnText } from "/js/core/feed-age.js?v=20261230a";
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -116,7 +117,7 @@ function loadFeedStatus() {
     return fetch('/data/feeds/' + f.file, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (d) {
       var rows = Array.isArray(d.data) ? d.data : [];
       var t = Date.parse(d.updated || '');
-      return Object.assign({}, f, { count: parseInt(d.count, 10) || rows.length, updated: isNaN(t) ? null : t, stale: isNaN(t) || Date.now() - t > 3 * 86400000, rows: rows });
+      return Object.assign({}, f, { count: parseInt(d.count, 10) || rows.length, updated: isNaN(t) ? null : t, stale: feedAge(d.updated).old, rows: rows });
     }).catch(function (e) { return Object.assign({}, f, { error: String(e.message || e), count: 0, rows: [] }); });
   }));
   _feedStatus.catch(function () { _feedStatus = null; });
@@ -376,16 +377,16 @@ function renderThreatIntel(c) {
     } else if (tab === 'feeds') {
       ic.innerHTML =
         '<div class="ag-panel">' +
-          '<div class="ag-panel-h"><span style="color:var(--acc)">LIVE THREAT FEEDS</span><span style="flex:1"></span><span style="color:var(--mut)">' + LIVE_FEEDS.length + ' feeds, refreshed daily</span></div>' +
+          '<div class="ag-panel-h"><span style="color:var(--acc)">THREAT FEEDS</span><span style="flex:1"></span><span style="color:var(--mut)">' + LIVE_FEEDS.length + ' feeds, saved copies</span></div>' +
           '<div class="ag-panel-b" id="ag-feedtbl"><div style="color:var(--mut);font-size:.72rem;padding:12px 0">Reading feed status…</div></div>' +
         '</div>';
       loadFeedStatus().then(function (fs) {
         var box = ic.querySelector('#ag-feedtbl'); if (!box || !box.isConnected) return;
-        box.innerHTML = '<table class="ag-tbl"><thead><tr><th>Feed Name</th><th>Type</th><th>Status</th><th>Records</th><th>Last Sync</th><th>Categories</th></tr></thead><tbody>' +
+        box.innerHTML = '<table class="ag-tbl"><thead><tr><th>Feed Name</th><th>Type</th><th>Status</th><th>Records</th><th>Updated</th><th>Categories</th></tr></thead><tbody>' +
           fs.map(function (f) {
             var st = f.error ? 'Unavailable' : f.stale ? 'Stale' : 'Current';
             var stColor = st === 'Current' ? '#00e676' : st === 'Stale' ? '#ffd600' : '#ff1744';
-            return '<tr><td style="font-weight:600">' + esc(f.name) + '</td><td style="color:var(--mut);font-size:.62rem">' + esc(f.type) + '</td><td><span class="ag-badge" style="background:' + stColor + '22;color:' + stColor + ';border:1px solid ' + stColor + '44">' + st + '</span></td><td style="font-variant-numeric:tabular-nums">' + (f.error ? '-' : f.count.toLocaleString()) + '</td><td style="color:var(--mut);font-size:.62rem">' + esc(f.error ? f.error : feedTime(f.updated)) + '</td><td style="font-size:.62rem">' + f.categories.join(', ') + '</td></tr>';
+            return '<tr><td style="font-weight:600">' + esc(f.name) + '</td><td style="color:var(--mut);font-size:.62rem">' + esc(f.type) + '</td><td><span class="ag-badge" style="background:' + stColor + '22;color:' + stColor + ';border:1px solid ' + stColor + '44">' + st + '</span></td><td style="font-variant-numeric:tabular-nums">' + (f.error ? '-' : f.count.toLocaleString()) + '</td><td style="color:var(--mut);font-size:.62rem">' + esc(f.error ? f.error : feedTime(f.updated)) + (f.stale && !f.error ? '<br><b style="color:var(--warn,#8a6314)">' + feedWarnText(f.updated) + '</b>' : '') + '</td><td style="font-size:.62rem">' + f.categories.join(', ') + '</td></tr>';
           }).join('') + '</tbody></table>' +
           '<p style="color:var(--mut);font-size:.68rem;margin:10px 0 0">abuse.ch ThreatFox, URLhaus and Feodo Tracker now require an API key and are not connected.</p>';
       });
