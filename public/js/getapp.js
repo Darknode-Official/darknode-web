@@ -1,5 +1,6 @@
 // Downloads section — desktop app + CLI, hosted on GitHub Releases.
 import { isDesktop } from "/js/core/desktop.js";
+import { checksumHtml } from "/js/checksum.js?v=1";
 // Fetches the live release assets so file sizes and versions are always current.
 const REPO = "Darknode-Official/darknode-app";
 const TAG = "latest";
@@ -108,9 +109,9 @@ export function renderDownloads(main) {
     <p class="muted" style="font-size:.8rem;margin-top:16px">All rights reserved.</p>`;
   const builds = main.querySelector("#dlBuilds");
   const cmpVer = (a, b) => { const pa = (a || "0").split(".").map(Number), pb = (b || "0").split(".").map(Number); for (let i = 0; i < 3; i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0); } return 0; };
-  const osBtn = (m, a) => { const ver = verOf(a.name); return `<a class="dl-osbtn" style="border-radius:var(--btn-radius,4px)" href="${esc(a.browser_download_url)}" download>
+  const osBtn = (m, a) => { const ver = verOf(a.name); return `<div><a class="dl-osbtn" style="border-radius:var(--btn-radius,4px)" href="${esc(a.browser_download_url)}" download>
       <span class="dl-os">${esc(m.os)}</span>
-      <span class="dl-fmt">${esc(m.fmt)}${ver ? " · v" + esc(ver) : ""} · ${esc(fmtSize(a.size))}</span></a>`; };
+      <span class="dl-fmt">${esc(m.fmt)}${ver ? " · v" + esc(ver) : ""} · ${esc(fmtSize(a.size))}</span></a>${checksumHtml(a)}</div>`; };
   const fallback = () => {
     builds.innerHTML = `<p class="muted" style="margin:0 0 10px">Live release info could not be loaded. Every installer is on the latest release page:</p>
       <div class="dl-btnrow">

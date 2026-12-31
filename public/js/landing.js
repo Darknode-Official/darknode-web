@@ -7,6 +7,7 @@ import { collection, addDoc, serverTimestamp } from "https://www.gstatic.com/fir
 import { mountLandingCheck } from "/js/check/landing-check.js?v=1";
 import { HOME, PAGES, applyPageMeta } from "/js/site-meta.js?v=1";
 import { CLAUDE_ON } from "/js/core/builtin-claude.js?v=1";
+import { checksumHtml } from "/js/checksum.js?v=1";
 
 const GITHUB = "https://github.com/Darknode-Official";
 
@@ -41,7 +42,7 @@ async function appResolveAsset(os) {
       const assets = rel.assets || [];
       for (const re of (APP_OS_MATCH[os] || [])) {
         const a = assets.find((x) => re.test(x.name || ""));
-        if (a && a.browser_download_url) return a.browser_download_url;
+        if (a && a.browser_download_url) return a;
       }
     }
   } catch (_) {}
@@ -611,7 +612,8 @@ export function renderLanding(view, actions) {
             ${APP_DL_LIVE ? `<div class="bento-dl">
               <a class="btn sm" id="app-dl" href="${APP_RELEASES}" target="_blank" rel="noopener">Download the app</a>
               <a class="bento-dl-alt" id="app-dl-alt" href="${APP_RELEASES}" target="_blank" rel="noopener">Other platforms</a>
-            </div>` : `<span class="lt-tag">macOS &middot; Windows &middot; Linux</span>`}
+            </div>
+            <div id="app-dl-sum"></div>` : `<span class="lt-tag">macOS &middot; Windows &middot; Linux</span>`}
           </div>
           <div class="lt-surface">
             <h3>CLI</h3>
@@ -795,7 +797,8 @@ ${pageOnly}
       const prev = appDl.textContent;
       appDl.textContent = "Finding latest build...";
       appDl.style.pointerEvents = "none";
-      const url = await appResolveAsset(os);
+      const file = await appResolveAsset(os), url = file && file.browser_download_url;
+      $("app-dl-sum").innerHTML = checksumHtml(file);
       appDl.textContent = prev;
       appDl.style.pointerEvents = "";
       if (url) window.location.href = url;
