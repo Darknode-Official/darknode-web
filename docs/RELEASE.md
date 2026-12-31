@@ -18,6 +18,7 @@ Rules:
 - At most one open `release/*` branch at a time.
 - Merge pull requests one at a time, with a merge commit, after CI is green.
 - Push only to `origin`, never `def`. No Co-Authored-By or AI trailers.
+- Refresh the feeds and release at least once a week, even if nothing else changed. The feeds are fixed files, so without a release the site's vulnerability and blocklist data keeps getting older.
 - After a merge, delete its topic branches and their worktrees (`git worktree remove`).
 
 ## Steps
