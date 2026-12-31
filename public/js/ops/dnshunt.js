@@ -14,6 +14,7 @@ import {
   DEFAULTS, TOOL_ID, COLUMNS, HIGH_CARDINALITY_DEFAULTS, ENCRYPTED_DNS_HOSTS, DOH_CANARY, detectFormat,
   findingsToCsv, tableToCsv, blocklistText, summaryText, exampleDataset,
 } from "./dnshunt-engine.js?v=20261030c";
+import { setFeedText } from "/js/core/feed-age.js?v=20261230a";
 
 const ENGINE = engineUrl("./dnshunt-engine.js?v=20261030c", import.meta);
 const P = "dnh";
@@ -288,7 +289,7 @@ export function renderDnsHunt(main) {
   $("feed").addEventListener("change", async () => {
     const info = $("feedinfo");
     if (!$("feed").checked) { info.textContent = "Off. Turning it on loads a dated same-origin copy; it is not a live lookup."; return; }
-    const show = (j) => { info.textContent = "Mirrored " + String(j.updated || "").slice(0, 10) + ": " + fmtNum(j.data.length) + " IPs from " + (j.source || "the mirror") + "."; };
+    const show = (j) => setFeedText(info, "Mirrored " + String(j.updated || "").slice(0, 10) + ": " + fmtNum(j.data.length) + " IPs from " + (j.source || "the mirror") + ".", j.updated);
     if (feed) { show(feed); return; }
     info.textContent = "Loading the mirrored list...";
     try {

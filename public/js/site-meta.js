@@ -20,7 +20,7 @@ export const PAGES = {
   "/features": { slug: "features", title: "Features",
     description: "What Darknode checks: known-exploited vulnerabilities, domain and email security, attack surface, code and secrets, dependencies, and cloud and infrastructure as code, each with a fix." },
   "/pricing": { slug: "pricing", title: "Pricing",
-    description: "Free: domain, email and certificate checks, the live vulnerability feed and one watched domain. Pro ($29) and Team ($79) per user a month add scanning, monitors and shared workspaces." },
+    description: "Free: domain, email and certificate checks, the vulnerability feed and one watched domain. Pro ($29) and Team ($79) per user a month add scanning, monitors and shared workspaces." },
   "/faq": { slug: "faq", title: "FAQ",
     description: "Answers on Darknode plans, where your code and data go, offline use, the AI models it uses, and legal use of its security checks." },
   "/nexus": { slug: "nexus", title: "Nexus, the terminal coding agent",

@@ -42,6 +42,7 @@ import { has as desktopHas } from "/js/core/desktop.js";
 import { readRuns } from "/js/deck/native/ui.js"; // same URL the space tools import
 import { myWorkspaces, createWorkspace, activeWorkspace, setActiveWorkspace, listMembers, setMember, getWorkspacePlanShare, setWorkspacePlanShare } from "/js/workspaces.js?v=20261018i";
 import { ROLE_LABEL, ROLES, canDo, ROLE_HELP } from "/js/core/workspace-roles.js";
+import { feedAge, feedWarn } from "/js/core/feed-age.js?v=20261230a";
 // Work-queue scenes load on first visit (about 120 KB the Overview never needs).
 const lazyMod = (url) => { let p; return () => (p ||= import(url).catch((e) => { p = null; throw e; })); };
 const fqMod = lazyMod("/js/deck/findings-queue.js?v=20261027c");
@@ -514,8 +515,8 @@ async function fetchKev(){
   _kevPromise = (async () => {
     // The full catalog is ~1.8 MB, so request the proxy's large-body cap.
     let list = [], total = 0;
-    // First choice: the same-origin index the daily refresh-feeds workflow writes from the real
-    // CISA catalog (~175 KB). The proxy path below parses ~1.8 MB, which overruns the free
+    // First choice: the same-origin index scripts/refresh-feeds.mjs writes from the real
+    // CISA catalog before each release (~175 KB). The proxy path below parses ~1.8 MB, which overruns the free
     // Worker's CPU limit (Cloudflare 1102, no CORS headers), so it is only a fallback.
     try {
       const r = await fetch("/data/feeds/cisa-kev-index.json", { cache: "no-cache" });
@@ -524,7 +525,7 @@ async function fetchKev(){
         list = d.data.filter((v) => v && v.cve).map((v) => ({ cveID: v.cve, dateAdded: v.dateAdded, knownRansomwareCampaignUse: v.ransomware ? "Known" : undefined }));
         total = parseInt(d.count, 10) || list.length;
         const set = new Set(list.map((v) => v.cveID));
-        const res = { set, list, total, asOf: d.catalogVersion || d.updated || "" }; _kevCache = res; _kevAt = Date.now(); return res;
+        const res = { set, list, total, updated: d.updated || "" }; _kevCache = res; _kevAt = Date.now(); return res;
       }
     } catch (_) { /* fall through to the live catalog */ }
     try {
@@ -3465,7 +3466,7 @@ export function renderDeck(host, opts) {
       if (!kevNew.length && !checks.length && hasRuns) { box.hidden = true; return; }
       const when = fresh ? "the last 7 days" : timeAgo(prev).replace(" ago", "") + " ago";
       const kevRows = kevNew.slice(0, 5).map((v) => `<button class="dk-snrow" type="button" data-cve="${esc(v.cveID)}"><span class="id">${esc(v.cveID)}</span><span class="nm">${esc(kevName(v.vendorProject, v.product) || v.vulnerabilityName)}</span>${v.knownRansomwareCampaignUse === "Known" ? '<span class="dk-kevb">Ransomware</span>' : ""}<span class="dt">${esc(v.dateAdded)}</span></button>`).join("");
-      const kevCol = `<div class="dk-sncol"><h3>Added to CISA KEV <b>${kevNew.length}</b></h3>${kevRows || `<div class="dk-nempty">No new known-exploited vulnerabilities since ${fresh ? "a week ago" : "you were last here"}.</div>`}${kevNew.length > 5 ? `<span class="mo" role="button" tabindex="0" data-scene="threat">${kevNew.length - 5} more in Threat &amp; vulns</span>` : ""}</div>`;
+      const kevCol = `<div class="dk-sncol"><h3>Added to CISA KEV <b>${kevNew.length}</b></h3>${kevRows || `<div class="dk-nempty">No new known-exploited vulnerabilities since ${fresh ? "a week ago" : "you were last here"}.</div>`}${kevNew.length > 5 ? `<span class="mo" role="button" tabindex="0" data-scene="threat">${kevNew.length - 5} more in Threat &amp; vulns</span>` : ""}${kev && kev.updated ? `<div class="dk-nempty">List updated ${feedAge(kev.updated).day}.${feedWarn(kev.updated)}</div>` : ""}</div>`;
       const ckRows = checks.slice(0, 5).map((c) => `<button class="dk-snrow" type="button" data-sp="${c.sp}" data-tab="${esc(c.r.tool)}"${c.r.tool === "domain" ? ` data-target="${esc(c.r.target || "")}"` : ""}><span class="lv ${c.bad ? (c.r.level === "bad" ? "bad" : "warn") : "old"}">${c.bad ? (c.r.level === "bad" ? "Failing" : "Warning") : "Stale"}</span><span class="nm">${esc(TAB[c.r.tool])}: ${esc(c.r.target || "")}<small>${esc(c.r.summary || "")}</small></span><span class="dt">${esc(timeAgo(c.r.at || 0))}</span></button>`).join("");
       const ckCol = `<div class="dk-sncol"><h3>Your checks${checks.length ? ` <b>${checks.length}</b>` : ""}</h3>${ckRows || (hasRuns ? `<div class="dk-nempty">Every saved check is passing and was run this week.</div>` : `<div class="dk-nempty">Save your domains in Personal and this column flags certificates about to expire and grades that slipped, each time you come back.</div><button class="dk-tibtn on" type="button" data-sp="personal" data-tab="certs">Watch my certificates</button>`)}</div>`;
       box.innerHTML = `<h2>Since your last visit <span class="src">${fresh ? "Last 7 days" : "Last here " + esc(when)}${actNew ? ` · ${actNew} new activit${actNew === 1 ? "y" : "ies"}` : ""}</span></h2><div class="dk-sngrid">${kevCol}${ckCol}</div>`;
@@ -3783,15 +3784,15 @@ export function renderDeck(host, opts) {
     import("/js/deck/digest-client.js").then((m) => m.syncDigestIfOn()).catch(() => {});
     if (monthlyAllowed()) import("/js/deck/monthly-client.js").then((m) => m.syncMonthly(monthlySnapshot)).catch(() => {});
     // async: CISA KEV catalog size
-    const world = { cve: null, kev: null };
+    const world = { cve: null, kev: null, kevAt: "" };
     const paintWorld = () => {
       const w = el.querySelector("#dkOvWorld"); if (!w) return;
       const bits = [];
       if (world.cve != null) bits.push(`<b>${world.cve.toLocaleString()}</b> new vulnerabilities published in the last 7 days`);
-      if (world.kev != null) bits.push(`<b>${world.kev.toLocaleString()}</b> on CISA's list of vulnerabilities attackers are using`);
-      w.innerHTML = bits.length ? `<p>${bits.join("; ")}. The same for everyone: it is not about your systems.</p>` : "";
+      if (world.kev != null) bits.push(`<b>${world.kev.toLocaleString()}</b> on CISA's list of vulnerabilities attackers are using${world.kevAt ? " (updated " + feedAge(world.kevAt).day + ")" : ""}`);
+      w.innerHTML = bits.length ? `<p>${bits.join("; ")}. The same for everyone: it is not about your systems.${world.kevAt ? feedWarn(world.kevAt) : ""}</p>` : "";
     };
-    fetchKev().then((k) => { world.kev = k.total || 0; paintWorld(); }).catch(() => {});
+    fetchKev().then((k) => { world.kev = k.total || 0; world.kevAt = k.updated || ""; paintWorld(); }).catch(() => {});
     // async: live threat level + CVE KPI
     fetchIntel().then((d) => {
       setHealth(true, "Threat feed live");
@@ -3864,7 +3865,7 @@ export function renderDeck(host, opts) {
         + `<div class="dk-sevchip"><div class="n">${(d.total || 0).toLocaleString()}</div><div class="l">Published 7d</div></div>`
         + `<div class="dk-sevchip" id="dkTiKevChip"><div class="n" style="--fg:#e0383a">—</div><div class="l">Known-exploited</div></div>`;
       const charts = buildThreatCharts(d.cves);
-      el.querySelector("#dkTiBody").innerHTML = `<div class="dk-sublede">Severity counts and charts cover the ${_tiCves.length} most recent CVEs; ${(d.total || 0).toLocaleString()} were published to NVD in the last 7 days.</div><div class="dk-sevchips">${chips}</div><div id="dkTiAffects"></div>${charts}
+      el.querySelector("#dkTiBody").innerHTML = `<div class="dk-sublede">Severity counts and charts cover the ${_tiCves.length} most recent CVEs; ${(d.total || 0).toLocaleString()} were published to NVD in the last 7 days.<span id="dkTiKevAt"></span></div><div class="dk-sevchips">${chips}</div><div id="dkTiAffects"></div>${charts}
         <div id="dkTiRansom"></div>
         <div class="dk-tibar">
           <label class="dk-tsearch dk-tifind">${IC_SEARCH}<input id="dkTiSearch" type="search" placeholder="Filter CVEs…" autocomplete="off" spellcheck="false"></label>
@@ -3886,6 +3887,7 @@ export function renderDeck(host, opts) {
         _tiKev = k.set || new Set();
         const n = _tiCves.filter((v) => _tiKev.has(v.id)).length;
         const chip = el.querySelector("#dkTiKevChip .n"); if (chip) chip.textContent = String(n);
+        const at = el.querySelector("#dkTiKevAt"); if (at && k.updated) at.innerHTML = ` CISA's known-exploited list was updated ${feedAge(k.updated).day}.${feedWarn(k.updated)}`;
         paintTiList();
       }).catch(() => { const chip = el.querySelector("#dkTiKevChip .n"); if (chip) chip.textContent = "—"; });
       fetchEpss(_tiCves.map((v) => v.id)).then((m) => { _tiEpss = m || {}; paintTiList(); });
@@ -3921,9 +3923,9 @@ export function renderDeck(host, opts) {
   // a graph with CVEs but no KEV/EPSS hits shows a short all-clear line.
   function paintAffects(r){
     const box = document.querySelector("#dkTiAffects"); if (!box) return;
-    if (r === null) { box.innerHTML = `<div class="dk-tpanel"><div class="ct">${IC.shield} What affects you <span class="src">matching your graph…</span></div><div class="dk-loading"><span class="sp"></span>Checking your inventory against the live KEV and EPSS feeds…</div></div>`; return; }
+    if (r === null) { box.innerHTML = `<div class="dk-tpanel"><div class="ct">${IC.shield} What affects you <span class="src">matching your graph…</span></div><div class="dk-loading"><span class="sp"></span>Checking your inventory against the KEV and EPSS feeds…</div></div>`; return; }
     if (!r || !r.scanned) { box.innerHTML = ""; return; } // nothing in the graph carries a CVE — don't clutter
-    if (!r.matches.length) { box.innerHTML = `<div class="dk-tpanel"><div class="ct">${IC.shield} What affects you <span class="src">your graph vs live feeds</span></div><div class="dk-nempty">None of the ${r.scanned} CVE-bearing item${r.scanned === 1 ? "" : "s"} in your graph is known-exploited or high-probability right now. This re-checks against the current feeds each time you open this tab.</div></div>`; return; }
+    if (!r.matches.length) { box.innerHTML = `<div class="dk-tpanel"><div class="ct">${IC.shield} What affects you <span class="src">your graph vs KEV and EPSS</span></div><div class="dk-nempty">None of the ${r.scanned} CVE-bearing item${r.scanned === 1 ? "" : "s"} in your graph is known-exploited or high-probability right now. This re-checks against the current feeds each time you open this tab.</div></div>`; return; }
     const rows = r.matches.slice(0, 50).map((m) => {
       const chips = m.subjects.slice(0, 4).map((s) => `<button class="dk-affsub" data-eid="${esc(s.id)}" title="${esc(s.type)}">${esc(s.name || s.id)}</button>`).join("") + (m.subjectCount > 4 ? `<span class="more">+${m.subjectCount - 4}</span>` : "");
       const badges = `${m.kev ? `<span class="dk-affbadge kev">KEV</span>` : ""}${m.epss != null ? `<span class="dk-affbadge epss" title="FIRST EPSS exploit probability">EPSS ${Math.round(m.epss * 100)}%</span>` : ""}`;
@@ -4603,8 +4605,8 @@ export function renderDeck(host, opts) {
     const el = sceneEls.plans;
     const PLANS = [
       { id: "free", name: "Free", price: "$0", unit: "forever", tag: "", a: "#2552c6",
-        blurb: "Quick checks, the live feed and the assistant, for individuals and evaluation.",
-        feats: ["Free browser tools in the Tool Library", "Quick Checks: email security, headers, certificates, DNS, breaches, CVEs", "Personal space: domain, link, secret and data checks", "Live vulnerability feed (CVE and known-exploited)", "Local-only security graph & case files", "Watch 1 domain: certificate, registration, email/DNS and website changes, alerts by email", "Darknode AI assistant: 50 messages a day", "1 workspace, 1 seat"],
+        blurb: "Quick checks, the vulnerability feed and the assistant, for individuals and evaluation.",
+        feats: ["Free browser tools in the Tool Library", "Quick Checks: email security, headers, certificates, DNS, breaches, CVEs", "Personal space: domain, link, secret and data checks", "Vulnerability feed (new CVEs and known-exploited)", "Local-only security graph & case files", "Watch 1 domain: certificate, registration, email/DNS and website changes, alerts by email", "Darknode AI assistant: 50 messages a day", "1 workspace, 1 seat"],
         cta: "Current plan", cur: true },
       { id: "pro", name: "Pro", price: "$29", unit: "per user / month", tag: "Recommended", a: "#2552c6",
         blurb: "For professionals who need history, exports and the strongest AI models.",

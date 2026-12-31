@@ -2,7 +2,7 @@
 Platform: Darknode
 Category: Cybersecurity
 Site: https://darknode.ai
-Description: Find the real risks in your domain, code and cloud: a free domain security check, then vulnerabilities in code, dependencies and cloud configuration ranked by live exploitation data.
+Description: Find the real risks in your domain, code and cloud: a free domain security check, then vulnerabilities in code, dependencies and cloud configuration ranked by real exploitation data.
 Contact: contact@darknode.ai
 
 /* SITE */

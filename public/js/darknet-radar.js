@@ -9,6 +9,7 @@
 // Nothing is simulated; every row is labelled with its real source.
 import { dnFetchJSON, proxyConfigured } from "/js/net.js";
 import { loadKevCatalog } from "/js/core/kev-feed.js?v=20261101a";
+import { feedAge, feedWarn } from "/js/core/feed-age.js?v=20261230a";
 
 var esc = function(s) {
   return String(s != null ? s : '').replace(/[&<>"']/g, function(c) {
@@ -100,12 +101,12 @@ function _drRenderGroups(list) {
   return h;
 }
 
-function _drRenderKev(vulns) {
+function _drRenderKev(vulns, updated) {
   if (!Array.isArray(vulns) || !vulns.length) return '<div style="color:var(--mut);font-size:12px;padding:20px;">No KEV entries returned.</div>';
   var sorted = vulns.slice().sort(function(a, b) { return String(b.dateAdded || '').localeCompare(String(a.dateAdded || '')); });
   var max = Math.min(sorted.length, _drShown.kev);
   var h = '<h3 style="color:var(--txt);font-size:14px;margin:0 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px;">Known exploited vulnerabilities (' + vulns.length + ' total, newest ' + max + ')</h3>';
-  h += '<div style="color:var(--mut);font-size:12px;margin-bottom:10px;">CVEs confirmed exploited in the wild. Source: CISA Known Exploited Vulnerabilities catalog.</div>';
+  h += '<div style="color:var(--mut);font-size:12px;margin-bottom:10px;">CVEs confirmed exploited in the wild. Source: CISA Known Exploited Vulnerabilities catalog, updated ' + esc(feedAge(updated).day || 'on an unknown date') + '.' + feedWarn(updated) + '</div>';
   for (var i = 0; i < max; i++) {
     var k = sorted[i];
     var ransom = k.knownRansomwareCampaignUse === 'Known';
@@ -142,7 +143,7 @@ async function _drLoadTab(key) {
   try {
     if (key === 'victims') st.data = await dnFetchJSON(RANSOM_VICTIMS_URL, { timeout: 25000 });
     else if (key === 'groups') st.data = await dnFetchJSON(RANSOM_GROUPS_URL, { timeout: 25000, max: 2000000 }); // the full groups feed is ~850 KB
-    else if (key === 'kev') { var d = await loadKevCatalog(); st.data = d.vulnerabilities; }
+    else if (key === 'kev') { var d = await loadKevCatalog(); st.data = d.vulnerabilities; st.updated = d.updated; }
     st.error = '';
   } catch (err) {
     st.error = String((err && err.message) || err);
@@ -162,7 +163,7 @@ function _drPaintTab(key) {
   if (st.error) { panel.innerHTML = _drErrorBox(st.error, srcName); return; }
   if (key === 'victims') panel.innerHTML = _drRenderVictims(st.data);
   else if (key === 'groups') panel.innerHTML = _drRenderGroups(st.data);
-  else if (key === 'kev') panel.innerHTML = _drRenderKev(st.data);
+  else if (key === 'kev') panel.innerHTML = _drRenderKev(st.data, st.updated);
 }
 
 // ── Main Render ─────────────────────────────────────────────────────────────
@@ -182,7 +183,7 @@ export function renderDarknetRadar(container) {
 
   // Header
   h += '<div class="pg-head"><div><h1 class="pg-h1">Darknet Radar</h1>';
-  h += '<p class="muted pg-sub">Recent ransomware leak-site posts and known exploited vulnerabilities, fetched on open from ransomware.live and the CISA KEV catalog.</p></div></div>';
+  h += '<p class="muted pg-sub">Recent ransomware leak-site posts and known exploited vulnerabilities: leak-site posts are fetched from ransomware.live when the page opens, and the CISA KEV catalog is a saved copy with its date.</p></div></div>';
 
   // Tabs
   h += '<div id="dr-tabs" class="seg" style="margin-bottom:16px;flex-wrap:wrap;">';

@@ -1,8 +1,9 @@
 // Weekly email digest. Opt-in only.
 //
 // What a subscriber gets each week, all from real data:
-//   - CISA KEV entries added in the last 7 days (public/data/feeds/kev-recent.json, written
-//     daily by the refresh-feeds workflow; kept tiny so this stays inside the free plan's CPU)
+//   - CISA KEV entries they have not been sent yet (public/data/feeds/kev-recent.json, the last
+//     14 days of the list, written by scripts/refresh-feeds.mjs before each release; kept tiny
+//     so this stays inside the free plan's CPU). The email says when the list was updated.
 //   - their watched certificates that are expired or expire within 30 days, as of the last
 //     check they ran in the Deck (the date is stated), and a nudge when that check is old
 //
@@ -14,6 +15,7 @@
 // thin REST plumbing.
 
 import { kevName } from "../public/js/core/kev-name.js";
+import { feedAge, feedWarnText } from "../public/js/core/feed-age.js";
 
 export const SITE = "https://darknode.ai";
 export const FROM = "Darknode <digest@darknode.ai>"; // also the sender of watch alerts (worker/alert-email.js)
@@ -68,10 +70,15 @@ export function certRows(certs, now = Date.now()) {
 }
 
 // -> { subject, html, text, empty }  (empty = nothing worth sending)
-export function buildDigest({ kev = [], prefs = {}, now = Date.now(), unsubUrl = "", test = false }) {
+export function buildDigest({ kev = [], kevAt = "", prefs = {}, now = Date.now(), unsubUrl = "", test = false }) {
   const since = new Date(now - 7 * DAY).toISOString().slice(0, 10);
-  const week = kev.filter((v) => v && v.cve && String(v.dateAdded || "") >= since)
+  // The list is refreshed with releases, not daily, so "the last 7 days" would lose entries
+  // added between a refresh and this email. After the first digest: everything not sent yet.
+  const sent = !test && Array.isArray(prefs.kevSent) ? new Set(prefs.kevSent) : null;
+  const week = kev.filter((v) => v && v.cve && (sent ? !sent.has(v.cve) : String(v.dateAdded || "") >= since))
     .sort((a, b) => String(b.dateAdded).localeCompare(String(a.dateAdded)));
+  const listDate = "List updated " + (feedAge(kevAt, now).day || "on an unknown date") + ".", w = feedWarnText(kevAt, now);
+  const listNote = listDate + (w ? " " + w[0].toUpperCase() + w.slice(1) + "." : "");
   const certs = certRows(prefs.certs, now);
   const hasCerts = (prefs.certs || []).length > 0;
   const checkAge = prefs.certsAt ? Math.floor((now - prefs.certsAt) / DAY) : null;
@@ -96,8 +103,8 @@ export function buildDigest({ kev = [], prefs = {}, now = Date.now(), unsubUrl =
     if (stale) t.push("Your last certificate check was " + checkAge + " days ago. Re-run it: " + SITE + "/personal/certs");
     t.push("");
   }
-  t.push("ADDED TO CISA KNOWN EXPLOITED VULNERABILITIES THIS WEEK (" + week.length + ")");
-  if (!week.length) t.push("None this week.");
+  t.push("NEW ON CISA'S KNOWN EXPLOITED VULNERABILITIES LIST (" + week.length + ")", listNote);
+  if (!week.length) t.push("No new entries.");
   for (const v of week.slice(0, 15)) t.push("- " + v.cve + " " + kevName(v.vendor, v.product) + (v.ransomware ? " [used in ransomware]" : "") + " (added " + v.dateAdded + (v.dueDate ? ", federal patch deadline " + v.dueDate : "") + ")");
   if (week.length > 15) t.push("...and " + (week.length - 15) + " more: " + SITE + "/threat");
   t.push("", "Open the Deck: " + SITE + "/overview", "", "You get this because you turned on the weekly digest in Darknode settings.", "Unsubscribe: " + unsubUrl);
@@ -127,12 +134,12 @@ export function buildDigest({ kev = [], prefs = {}, now = Date.now(), unsubUrl =
     }).join("")}</table></td></tr>`;
     if (stale) rows += `<tr><td style="padding:12px 0 0;font:13px/1.5 ${F};color:#56544f">Your last certificate check was ${checkAge} days ago. <a href="${SITE}/personal/certs" style="color:#2552c6;font-weight:600">Re-run it</a></td></tr>`;
   }
-  rows += head("Newly exploited vulnerabilities", week.length, "Added to CISA's Known Exploited Vulnerabilities catalog in the last 7 days");
+  rows += head("Newly exploited vulnerabilities", week.length, "New on CISA's Known Exploited Vulnerabilities list. " + esc(listNote));
   rows += week.length
     ? `<tr><td><table role="presentation" width="100%" cellspacing="0" cellpadding="0">${week.slice(0, 15).map((v) =>
         `<tr><td style="padding:11px 0;border-top:1px solid #eceae4"><div style="font:600 14px/1.4 ${F};color:#1d1c1a">${esc(kevName(v.vendor, v.product)) || esc(v.cve)}${v.ransomware ? "&nbsp; " + pill("used in ransomware", true) : ""}</div><div style="margin-top:2px;font:13px/1.5 ${F};color:#86837c"><a href="https://nvd.nist.gov/vuln/detail/${encodeURIComponent(v.cve)}" style="color:#2552c6;text-decoration:none;font-family:${MONO}">${esc(v.cve)}</a> &middot; added ${esc(v.dateAdded)}${v.dueDate ? " &middot; federal patch deadline " + esc(v.dueDate) : ""}</div></td></tr>`).join("")}</table></td></tr>` +
       (week.length > 15 ? `<tr><td style="padding:12px 0 0;font:13px ${F}"><a href="${SITE}/threat" style="color:#2552c6;font-weight:600">See ${week.length - 15} more in the Deck</a></td></tr>` : "")
-    : `<tr><td style="padding:11px 0;border-top:1px solid #eceae4;font:13px/1.5 ${F};color:#56544f">None this week.</td></tr>`;
+    : `<tr><td style="padding:11px 0;border-top:1px solid #eceae4;font:13px/1.5 ${F};color:#56544f">No new entries.</td></tr>`;
   const date = new Date(now).toISOString().slice(0, 10);
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>Darknode weekly digest</title></head>
 <body style="margin:0;padding:0;background:#f7f7f4">
@@ -219,7 +226,7 @@ async function loadKev() {
   const r = await fetch(SITE + "/data/feeds/kev-recent.json", { cf: { cacheTtl: 600 } });
   if (!r.ok) throw new Error("kev-recent.json " + r.status);
   const d = await r.json();
-  return Array.isArray(d.data) ? d.data : [];
+  return { kev: Array.isArray(d.data) ? d.data : [], kevAt: d.updated || "" };
 }
 
 export function mail(env, to, uid, d, url) {
@@ -269,7 +276,7 @@ export async function handleDigest(request, env, rest, json, principal) {
       const p = await readPrefs(env, uid);
       if (testWait(p)) return json({ error: testWaitMsg(p) }, 429);
       const url = await unsubUrl(env, uid);
-      const d = buildDigest({ kev: await loadKev().catch(() => []), prefs: p, unsubUrl: url, test: true });
+      const d = buildDigest({ ...(await loadKev().catch(() => ({}))), prefs: p, unsubUrl: url, test: true });
       await resend(env, "/emails", mail(env, email, uid, d, url));
       p.lastTest = Date.now();
       await writePrefs(env, uid, p);
@@ -310,20 +317,20 @@ export async function runDigest(env) {
   // current address and verification straight from Firebase Auth, never from stored data
   const lr = await fetch("https://identitytoolkit.googleapis.com/v1/projects/" + env.FIREBASE_PROJECT_ID + "/accounts:lookup", { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" }, body: JSON.stringify({ localId: subs.map((s) => s.uid) }) });
   const accts = new Map(((await lr.json().catch(() => ({}))).users || []).map((a) => [a.localId, a]));
-  const kev = await loadKev();
+  const { kev, kevAt } = await loadKev();
   const now = Date.now(), out = [], sentUids = [];
   for (const s of subs) {
     const a = accts.get(s.uid);
     if (!a || a.disabled || !a.emailVerified || !a.email) continue;
     if (s.prefs.lastSent && now - s.prefs.lastSent < 5 * DAY) continue; // never twice in one week
     const url = await unsubUrl(env, s.uid);
-    const d = buildDigest({ kev, prefs: s.prefs, now, unsubUrl: url });
+    const d = buildDigest({ kev, kevAt, prefs: s.prefs, now, unsubUrl: url });
     if (d.empty) continue;
     out.push(mail(env, a.email, s.uid, d, url)); sentUids.push(s);
   }
   for (let i = 0; i < out.length; i += 100) await resend(env, "/emails/batch", out.slice(i, i + 100));
   if (sentUids.length) {
-    const writes = sentUids.map((s) => ({ update: { name: "projects/" + env.FIREBASE_PROJECT_ID + "/databases/(default)/documents/digest/" + s.uid, fields: toFields({ ...s.prefs, lastSent: now }) }, updateMask: { fieldPaths: ["json"] } }));
+    const writes = sentUids.map((s) => ({ update: { name: "projects/" + env.FIREBASE_PROJECT_ID + "/databases/(default)/documents/digest/" + s.uid, fields: toFields({ ...s.prefs, lastSent: now, kevSent: kev.map((v) => v.cve) }) }, updateMask: { fieldPaths: ["json"] } }));
     await fetch(fsBase(env) + ":commit", { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" }, body: JSON.stringify({ writes }) });
   }
   console.log(JSON.stringify({ type: "digest", subscribers: subs.length, sent: out.length }));

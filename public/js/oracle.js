@@ -9,6 +9,7 @@
 // capability, no network, no exploit code).
 
 import { mountModeSwitcher } from '/js/core/tool-modes.js';
+import { feedWarn } from "/js/core/feed-age.js?v=20261230a";
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -306,7 +307,8 @@ const SAMPLE_STIX = {
 // ============================================================================
 // FEED DATA
 // The feed files under /data/feeds/ are saved snapshots written by
-// scripts/threat-feed-sync.py. Each file is { updated, source, count, data: [...] }.
+// scripts/refresh-feeds.mjs before a release; ThreatFox, URLhaus and Botnet C2 now need a key and
+// are no longer refreshed. Each file is { updated, source, count, data: [...] }.
 // count/updated start null and are filled from the files when they load.
 // ============================================================================
 const FEED_SOURCES = [
@@ -1410,7 +1412,7 @@ export function renderOracle(main) {
             '<div class="or-stat-v" style="color:#3b82f6;font-size:1.2rem">' + (f.count != null ? f.count : '--') + '</div>' +
             '<div class="or-stat-l">' + esc(f.desc) + '</div>' +
             '<div style="font-size:.6rem;color:var(--mut);margin-top:4px">' +
-              (f.status === 'loaded' ? 'Snapshot' + (f.updated ? ', updated ' + esc(String(f.updated).slice(0, 10)) + ' (' + _orTimeAgo(f.updated) + ')' : '') :
+              (f.status === 'loaded' ? 'Snapshot' + (f.updated ? ', updated ' + esc(String(f.updated).slice(0, 10)) + ' (' + _orTimeAgo(f.updated) + ').' : '') + feedWarn(f.updated) :
                f.status === 'error' ? 'Snapshot unavailable' :
                f.status === 'not-connected' ? 'Not connected' : 'Loading...') +
             '</div>' +

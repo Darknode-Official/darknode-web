@@ -18,6 +18,7 @@ import {
   DEFAULTS, TOOL_ID, DETECTIONS, SEV_RANK,
   findingsToCsv, workloadsToCsv, rbacMatrixCsv, remediationYaml, summaryText, exampleDataset,
 } from "./k8saudit-engine.js?v=20261030c";
+import { setFeedText } from "/js/core/feed-age.js?v=20261230a";
 
 const ENGINE = engineUrl("./k8saudit-engine.js?v=20261030c", import.meta);
 const P = "kub";
@@ -229,7 +230,7 @@ export function renderK8sAudit(main) {
       const j = await r.json();
       const entry = (j.data || []).find((p) => p.product === "kubernetes");
       eolFeed = entry ? { ...entry, updated: j.updated } : null;
-      $("eol").textContent = eolFeed ? "mirrored " + String(j.updated).slice(0, 10) : "mirror has no kubernetes entry";
+      if (eolFeed) setFeedText($("eol"), "mirrored " + String(j.updated).slice(0, 10), j.updated); else $("eol").textContent = "mirror has no kubernetes entry";
     } catch (e) { $("eol").textContent = "mirror unavailable: end-of-life check skipped"; eolFeed = null; }
     return eolFeed;
   };

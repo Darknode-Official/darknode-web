@@ -29,6 +29,7 @@ import {
   RESOLUTION_LABEL, dueChip, slaBasis, urgencySort, cleanTitle, memberName, timelineSentences, evidenceLines,
   summarizeBulk, dateInputToMs, localDay, exceptionMaxDay, normalizeSaved, upsertSaved, removeSaved, isOpenStatus, statusText,
 } from "../core/queue-format.js";
+import { feedWarn } from "../core/feed-age.js";
 
 const KEV_URL = "/data/feeds/cisa-kev-index.json";
 const LS_VIEW = "dn_deck_fview__";      // + workspace id: last queue view
@@ -891,7 +892,7 @@ export function renderSlaSettings(grid, ctx) {
     panel.innerHTML = `<h2>${IC.gauge || ""} Remediation SLA</h2>
       <p class="fq-slad">Days to fix an open finding, counted from when it was first seen. Known-exploited findings use the KEV target when it is sooner. ${isPersonal() ? "Applies to your personal workspace." : "Shared by everyone in this workspace."} Leave a box empty for no SLA.</p>
       ${SLA_KEYS.map((k) => `<div class="dk-setrow"><div class="m"><div class="t">${E(SLA_LABEL[k])}</div><div class="s">${E(src(k))}</div></div><input class="dk-setin" type="number" inputmode="numeric" min="1" max="3650" step="1" data-k="${k}" value="${p[k] == null ? "" : p[k]}" placeholder="None" aria-label="${E(SLA_LABEL[k])} days"${editable ? "" : " disabled"}><span class="u">days</span></div>`).join("")}
-      ${S.kevState === "failed" ? `<div class="fq-note warn" style="margin:10px 0 0">KEV matching is unavailable: the CISA KEV index could not be loaded. Only findings their tool marked as known-exploited get the KEV target.</div>` : S.kevState === "ok" && S.kevMeta ? `<div class="fq-mut" style="margin-top:10px">KEV matching uses the CISA catalog index (${S.kevMeta.count.toLocaleString()} CVEs${S.kevMeta.updated ? ", mirrored " + E(String(S.kevMeta.updated).slice(0, 10)) : ""}).</div>` : ""}
+      ${S.kevState === "failed" ? `<div class="fq-note warn" style="margin:10px 0 0">KEV matching is unavailable: the CISA KEV index could not be loaded. Only findings their tool marked as known-exploited get the KEV target.</div>` : S.kevState === "ok" && S.kevMeta ? `<div class="fq-mut" style="margin-top:10px">KEV matching uses the CISA catalog index (${S.kevMeta.count.toLocaleString()} CVEs${S.kevMeta.updated ? ", mirrored " + E(String(S.kevMeta.updated).slice(0, 10)) : ""}).${feedWarn(S.kevMeta.updated)}</div>` : ""}
       ${!known ? `<div class="fq-note" style="margin:10px 0 0">Checking your role in this workspace...</div>` : editable ? "" : `<div class="fq-note" style="margin:10px 0 0">${E(S.roleErr || "Read-only: only a workspace owner or admin can change the SLA policy.")}</div>`}
       ${S.policyLoaded ? "" : `<div class="fq-mut" style="margin-top:10px">No saved policy loaded, so the defaults shown apply.</div>`}
       <div class="fq-slamsg${kind ? " " + kind : ""}" role="status">${E(msg || "")}</div>

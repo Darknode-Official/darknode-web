@@ -4,6 +4,7 @@
 // saved IPsum / ThreatFox / URLhaus snapshot files (not live queries), community reports,
 // a hosting-ASN tag, "My IP" and a bulk IP check.
 import { dnFetchJSON } from "/js/net.js";
+import { feedWarnText } from "/js/core/feed-age.js?v=20261230a";
 
 var esc = function(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, function(c) {
@@ -158,7 +159,7 @@ function fetchVirusTotalURL(url, key) {
 }
 
 // ThreatFox and URLhaus are NOT queried live: they read saved snapshot files
-// under /data/feeds/ (written by scripts/threat-feed-sync.py). The snapshot
+// under /data/feeds/ (their sources now need a key, so they are not refreshed). The snapshot
 // format is { updated, source, count, data: [...] } with camelCase fields
 // (iocValue, confidenceLevel, dateAdded, status ...). Entries are normalised
 // to the field names the render code uses, and the snapshot date is kept so
@@ -256,7 +257,8 @@ function fetchURLhausURL(url) {
 function snapshotLabel(res) {
   var snap = res && res.snapshot;
   var d = snap && snap.updated ? String(snap.updated).slice(0, 10) : "";
-  return "snapshot" + (d ? ", updated " + d : "") + ", not live";
+  var w = snap ? feedWarnText(snap.updated) : "";
+  return "snapshot" + (d ? ", updated " + d : "") + (w ? ", " + w : ", not live");
 }
 
 function fetchDNSRecords(domain, type) {

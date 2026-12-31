@@ -56,8 +56,4 @@ group("job alerts", () => {
     assert.ok(crons.includes("0 14 * * MON"));
     for (const c of crons) assert.ok(!/\d/.test(c.split(" ")[4]), c);
   });
-  test("the feed refresh reports a failure as a failure", () => {
-    const y = read(".github/workflows/refresh-feeds.yml");
-    assert.ok(y.includes("if: always()") && y.includes("job.status != 'success' && '/fail' || ''"));
-  });
 });

@@ -10,6 +10,7 @@
 // source. If a source cannot be reached, an honest error is shown instead.
 import { dnFetchJSON, proxyConfigured } from "/js/net.js";
 import { loadKevCatalog } from "/js/core/kev-feed.js?v=20261101a";
+import { feedAge, feedWarn, feedWarnText } from "/js/core/feed-age.js?v=20261230a";
 
 const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -120,7 +121,7 @@ async function assembleBriefing() {
     victimsError = String((err && err.message) || err);
   }
 
-  return { allKev, kevTotal: kevData.count || allKev.length, recentKev, epss, victims, victimsError, cutoff };
+  return { allKev, kevUpdated: kevData.updated || "", kevTotal: kevData.count || allKev.length, recentKev, epss, victims, victimsError, cutoff };
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -185,7 +186,7 @@ function renderStats(d, fig) {
 function renderKevTable(d) {
   let h = '<div class="card cb-section">';
   h += '<div class="cb-section-title">Known-exploited vulnerabilities</div>';
-  h += '<div class="cb-section-sub">Source: CISA KEV catalog. EPSS exploitation probability from FIRST (api.first.org).</div>';
+  h += '<div class="cb-section-sub">Source: CISA KEV catalog, updated ' + esc(feedAge(d.kevUpdated).day || 'on an unknown date') + '.' + feedWarn(d.kevUpdated) + ' EPSS exploitation probability from FIRST (api.first.org).</div>';
   if (!d.recentKev.length) { h += '<div class="cb-empty">No entries.</div></div>'; return h; }
   h += '<div style="overflow-x:auto"><table class="cb-table"><thead><tr><th>CVE</th><th>Vendor / Product</th><th>Vulnerability</th><th>Added</th><th>Ransomware</th><th>EPSS</th></tr></thead><tbody>';
   d.recentKev.slice(0, 60).forEach(v => {
@@ -260,7 +261,7 @@ function generateExportText(d, fig, audience) {
   t += sep + '\nEXECUTIVE CYBER BRIEFING\n';
   t += 'Generated: ' + getNowISO() + '\n';
   t += 'Audience: ' + aud.label + '\n';
-  t += 'Sources: CISA KEV catalog, FIRST EPSS, ransomware.live.\n';
+  t += 'Sources: CISA KEV catalog (updated ' + (feedAge(d.kevUpdated).day || 'on an unknown date') + (feedWarnText(d.kevUpdated) ? ', ' + feedWarnText(d.kevUpdated) : '') + '), FIRST EPSS, ransomware.live.\n';
   t += sep + '\n\n';
   t += 'BOTTOM LINE UP FRONT\n' + line + '\n';
   t += aud.lead + '\n';

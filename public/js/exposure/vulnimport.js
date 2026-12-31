@@ -17,6 +17,7 @@ import {
   DEFAULTS, TOOL_ID, COLUMNS, FORMATS, DETECTIONS, SEV_RANK, parseInput, findingsToCsv, registerToCsv, assetsToCsv, remediationToCsv,
   cveListText, summaryText, graphItems, exampleDataset, csvCell, SSVC_OPTIONS, SSVC_GUIDANCE, ssvcDecide, ssvcInputs,
 } from "./vulnimport-engine.js?v=20261029e";
+import { feedWarn } from "/js/core/feed-age.js?v=20261230a";
 
 const ENGINE = engineUrl("./vulnimport-engine.js?v=20261029e", import.meta);
 const P = "vim";
@@ -233,7 +234,7 @@ export function renderVulnImport(main) {
 
   // ---- feeds (same-origin mirrors, loaded on mount) ----
   function renderFeeds() {
-    const f = (label, feed, extra) => '<div class="' + P + '-feed"><b>' + label + "</b>" + (feed ? "mirrored " + esc(String(feed.updated || "").slice(0, 10)) + ", " + esc(feed.count || (feed.data || []).length) + " " + extra : "not loaded") + "</div>";
+    const f = (label, feed, extra) => '<div class="' + P + '-feed"><b>' + label + "</b>" + (feed ? "mirrored " + esc(String(feed.updated || "").slice(0, 10)) + ", " + esc(feed.count || (feed.data || []).length) + " " + extra + feedWarn(feed.updated) : "not loaded") + "</div>";
     $("feeds").innerHTML = f("CISA KEV", feeds.kev, "entries") + f("FIRST EPSS", feeds.epss, "CVEs (top scores + every KEV CVE)") + f("End-of-life (endoflife.date)", feeds.eol, "products") +
       '<div class="' + P + '-feed"><b>EPSS live</b>' + (epssLiveAt ? "fetched live " + esc(epssLiveAt) + ", " + Object.keys(epssLive || {}).length + " CVEs" : "not fetched") + "</div>";
   }

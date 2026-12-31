@@ -6,7 +6,7 @@ repeatable results. Not a pentest or red-team toolkit.
 
 Start with a free domain check (email authentication, HTTPS, certificates, security headers,
 DNSSEC), then find the real risks in your code, dependencies and cloud configuration,
-ranked by live exploitation data (CISA KEV and FIRST EPSS), with a concrete fix for
+ranked by real exploitation data (CISA KEV and FIRST EPSS), with a concrete fix for
 each. Teams work in the Deck, a shared workspace for findings, monitors and reports.
 Use it only on systems you own or are authorized to assess.
 

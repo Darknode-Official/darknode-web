@@ -23,7 +23,7 @@ full-width layouts on the ink theme; every detection cites a standard; ask befor
 | `public/js/core/register.js` | Team-shareable list of records (graph-mirrored) | `openRegister`, `wsKey`, `isTeam` |
 | `public/js/core/export.js` | Downloads and serialisers | `download`, `toCsv`, `toJson`, `toNdjson`, `fileStamp`, `toIcs`, `zipFiles` |
 | `scripts/new-deck-tool.mjs` | Scaffold + register a tool; `--check` lints the registry | CLI |
-| `public/data/feeds/epss-top.json`, `eol-products.json`, `cisa-kev-index.json` | Daily mirrors (FIRST EPSS top-N + every KEV CVE; endoflife.date; full KEV catalog index) | via `scripts/refresh-feeds.mjs` |
+| `public/data/feeds/epss-top.json`, `eol-products.json`, `cisa-kev-index.json` | Mirrors, refreshed with each release (FIRST EPSS top-N + every KEV CVE; endoflife.date; full KEV catalog index) | via `scripts/refresh-feeds.mjs` |
 | `public/data/ref/*.json`, `public/data/controls/*.json` | Static reference tables (breach laws, adequacy, holidays, control catalogs) | `verifyWithCounsel: true` |
 
 Pure modules (`parse`, `unpack`, `worker`, `hash`, `sink-map`, `register`, `export`)
@@ -168,7 +168,7 @@ sidebar never shows an empty group.
 
 ## 4. Feeds — what is live and what is frozen
 
-Refreshed daily by `.github/workflows/refresh-feeds.yml` → `scripts/refresh-feeds.mjs`:
+Refreshed before each release with `scripts/refresh-feeds.mjs` (`docs/RELEASE.md`):
 `cisa-kev`, `malicious-ips`, `ofac-sdn`, `epss-top`, `eol-products`.
 `cisa-kev` holds only the 500 newest KEV entries (with descriptions, for dashboards); tools that
 match CVEs against KEV must load `cisa-kev-index` (the full catalog, compact).
